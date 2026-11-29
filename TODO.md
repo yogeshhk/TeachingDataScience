@@ -1,5 +1,8 @@
 # TODO: TeachingDataScience
 
+Focus: one of the four teaching subjects (QC, GT, AI, YS); prepare through 2027 (Notes md, then workshops at
+colleges and corporates, then book), consult from 2028.
+
 ## Open
 - [ ] Apply the Why, What, How shape to the public-facing "AI for X" decks in `LaTeX/` (not the syllabus decks).
   Pattern and reasoning: `FrugalAI/LaTeX/docs/why-what-how-plan.md`.
