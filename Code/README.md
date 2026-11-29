@@ -65,6 +65,7 @@ conda activate <env-name>
 | `pandas/` | Pandas tutorial notebooks |
 | [`mlcoep/`](mlcoep/) | MLCoEP (AI-ML for mechanical engineers, CoEP): offline datasets and per-session scripts (`datasets/`, `sessions/`) |
 | `python/` | Individual Python script examples (data structures, algorithms, Big-O, graphics) |
+| [`natureofcode/`](natureofcode/) | Python ports of Daniel Shiffman's *The Nature of Code* examples: motion, forces, oscillation, particles, autonomous agents, cellular automata, fractals (formerly the TheNatureOfCode repo) |
 | [`interview/`](interview/) | Coding-interview practice: LeetCode/PyTorch/DSA exercises |
 
 ## NLP
