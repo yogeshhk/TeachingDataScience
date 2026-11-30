@@ -30,6 +30,43 @@ conda activate genai
 - Global pooling for graph-level property prediction (molecular graphs)
 - Captum for GNN explainability
 
+## Attribution
+
+Most of this folder is adapted from other authors' tutorials, kept for study. Only the ODSC folder carries its own
+LICENSE file; the licence of the other sources is to verify before any reuse beyond study.
+
+| Author or source | Folder | Files | Licence |
+|---|---|---|---|
+| Sujit Pal, ODSC West 2021 tutorial "Deep Learning with Graphs" | `odsc2021-sujitpal/` | `gnn_*.py` (scripts derived from the tutorial notebooks), `01-gnn-basics.md`, `05-gnn-extensions.md`, `figures/` | Apache 2.0 (`odsc2021-sujitpal/LICENSE`) |
+| DeepFindr (YouTube series on GNNs for molecules) | `gnn-project-deepfindr/` | the whole project: `dataset*.py`, `model.py`, `train.py`, `oversample_data.py`, `dashboard.py`, `predict.py` | to verify |
+| DeepFindr ("Hands on with Graph Neural Networks" Colab) | `molecule-deepfindr/` | `deepfindr_graphneuralnets.py`, `deepfindr_knowledge_graphs_gnn.py` | to verify |
+| Not named in the files (they follow the examples in the PyG documentation) | `pyg/` | `gnn_*.py`, `pytorch_*.py` | source to identify |
+| MoleculeNet (HIV, ESOL), Planetoid (Cora), OGB (ogbg-molhiv) | `*/data/`, `molecule-deepfindr/esol/` | downloaded datasets | each dataset's own terms |
+
+## Generated files
+
+Almost every `.pt` and `.csv` file here is a dataset download or a cache that a script rebuilds on its first run:
+
+- `.pt` files (all of them) sit in PyG `processed/` folders: the tensor cache that a PyG `Dataset` writes after
+  reading `raw/`. Delete a `processed/` folder and the next run rebuilds it.
+- `odsc2021-sujitpal/data/random_graphs/raw/*.csv` (node and edge lists for the random graphs) are written by
+  `gnn_custom_dataset.py`, which deletes and regenerates them on every run.
+- `odsc2021-sujitpal/data/cora/` and `data/ogbg_molhiv/` are downloaded by `Planetoid` and OGB;
+  `molecule-deepfindr/esol/` by `MoleculeNet`.
+- `gnn-project-deepfindr/data/raw/HIV_train_oversampled.csv` is written by `oversample_data.py`; `HIV_train.csv`
+  and `HIV_test.csv` are its MoleculeNet inputs.
+- The PNG files under `pyg/plots/`, `odsc2021-sujitpal/plots/` and `molecule-deepfindr/` are script outputs too; the
+  sub-folder READMEs show them, so they stay.
+
+## Tests
+
+`test_notebooks_syntax.py` byte-compiles every `.py` script here without running it (there are no notebooks in this
+folder at present, so the notebook check reports as skipped). From the repo's `Code/` folder:
+
+```bash
+conda run -n genai python -m pytest gnn -q
+```
+
 ## References
 
 - [PyTorch Geometric Docs](https://pytorch-geometric.readthedocs.io/)

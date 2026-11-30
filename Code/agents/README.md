@@ -1,37 +1,62 @@
-# Autonomous Agents PoCs
+# Agents
 
-Proof-of-concept examples for agentic patterns, primarily Microsoft AutoGen, plus
-general LangChain-agent and prompt-engineering notebooks that don't belong to any one
-framework's dedicated folder.
+AI agents across several frameworks, one subfolder per framework, plus prompt-engineering notebooks that come
+before any framework. LangGraph has its own top-level folder ([`../langgraph/`](../langgraph/)), because it is also
+used for workflows that are not agents.
+
+## Which framework, when
+
+| Subfolder | Framework (tested version) | Model it runs on | Good for | Tests |
+|---|---|---|---|---|
+| [`agno/`](agno/) | Agno 3.2 | A local LLM server (LM Studio) | Small single agents: reasoning, web search | `test_agno.py` |
+| [`google-adk/`](google-adk/) | Google Agent Development Kit 2.11 | Gemini (needs `GOOGLE_API_KEY` as an environment variable) | Single and multi-agent, tools, sessions, structured output | `test_tools.py` |
+| [`crewai/`](crewai/) | CrewAI 1.15 | A local LLM server (LM Studio) or any OpenAI-compatible server | Role-based crews (job matching, blogging, trip planning); `researcher/` is a `crewai run` project | `test_crews.py` |
+| [`langchain/`](langchain/) | LangChain 1.2, smolagents 1.26 | A local LLM server (LM Studio) | CAMEL role-play (core module plus Streamlit page); Hugging Face code agents | `test_langchain_agents.py` |
+| [`a2a-mcp/`](a2a-mcp/) | Agent2Agent and MCP protocols | OpenAI | How agents talk to each other and to tools (notebook) | none |
+
+All tests are offline: models are fakes or mocked servers, and network calls are mocked.
+
+AutoGen was retired on 2026-11-30 (its API split into AG2 and `autogen-agentchat`); the old examples are in the
+author's Drive references. Agents that need CrewAI inside LangGraph live in `../langgraph/`.
+
+## Local model settings
+
+Every example except Google ADK reads the same environment variables, so one LM Studio setup serves all of them:
+
+| Variable | Default |
+|---|---|
+| `LLM_BASE_URL` | `http://localhost:1234/v1` |
+| `LLM_API_KEY` | `lm-studio` |
+| `LLM_MODEL` | `qwen/qwen3-1.7b` |
+
+Google ADK uses `GOOGLE_API_KEY` and, optionally, `GEMINI_MODEL` (default `gemini-2.5-flash`).
+
+## Other subfolders
+- [`prompting/`](prompting/): prompt-engineering notebooks (`pe-*`, `pe_*`): ChatGPT, Gemini context caching,
+  Mixtral, Code Llama, RAG, ReAct, PAL, function calling, litellm. Learn these before the frameworks. Code cells that
+  used removed APIs (pre-1.0 `openai`, `langchain.llms`, `langchain.chat_models`, `initialize_agent` from
+  `langchain`, `mistralai` 0.x, `google-generativeai`, the retired `text-davinci-003`) now use current ones; the
+  saved outputs are from the old runs. Still dated: the Fireworks client calls in `pe-rag` and `pe-code-llama`, the
+  Together model ids in `pe-code-llama` and the model names in `pe-litellm-intro` (`claude-2`, `command-nightly`,
+  a Replicate Llama 2 hash), which need provider accounts to check.
+- [`utils/`](utils/): model file utilities and a sample MP3. Both scripts are obsolete and kept for reference only:
+  - `convert-llama-ggml-to-gguf.py` converts the old GGML model format to GGUF. GGUF replaced GGML in llama.cpp in
+    2023, and current models are published as GGUF directly; the script also needs the `gguf` package (the
+    `gguf-py` folder of a llama.cpp checkout, or `pip install gguf`). Use llama.cpp's current `convert_hf_to_gguf.py` for Hugging Face models instead.
+  - `download_llama2.py` downloads the gated Llama 2 chat model with transformers. Llama 2 is superseded; to run a
+    model locally, download a GGUF build in LM Studio (as all examples here assume) or use
+    `huggingface-cli download`.
+- `images/`: an LM Studio server screenshot.
 
 ## Setup
+Each framework keeps its own environment file where it has one; everything also runs in the shared `genai`
+environment:
+
 ```bash
-conda env create -f environment.yml
-conda activate agents
+conda env create -f environment.yml              # agents (LangChain, smolagents, Agno, prompting)
+conda env create -f crewai/environment.yml       # crewai-scripts
+conda env create -f google-adk/environment.yml   # google-adk
 ```
 
-## Contents by Framework
-
-### AutoGen (`autogen_*`, `agents_agentchat_*`, `agents_AutoGen_*`)
-Multi-agent conversation examples using Microsoft AutoGen: function calling, group
-chat (with and without visualization), math chat, two-player setups, and feedback from
-code execution.
-
-### LangChain Agents (`langchain_*`)
-- `langchain_camel_agent.py`: CAMEL (role-playing) multi-agent conversation
-- `langchain_transformer_agents.py`: HuggingFace Transformers + LangChain agent
-
-### Prompt Engineering (`pe-*`, `pe_*`)
-Standalone prompt-engineering notebooks (ChatGPT, Gemini, Mixtral, Code Llama, RAG,
-ReAct, PAL, function calling, litellm), not agent-framework-specific.
-
-### Other
-- `agents_A2A-MCP-Tutorial_PavanBelagatii.ipynb`: Agent2Agent/MCP protocol tutorial
-- `Manim-Coder-FineTuning-Experiment.ipynb`: unrelated fine-tuning experiment
-- `convert-llama-ggml-to-gguf.py`, `download_llama2.py`: model utility scripts
-
-## Note
-CrewAI and LangGraph content has been consolidated into their own dedicated top-level
-directories (`Code/crewai/`, `Code/langgraph/`), including the CrewAI-in-LangGraph
-hybrid examples, which live in `Code/langgraph/` since LangGraph is the driving
-framework there. This folder is now the AutoGen home plus cross-framework/general PoCs.
+Tests, from this folder: `conda run -n genai python -m pytest agno google-adk crewai langchain -q`.
+Keys are environment variables only, never a `.env` file in this public repo.

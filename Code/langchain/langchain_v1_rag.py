@@ -1,59 +1,58 @@
-import os
-from langchain_groq import ChatGroq
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_chroma import Chroma
-from langchain_core.prompts import ChatPromptTemplate
+"""Retrieval-augmented generation over a local PDF, all on your own computer.
+
+PDF -> chunks -> local HuggingFace embeddings -> Chroma (in memory) -> retriever -> prompt -> local LLM.
+"""
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough
-from langchain.chat_models import init_chat_model
 
-# 1. Load Local PDF
-# Replace "your_document.pdf" with your actual file path
-loader = PyPDFLoader("data/ag-studio.pdf")
-docs = loader.load()
+from local_llm import get_llm
 
-# 2. Split Documents
-splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=100)
-splits = splitter.split_documents(docs)
+PDF_PATH = "data/ag-studio.pdf"
 
-# 3. Embeddings & Vector Store (Updated to langchain-chroma)
-embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-vectorstore = Chroma.from_documents(
-    documents=splits, 
-    embedding=embeddings,
-    collection_name="local-pdf-rag"
-)
-retriever = vectorstore.as_retriever(search_kwargs={"k": 3})
-
-# 4. Prompt Template
-prompt = ChatPromptTemplate.from_template("""
+PROMPT = ChatPromptTemplate.from_template("""
 Answer the question based ONLY on the following context:
 {context}
 
 Question: {question}
 """)
 
-# 5. Initialize Model (v1.0 way)
-model = init_chat_model(
-    "llama-3.3-70b-versatile",
-    model_provider="groq",
-    temperature=0
-)
 
-# 6. Construct the LCEL Chain
-# Note: retriever | format_docs ensures the model gets text, not Document objects
 def format_docs(docs):
+    # retriever | format_docs makes the model get text, not Document objects
     return "\n\n".join(doc.page_content for doc in docs)
 
-chain = (
-    {"context": retriever | format_docs, "question": RunnablePassthrough()}
-    | prompt 
-    | model 
-    | StrOutputParser()
-)
 
-# 7. Execution
-response = chain.invoke("What is the main topic of this document?")
-print(response)
+def build_retriever(pdf_path=PDF_PATH, embeddings=None, k=3):
+    from langchain_chroma import Chroma
+    from langchain_community.document_loaders import PyPDFLoader
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+    docs = PyPDFLoader(pdf_path).load()
+    splits = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=100).split_documents(docs)
+    if embeddings is None:
+        from langchain_huggingface import HuggingFaceEmbeddings
+
+        embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    vectorstore = Chroma.from_documents(documents=splits, embedding=embeddings, collection_name="local-pdf-rag")
+    return vectorstore.as_retriever(search_kwargs={"k": k})
+
+
+def build_chain(retriever, llm):
+    return (
+        {"context": retriever | format_docs, "question": RunnablePassthrough()}
+        | PROMPT
+        | llm
+        | StrOutputParser()
+    )
+
+
+def main(llm=None, retriever=None):
+    chain = build_chain(retriever or build_retriever(), llm or get_llm())
+    response = chain.invoke("What is the main topic of this document?")
+    print(response)
+    return response
+
+
+if __name__ == "__main__":
+    main()

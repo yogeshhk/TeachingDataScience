@@ -1,18 +1,21 @@
-from llama_index.core import VectorStoreIndex, SimpleDirectoryReader
-from llama_index.llms.openai import OpenAI
-from dotenv import load_dotenv
-import os
+"""Chat engine over an essay: index once, then chat with the index (local models, see local_models.py)."""
+from llama_index.core import SimpleDirectoryReader, VectorStoreIndex
 
-load_dotenv()
+from local_models import configure_settings
 
-llm = OpenAI(model="gpt-4o")
-data = SimpleDirectoryReader(input_dir="./data/paul_graham/").load_data()
-index = VectorStoreIndex.from_documents(data)
 
-chat_engine = index.as_chat_engine(chat_mode="best", llm=llm, verbose=True)
+def build_chat_engine(data_dir="./data/paul_graham/", chat_mode="best"):
+    llm, _ = configure_settings()
+    data = SimpleDirectoryReader(input_dir=data_dir).load_data()
+    index = VectorStoreIndex.from_documents(data)
+    return index.as_chat_engine(chat_mode=chat_mode, llm=llm, verbose=True)
 
-response = chat_engine.chat(
-    "What are the first programs Paul Graham tried writing?"
-)   
 
-print(response)
+def main():
+    chat_engine = build_chat_engine()
+    response = chat_engine.chat("What are the first programs Paul Graham tried writing?")
+    print(response)
+
+
+if __name__ == "__main__":
+    main()

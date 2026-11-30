@@ -1,81 +1,47 @@
 # Author: Rajib Deb
 # A simple example showing how langgraph persists state
-import operator
-import os
-import pickle
-from typing import TypedDict, Annotated, Sequence
+#
+# Updated for LangGraph 1.x: the original subclassed the old BaseCheckpointSaver (get/put) to store
+# pickled checkpoints in SQLite through a helper module, and used MessageGraph. Both APIs changed.
+# Now a checkpointer is passed to compile() and every thread_id keeps its own conversation:
+#   * InMemorySaver (default here): state lives as long as the process.
+#   * SqliteSaver: state survives restarts. Needs the langgraph-checkpoint-sqlite package:
+#         from langgraph.checkpoint.sqlite import SqliteSaver
+#         with SqliteSaver.from_conn_string("checkpoints.sqlite") as saver: app = build_app(llm, saver)
+# The model comes from llm_config.get_llm() (default: a small local model in LM Studio).
+from langchain_core.messages import HumanMessage
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, MessagesState, StateGraph
 
-from dotenv import load_dotenv
-from langchain_core.messages import BaseMessage, HumanMessage
-from langchain_core.runnables import RunnableConfig, ConfigurableFieldSpec
-from langchain_openai import ChatOpenAI
-from langgraph.checkpoint import BaseCheckpointSaver, Checkpoint
-from langgraph.graph import MessageGraph
-
-from chkpt_client.sqllite_client import SQLLiteClient
-
-load_dotenv()
-OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY')
+from llm_config import get_llm
 
 
-class DBCheckPointer(BaseCheckpointSaver):
-    class Config:
-        arbitrary_types_allowed = True
+def build_app(llm, checkpointer=None):
+    def personal_assistant(state: MessagesState):
+        # We return a list, because this will get added to the existing list
+        return {"messages": [llm.invoke(state["messages"])]}
 
-    client = SQLLiteClient()
-
-    @property
-    def config_specs(self) -> list[ConfigurableFieldSpec]:
-        return [
-            ConfigurableFieldSpec(
-                id="session_id",
-                annotation=str,
-                name="Session ID",
-                description=None,
-                default="",
-                is_shared=True,
-            ),
-        ]
-
-    def get(self, config: RunnableConfig) -> Checkpoint:
-        checkpoint = self.client.select_chkpt(config["configurable"]["session_id"])
-        return checkpoint
-
-    def put(self, config: RunnableConfig, checkpoint: Checkpoint) -> None:
-        record = (config["configurable"]["session_id"],
-                  pickle.dumps(checkpoint),)
-        try:
-            self.client.insert_chkpt(record=record)
-        except Exception as e:
-            print(e)
+    workflow = StateGraph(MessagesState)
+    workflow.add_node("assistant", personal_assistant)
+    workflow.add_edge(START, "assistant")
+    workflow.add_edge("assistant", END)
+    return workflow.compile(checkpointer=checkpointer or InMemorySaver())
 
 
-model = ChatOpenAI(temperature=0, streaming=False)
+def ask(app, content, session_id="2"):
+    response = app.invoke({"messages": [HumanMessage(content=content)]},
+                          {"configurable": {"thread_id": session_id}})
+    return response["messages"][-1].content
 
 
-def personal_assistant(messages):
-    response = model.invoke(messages)
-    # We return a list, because this will get added to the existing list
-    return response
+def main(llm=None):
+    app = build_app(llm or get_llm())
+    while True:
+        content = input("Ask me a question (exit to quit)\n")
+        if content == "exit":
+            break
+        print(ask(app, content))
 
 
-class AgentState(TypedDict):
-    messages: Annotated[Sequence[BaseMessage], operator.add]
-
-
-workflow = MessageGraph()
-workflow.add_node("assistant", personal_assistant)
-
-workflow.set_entry_point("assistant")
-workflow.set_finish_point("assistant")
-
-checkpoint = DBCheckPointer()
-app = workflow.compile(checkpointer=checkpoint)
-
-while True:
-    content = input("Ask me a question \n")
-    if content == "exit":
-        exit(0)
-    human_message = [HumanMessage(content=content)]
-    response = app.invoke(human_message, {"configurable": {"session_id": "2"}})
-    print(response[-1].content)
+if __name__ == "__main__":
+    main()

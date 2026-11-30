@@ -11,3 +11,12 @@ Written-up interview prep notes (topics, company-specific guides) live in
 conda env create -f environment.yml
 conda activate interview
 ```
+
+## Tests
+
+`test_notebooks_syntax.py` byte-compiles every script and checks that every code cell of the notebook compiles,
+without running anything. From the repo's `Code/` folder:
+
+```bash
+conda run -n genai python -m pytest interview -q
+```

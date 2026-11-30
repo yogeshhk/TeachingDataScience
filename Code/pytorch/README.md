@@ -26,3 +26,14 @@ conda activate pytorch
 | `dl_pytorch_Part 8 - Transfer Learning (Exercises / Solution).ipynb` | Transfer learning |
 | `dl_pytorch_fc_model.py` | Reusable fully-connected model class |
 | `dl_pytorch_helper.py` | Helper functions |
+
+## Tests
+
+`test_notebooks_syntax.py` checks, without running anything, that every code cell of every notebook compiles (after
+IPython magics and shell lines are removed) and that every script byte-compiles. The Exercises notebooks have blanks
+for the learner to fill in (`model = `), so they are listed in its `XFAIL` dictionary; the Solution notebooks must
+pass. From the repo's `Code/` folder:
+
+```bash
+conda run -n genai python -m pytest pytorch -q
+```

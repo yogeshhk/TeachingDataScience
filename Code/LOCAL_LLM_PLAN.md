@@ -307,7 +307,7 @@ See section 5. Revisit only on very different hardware.
 
 `ChatLlamaCpp` (langchain_community, in-process) with a local `Qwen3-1.7B-Q4_K_M.gguf` is a
 drop-in for `ChatGroq` in plain multi-turn chat: see `Code/langchain/langchain_v1_models.py` and
-`Code/omni-rag/agent.py`.
+`Code/rag/omni/agent.py`.
 
 - Needs `llama-cpp-python>=0.3.34`, and `/no_think` appended to the prompt.
 - `bind_tools()` with `tool_choice="auto"` does not work reliably at this size; a forced

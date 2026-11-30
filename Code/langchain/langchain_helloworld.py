@@ -1,13 +1,26 @@
-from langchain_groq import ChatGroq
-from langchain_core.prompts import ChatPromptTemplate
+"""Hello world: a prompt, a chat model and an output parser joined with LCEL (prompt | llm | parser)."""
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
 
-llm = ChatGroq(model_name="llama-3.3-70b-versatile", temperature=0.7)
-template = """You are a teacher in physics for High School student. Given the text of question, it is your job to write a answer that question with example.
+from local_llm import get_llm
+
+TEMPLATE = """You are a teacher in physics for High School student. Given the text of question, it is your job to write a answer that question with example.
 Question: {text}
 Answer:
 """
-prompt = ChatPromptTemplate.from_template(template)
-answer_chain = prompt | llm | StrOutputParser()
-answer = answer_chain.invoke({"text": "What is the formula for Gravitational Potential Energy (GPE)?"})
-print(answer)
+
+
+def build_chain(llm):
+    prompt = ChatPromptTemplate.from_template(TEMPLATE)
+    return prompt | llm | StrOutputParser()
+
+
+def main(llm=None):
+    chain = build_chain(llm or get_llm(temperature=0.7))
+    answer = chain.invoke({"text": "What is the formula for Gravitational Potential Energy (GPE)?"})
+    print(answer)
+    return answer
+
+
+if __name__ == "__main__":
+    main()

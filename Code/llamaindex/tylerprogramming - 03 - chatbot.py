@@ -1,29 +1,26 @@
-from llama_index.core import VectorStoreIndex, SimpleDirectoryReader
-from llama_index.core.prompts.system import SHAKESPEARE_WRITING_ASSISTANT
-from llama_index.llms.openai import OpenAI
-from llama_index.agent.openai import OpenAIAgent
-from dotenv import load_dotenv
-import os
+"""A chatbot loop around a condense-question chat engine (local models, see local_models.py). Type exit to stop."""
+from llama_index.core import SimpleDirectoryReader, VectorStoreIndex
 
-load_dotenv()
-
-llm = OpenAI(model="gpt-4o", temperature=0)
-data = SimpleDirectoryReader(input_dir="./data/paul_graham/").load_data()
-index = VectorStoreIndex.from_documents(data)
+from local_models import configure_settings
 
 
-chat_engine = index.as_chat_engine(chat_mode="condense_question", verbose=True)
-# response = chat_engine.chat("What did Paul Graham do after YC?")
-
-while True:
-    text_input = input("User: ")
-    if text_input == "exit":
-        break
-    response = chat_engine.chat(text_input)
-    print(f"Agent: {response}")
+def build_chat_engine(data_dir="./data/paul_graham/"):
+    configure_settings()
+    data = SimpleDirectoryReader(input_dir=data_dir).load_data()
+    index = VectorStoreIndex.from_documents(data)
+    return index.as_chat_engine(chat_mode="condense_question", verbose=True)
 
 
-# for token in response.response_gen:
-#     print(token, end="")
+def main():
+    chat_engine = build_chat_engine()
+    # For token streaming use chat_engine.stream_chat(text) and iterate over response.response_gen
+    while True:
+        text_input = input("User: ")
+        if text_input == "exit":
+            break
+        response = chat_engine.chat(text_input)
+        print(f"Agent: {response}")
 
-# print(response)
+
+if __name__ == "__main__":
+    main()

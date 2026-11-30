@@ -54,7 +54,8 @@ class SegmentationFaust(InMemoryDataset):
     def __init__(self, root, train=True, pre_transform=None):
         super().__init__(root, pre_transform=pre_transform)
         path = self.processed_paths[0] if train else self.processed_paths[1]
-        self.data, self.slices = torch.load(path)
+        # weights_only=False: torch >= 2.6 refuses to unpickle PyG Data objects otherwise
+        self.data, self.slices = torch.load(path, weights_only=False)
 
     @property
     def processed_file_names(self):

@@ -11,6 +11,12 @@ conda env create -f Code/<subdir>/environment.yml
 conda activate <env-name>
 ```
 
+Tests: every folder has offline tests (no model server, no network). Run one folder from `Code/` with
+`conda run -n genai python -m pytest <folder> -q`. The notebook-heavy folders (ml, math, pandas, gnn, nlp, python,
+pytorch, interview, dlcoep) have `test_notebooks_syntax.py`, which checks that every notebook cell and script compiles
+without running it; legacy Python 2 and TensorFlow 1 material is listed there as expected failures with a reason.
+Most notebooks are other authors' teaching material: each folder's README credits them.
+
 ## GenAI / Agents
 
 | Directory | Covers |
@@ -18,35 +24,30 @@ conda activate <env-name>
 | [`langchain/`](langchain/) | LangChain examples, fundamentals through advanced RAG and agent patterns |
 | [`langgraph/`](langgraph/) | LangGraph examples covering stateful, graph-based agent orchestration |
 | [`llamaindex/`](llamaindex/) | LlamaIndex fundamentals, RAG patterns, agents, Groq/Ollama/HuggingFace integrations |
-| [`crewai/`](crewai/) | CrewAI multi-agent example (`researcher` subproject) |
-| [`agents/`](agents/) | Proof-of-concept agents across AutoGen, CrewAI, and LangGraph |
-| [`agno/`](agno/) | Minimal agent scripts using the Agno framework, backed by local LLM servers |
-| [`google-adk/`](google-adk/) | Agent examples using Google's Agent Development Kit (ADK) with Gemini models |
+| [`agents/`](agents/) | Agents by framework (tested: Agno 3.2, Google ADK 2.11, CrewAI 1.15, LangChain 1.2, smolagents 1.26): `agno/`, `google-adk/`, `crewai/`, `langchain/`, `a2a-mcp/`, plus `prompting/` notebooks; one README compares them |
+
+LLM examples default to a local LM Studio model: set `LLM_BASE_URL` (default `http://localhost:1234/v1`), `LLM_API_KEY`
+and `LLM_MODEL` (default `qwen/qwen3-1.7b`; `langgraph/llm_config.py` keeps its own documented default) to use another
+OpenAI-compatible server. Cloud providers stay optional, with keys only in environment variables.
 
 ## RAG Applications
 
 | Directory | Covers |
 |---|---|
-| [`chatbot-faqs/`](chatbot-faqs/) | FAQ chatbot using RAG with LlamaIndex and HuggingFace |
-| [`chatbot-multimodal/`](chatbot-multimodal/) | Multi-modal RAG (text, tables, images, code) via Docling + LlamaIndex |
-| [`omni-rag/`](omni-rag/) | Research-grade multimodal RAG for complex documents (tables, headers) |
-| [`parsing/`](parsing/) | Resume parsing + RAG toolkit for chatting with resume data |
-| [`graphrag/`](graphrag/) | Knowledge graph construction and graph-based QA (LangChain + Groq) |
+| [`rag/`](rag/) | A RAG learning ladder: `faq/` (FAQ matching), `multimodal/` (text, tables, images), `omni/` (structure-aware, LangGraph agent), `graph/` (knowledge graphs, with `dbpedia/` SPARQL), `resume/` (parse and chat with resumes) |
 
 ## LLM Fine-tuning & Serving
 
 | Directory | Covers |
 |---|---|
 | [`fine-tuning/`](fine-tuning/) | Overview and examples of fine-tuning small language models (SLMs) |
-| `amd/` | AMD Academy workshop materials: AI agents, fine-tuning, LLM serving with vLLM |
 | [`LOCAL_LLM_PLAN.md`](LOCAL_LLM_PLAN.md) | Running small LLMs/SLMs locally on modest hardware (measured tok/s, model picks, LM Studio/Ollama setup); strongest use case is offline, reproducible classroom demos |
 
 ## Document Parsing
 
 | Directory | Covers |
 |---|---|
-| [`docling/`](docling/) | Streamlit book-QA app using Docling for parsing + LangChain for Q&A |
-| [`opendataloader/`](opendataloader/) | Tutorial suite for the `opendataloader-pdf` library |
+| [`doc-parsing/`](doc-parsing/) | `docling/` (conversion examples and a Streamlit book-QA app) and `opendataloader/` (tutorial suite for `opendataloader-pdf`) |
 
 ## Deep Learning
 
@@ -54,13 +55,21 @@ conda activate <env-name>
 |---|---|
 | [`pytorch/`](pytorch/) | PyTorch fundamentals: tensors, neural networks, training loops, image classification |
 | [`dlcoep/`](dlcoep/) | DLCoEP (deep learning for mechanical engineers, CoEP): CNN and RNN case-study scripts |
-| `curiosily_ai_bootcamp/` | AI Bootcamp notebooks |
+| [AI Bootcamp (upstream)](https://github.com/curiousily/AI-Bootcamp) | Venelin Valkov's AI Bootcamp notebooks (Python for AI, PyTorch, RAG, fine-tuning, agents); external link, no local copy |
+| [`cpu-deep-learning/`](cpu-deep-learning/) | Train a small LSTM (sentiment) and an MLP (house prices) from scratch with PyTorch on a CPU, with tests and a Streamlit page (from FrugalAI, originally AIOOLL) |
+
+## Classical Computer Vision
+
+| Directory | Covers |
+|---|---|
+| [`classic-vision/`](classic-vision/) | Face detection (Haar cascades), motion detection (MOG2) and image analysis with OpenCV, no deep learning, with tests and a Streamlit page (from FrugalAI, originally AIOOLL) |
 
 ## Classical ML
 
 | Directory | Covers |
 |---|---|
 | [`ml/`](ml/) | Notebooks covering classical ML algorithms and data analysis patterns |
+| [`classic-ml/`](classic-ml/) | Spam detection and house prices with scikit-learn, several algorithms compared on one split, with tests and a Streamlit page (from FrugalAI, originally AIOOLL) |
 | `math/` | Statistics and math tutorial notebooks (Bayes' theorem, hypothesis testing, distributions) |
 | `pandas/` | Pandas tutorial notebooks |
 | [`mlcoep/`](mlcoep/) | MLCoEP (AI-ML for mechanical engineers, CoEP): offline datasets and per-session scripts (`datasets/`, `sessions/`) |
@@ -72,35 +81,33 @@ conda activate <env-name>
 
 | Directory | Covers |
 |---|---|
-| [`spacy/`](spacy/) | spaCy for NER, custom pipelines, batch processing, with an Indic-language focus |
-| `nlp/` | Classical NLP tutorials (BERT, NLTK, spaCy, Doc2Vec classification, knowledge graphs) |
-| `dnlp/` | Deep NLP notebooks: attention mechanisms, sentiment analysis, NER with BiLSTM-CRF |
-| `dbpedia/` | Neural extraction framework for DBpedia (GSoC 2024 project) |
+| [`nlp/`](nlp/) | NLP in learning order: `classic/` (NLTK, scikit-learn, gensim, CRF), `deep/` (PyTorch and Keras, attention, BiLSTM-CRF, knowledge graphs), `spacy/` (pipelines, Indic NER configs); README credits each notebook's author |
 
 ## GNN
 
 | Directory | Covers |
 |---|---|
 | [`gnn/`](gnn/) | Graph Neural Networks with PyTorch Geometric: molecular property prediction, knowledge graphs |
-| `AIinGraphs/` | Standalone write-up on graph-based AI |
 
 ## Indic Language
 
 | Directory | Covers |
 |---|---|
-| [`mahamarathi/`](mahamarathi/) | Marathi language dataset (Telugu-LLM-Labs Marathi Alpaca) |
-| [`sarvam/`](sarvam/) | Indic language AI via Sarvam AI and HuggingFace Inference APIs (speech, translation, TTS) |
-| [`orgpedia/`](orgpedia/) | Automatic Q&A generation for OrgPedia ML training |
+| [`indic/`](indic/) | `local/` (offline translation and chat through LM Studio), `sarvam/` (Sarvam AI speech, translation, TTS, OCR; Hugging Face Inference) and `marathi/` (Marathi text generation) |
+| [`orgpedia/`](orgpedia/) | Generate question-answer pairs from a document with a local LLM (`qa_generator.py`), on a public Marathi government order |
 
-## Research References & Tools
+## Project ideas (specs for students to build, no code yet)
 
 | Directory | Covers |
 |---|---|
-| [`txt2cad/`](txt2cad/) | Research reference / design docs for Text-to-CAD generation (no runnable code) |
-| [`txt2sql/`](txt2sql/) | Research reference / design docs for Text-to-SQL generation (no runnable code) |
-| `chromeext/` | Chrome extension project (LifeTimer) |
-| `claudecode/` | Claude Code workshop materials, example configs, and community resources |
-| `opencode/` | OpenCode CLI demo project |
+| [`txt2cad/`](txt2cad/) | Text-to-CAD: design notes, a starter prompt and a flowchart |
+| [`txt2sql/`](txt2sql/) | Text-to-SQL: design notes, a starter prompt and a banner image |
+
+## Coding agents and tools
+
+| Directory | Covers |
+|---|---|
+| [`coding-agents/`](coding-agents/) | `claudecode/` (Claude Code workshops, CadCam demo, example commands and skills) and `opencode/` (OpenCode chatbot demo); README compares the two |
 
 ---
 

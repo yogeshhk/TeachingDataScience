@@ -22,8 +22,16 @@ import app as service  # noqa: E402
 
 client = TestClient(service.app)
 
-good = client.post("/predict", json={"engine_size": 2.0, "horsepower": 140, "weight": 2800})
-print("good input -> HTTP", good.status_code, good.text)
 
-bad = client.post("/predict", json={"engine_size": "big", "horsepower": 140, "weight": 2800})
-print("bad input  -> HTTP", bad.status_code)
+def test_predict():
+    good = client.post("/predict", json={"engine_size": 2.0, "horsepower": 140, "weight": 2800})
+    print("good input -> HTTP", good.status_code, good.text)
+    assert good.status_code == 200 and "mpg_city" in good.json()
+
+    bad = client.post("/predict", json={"engine_size": "big", "horsepower": 140, "weight": 2800})
+    print("bad input  -> HTTP", bad.status_code)
+    assert bad.status_code == 422
+
+
+if __name__ == "__main__":
+    test_predict()

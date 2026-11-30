@@ -8,7 +8,7 @@ import timeit
 
 
 def timeout(func, args=(), kwargs=None, TIMEOUT=10, default=None, err=.05):
-    if hasattr(args, "__iter__") and not isinstance(args, basestring):
+    if hasattr(args, "__iter__") and not isinstance(args, str):  # was basestring (Python 2)
         args = args
     else:
         args = [args]

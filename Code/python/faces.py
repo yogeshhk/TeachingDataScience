@@ -1,8 +1,11 @@
 import numpy as np
-from scipy import misc
 import matplotlib.pyplot as plt
+try:
+    from scipy.datasets import face as load_face  # SciPy >= 1.10 (downloads once, needs pooch)
+except ImportError:
+    from scipy.misc import face as load_face  # older SciPy; scipy.misc.face is gone in current SciPy
 
-face = misc.face(gray=True)
+face = load_face(gray=True)
 
 plt.imshow(face, cmap=plt.cm.gray)
 plt.savefig('face0.png')

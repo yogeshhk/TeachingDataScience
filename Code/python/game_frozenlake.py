@@ -1,4 +1,6 @@
-import gym
+# OpenAI gym is unmaintained; this uses its successor gymnasium (pip name: gymnasium).
+# gymnasium API: reset() returns (obs, info), step() returns (obs, reward, terminated, truncated, info).
+import gymnasium as gym
 # print(gym.__version__)
 env = gym.make('FrozenLake-v1')
 # print(env.observation_space)
@@ -39,14 +41,15 @@ for i in range(num_episodes):
     done = False
 
     # Reset environment and get first new observation
-    state = env.reset()
+    state, _ = env.reset()
 
     while not done:
         # Choose an action by greedily (with noise) from Q table
         a = np.argmax(Q[state, :] + np.random.randn(1, env.action_space.n) * (1. / (i / 10 + 1)))
 
         # Get new state and reward from environment
-        s1, r, done, _ = env.step(a)
+        s1, r, terminated, truncated, _ = env.step(a)
+        done = terminated or truncated
 
         # Update Q-Table with new knowledge
         Q[state, a] = (1 - alpha) * Q[state, a] + alpha * (r + gamma * np.max(Q[s1, :]))

@@ -1,61 +1,46 @@
-import torch
-print(torch.cuda.is_available())  # Should return True
-print(torch.__version__)          # e.g., 2.3.0+cu121
+"""Open-source model settings for LlamaIndex: an LM Studio model for answers, a HuggingFace model for embeddings.
 
-# --- Import necessary LlamaIndex components ---
-from llama_index.core import Settings
-# from llama_index.llms.openai import OpenAI # For the LM Studio LLM endpoint
-from llama_index.llms.lmstudio import LMStudio
-# >>> Using HuggingFace embeddings locally is generally recommended with LM Studio <<<
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+Two ways to talk to LM Studio:
+    * OpenAILike (default, in local_models.py): the OpenAI-compatible server, any model it lists.
+    * LMStudio (llama_index.llms.lmstudio): the dedicated integration; set LLM_CLIENT=lmstudio to use it.
+The model id must match what LM Studio shows after loading the model (LLM_MODEL, default qwen/qwen3-1.7b).
+"""
+import os
 
-import nest_asyncio
+from local_models import DEFAULT_BASE_URL, DEFAULT_MODEL, configure_settings, get_embed_model, get_llm
 
-nest_asyncio.apply()
 
-# --- Configuration for LM Studio ---
-# !! IMPORTANT: Verify these values with your LM Studio setup !!
+def build_llm(client=None):
+    client = (client or os.environ.get("LLM_CLIENT", "openai_like")).lower()
+    if client == "lmstudio":
+        from llama_index.llms.lmstudio import LMStudio
 
-# 1. API Base URL (Check LM Studio Server tab)
-LM_STUDIO_API_BASE = "http://localhost:1234/v1" # Default for LM Studio
+        return LMStudio(
+            model_name=os.environ.get("LLM_MODEL", DEFAULT_MODEL),
+            base_url=os.environ.get("LLM_BASE_URL", DEFAULT_BASE_URL),
+            temperature=0.7,
+            # LM Studio can be slow on long tasks; raise the timeout if needed
+            request_timeout=600,
+        )
+    return get_llm(temperature=0.7)
 
-# 2. Model Identifier (CRITICAL: Get this from LM Studio after loading the model)
-#    This is NOT just "llama3". Check the LM Studio server logs or UI for the exact ID.
-#    Replace the placeholder below with the actual identifier.
-LM_STUDIO_MODEL_NAME = "gemma-3-1b-it" # <<< REPLACE THIS PLACEHOLDER
 
-# 3. API Key (LM Studio usually doesn't require one)
-LM_STUDIO_API_KEY = "lm-studio" # Placeholder, often ignored by LM Studio
+def configure(client=None, show_device=True):
+    """Apply the settings globally (Settings.llm and Settings.embed_model)."""
+    if show_device:
+        try:
+            import torch
 
-print(f"Configuring for LM Studio:")
-print(f" - API Base: {LM_STUDIO_API_BASE}")
-print(f" - Model Name: {LM_STUDIO_MODEL_NAME}")
-print(f" - Using local HuggingFace embeddings.")
+            print("CUDA available:", torch.cuda.is_available(), "| torch", torch.__version__)
+        except ImportError:
+            print("torch not installed: embeddings run on the CPU")
+    llm = build_llm(client)
+    # Local HuggingFace embeddings: more robust than asking the LM Studio server for embeddings
+    embed_model = get_embed_model()
+    configure_settings(llm=llm, embed_model=embed_model)
+    print(f"LlamaIndex configured: {getattr(llm, 'model', getattr(llm, 'model_name', '?'))} + local embeddings")
+    return llm, embed_model
 
-# --- Create the LLM instance pointing to LM Studio ---
-llm = LMStudio(
-    model_name=LM_STUDIO_MODEL_NAME, # Use the specific model identifier from LM Studio
-    base_url=LM_STUDIO_API_BASE,
-    # api_key=LM_STUDIO_API_KEY,
-    # is_chat_model=True, # Llama 3 instruct models are chat models
-    # LM Studio server might have timeout issues with complex tasks, increase if needed
-    # timeout=600, # Example: 10 minutes, default is often 120 seconds
-    temperature=0.7, # Adjust creativity/determinism
-)
 
-# --- Create a local Embedding model using HuggingFace ---
-# LM Studio's focus is LLM serving, relying on its endpoint for embeddings might not work or be ideal.
-# Using a separate local model is more robust.
-# Requires: pip install llama-index-embeddings-huggingface sentence-transformers torch
-print("Initializing local HuggingFace embedding model...")
-embed_model = HuggingFaceEmbedding(
-    model_name="BAAI/bge-small-en-v1.5", # A good default, small and fast
-    # device="cuda" # Uncomment this if you have a GPU and PyTorch with CUDA installed
-    # device="cpu" # Explicitly use CPU if needed
-)
-print("Embedding model initialized.")
-
-# --- Apply the configuration globally using Settings ---
-Settings.llm = llm
-Settings.embed_model = embed_model
-print("LlamaIndex Settings configured.")
+if __name__ == "__main__":
+    configure()

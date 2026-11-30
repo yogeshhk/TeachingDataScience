@@ -158,12 +158,13 @@ class MoleculeDataset(Dataset):
         """ - Equivalent to __getitem__ in pytorch
             - Is not needed for PyG's InMemoryDataset
         """
+        # weights_only=False: torch >= 2.6 refuses to unpickle PyG Data objects otherwise
         if self.test:
-            data = torch.load(os.path.join(self.processed_dir, 
-                                 f'data_test_{idx}.pt'))
+            data = torch.load(os.path.join(self.processed_dir,
+                                 f'data_test_{idx}.pt'), weights_only=False)
         else:
-            data = torch.load(os.path.join(self.processed_dir, 
-                                 f'data_{idx}.pt'))   
+            data = torch.load(os.path.join(self.processed_dir,
+                                 f'data_{idx}.pt'), weights_only=False)
         return data
 
 

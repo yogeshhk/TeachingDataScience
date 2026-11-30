@@ -179,17 +179,18 @@ Python uses conda only. Do not create `venv/` or `.venv/`.
 `.benchmarks/`.
 
 ### Sub-projects with their own config
-- `Code/claudecode/MyWorkshop/` and `Code/claudecode/CadCamWorkshop/`: own `CLAUDE.md`
-- `Code/crewai/researcher/`: `pyproject.toml` (run with `crewai run`; see its README)
+- `Code/coding-agents/claudecode/MyWorkshop/` and `Code/coding-agents/claudecode/CadCamWorkshop/`: own `CLAUDE.md`
+- `Code/agents/crewai/researcher/`: `pyproject.toml` (run with `crewai run`; see its README)
 
 ### Security note
-`Code/google-adk/my_agent/.env` is gitignored but holds a real `GOOGLE_API_KEY` on disk; rotate it
-in Google Cloud Console (open action in `TODO.md`).
+Keys never live in the repo, not even in a gitignored `.env`: set them as environment variables (the
+`Code/agents/google-adk` README shows `GOOGLE_API_KEY`). The old `Code/google-adk/my_agent/.env` with a real key was
+deleted on 2026-11-30.
 
 ## Test Suite
 
 Each directory with Python scripts keeps its `test_*.py` next to the code (for example
-`Code/chatbot-faqs/test_chatbot_faqs.py`, `Code/langgraph/test_llm_config.py` and the tests under
+`Code/rag/faq/test_chatbot_faqs.py`, `Code/langgraph/test_llm_config.py` and the tests under
 `Code/langgraph/react_demo/` and `Code/langgraph/workflow_demo/`). Run them with `pytest` in the
 `genai` conda env:
 ```bash
@@ -197,15 +198,15 @@ conda activate genai
 cd Code/<subdir>
 python -m pytest test_*.py -v
 ```
-The suites for `graphrag/`, `parsing/`, `agno/`, `google-adk/`, `chatbot-faqs/`, `chatbot-multimodal/`
-and `omni-rag/` can also be run from the repo root with one `conda run -n genai python -m pytest`
+The suites under `rag/` (`faq/`, `multimodal/`, `omni/`, `graph/`, `resume/`) and `agents/` (`agno/`,
+`google-adk/`) can also be run from the repo root with one `conda run -n genai python -m pytest`
 command listing their test files.
 
 ### Test design notes
 - No real API calls: LLM and embedding clients are mocked with `unittest.mock`.
 - No model downloads: `transformers` model loading is patched at function level.
 - The `google-adk` tests mock the `adk` package (not installed everywhere).
-- The omni-rag `TestOmniIngestorStructure` tests skip if a `datasets` circular import occurs in a
+- The `rag/omni` `TestOmniIngestorStructure` tests skip if a `datasets` circular import occurs in a
   combined session; they pass in isolation.
 - `opendataloader-pdf` wraps a Java JAR: **Java 11+ must be on PATH** before any tutorial runs
   (`conda install -n genai -c conda-forge openjdk=11`). Tutorial 09 (OCR) also needs the hybrid

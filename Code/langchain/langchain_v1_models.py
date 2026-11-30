@@ -1,40 +1,50 @@
-from langchain_groq import ChatGroq
-from langchain_community.chat_models import ChatLlamaCpp
-from langchain.chat_models import init_chat_model
-from langchain.messages import HumanMessage, AIMessage, SystemMessage
+"""Chat models and message lists: system, human and AI messages in one conversation.
 
+Default: the local LM Studio server (see local_llm.py). Alternatives are shown in build_model().
+Qwen3 models default to a "thinking" mode that can use up the max_tokens budget before answering;
+appending "/no_think" to the last human message turns it off.
+"""
+import os
 
-# Initialize Groq LLM (ensure GROQ_API_KEY is set in your environment)
-# model = ChatGroq(model="llama-3.3-70b-versatile")  # https://console.groq.com/docs/models
+from langchain.messages import AIMessage, HumanMessage, SystemMessage
 
-# model = init_chat_model(
-#     "groq:llama-3.3-70b-versatile",
-#     # model_provider="groq",
-#     temperature=0.7,
-#     timeout=30,
-#     max_tokens=1000,
-# )
+from local_llm import get_llm
 
-# Local Qwen3-1.7B via llama.cpp, in-process, no server (see
-# TODO_code_consolidation_and_local_llm.md Part 2). CPU-only, ~17-24 tok/s on this
-# machine. Append "/no_think" to the final human message: Qwen3 defaults to a
-# "thinking" mode that otherwise consumes the whole max_tokens budget before
-# producing an answer.
-model = ChatLlamaCpp(
-    model_path=r"D:\Yogesh\models\lmstudio-community\Qwen3-1.7B-GGUF\Qwen3-1.7B-Q4_K_M.gguf",
-    n_ctx=4096,
-    temperature=0.7,
-    max_tokens=1000,
-    n_gpu_layers=0,
-    verbose=False,
-)
-
-conversation = [
+CONVERSATION = [
     SystemMessage("You are a helpful assistant that translates English to French."),
     HumanMessage("Translate: I love programming."),
     AIMessage("J'adore la programmation."),
-    HumanMessage("Translate: I love building applications. /no_think")
+    HumanMessage("Translate: I love building applications. /no_think"),
 ]
 
-response = model.invoke(conversation)
-print(response)  # AIMessage("J'adore créer des applications.")
+
+def build_model(kind="server"):
+    """kind: "server" (LM Studio, default) or "llamacpp" (GGUF file in-process, no server)."""
+    if kind == "llamacpp":
+        # In-process llama.cpp, CPU only. Set GGUF_PATH to a downloaded .gguf file, for example the
+        # Qwen3-1.7B Q4_K_M file from the lmstudio-community models.
+        from langchain_community.chat_models import ChatLlamaCpp
+
+        return ChatLlamaCpp(
+            model_path=os.environ["GGUF_PATH"],
+            n_ctx=4096,
+            temperature=0.7,
+            max_tokens=1000,
+            n_gpu_layers=0,
+            verbose=False,
+        )
+    # Cloud alternative in one line (needs the provider key in the environment):
+    # from langchain.chat_models import init_chat_model
+    # return init_chat_model("groq:llama-3.3-70b-versatile", temperature=0.7, timeout=30, max_tokens=1000)
+    return get_llm(temperature=0.7, max_tokens=1000, timeout=120)
+
+
+def main(model=None):
+    model = model or build_model(os.environ.get("MODEL_KIND", "server"))
+    response = model.invoke(CONVERSATION)
+    print(response.content)  # for example: J'adore creer des applications.
+    return response
+
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,4 @@
-def PQ:
+class PQ:
 
     def __init__(self):
         self.li = list()

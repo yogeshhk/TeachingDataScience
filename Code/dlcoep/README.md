@@ -33,3 +33,12 @@ last digit).
 - The temperature series is not machine data. It stands in for a regularly sampled sensor signal.
   Swap in a vibration or temperature log from a machine by changing `DATA` and the column name.
 - The file skips 29 February of 1984 and 1988; the scripts treat the series as consecutive days.
+
+## Tests
+
+`test_notebooks_syntax.py` byte-compiles every script without running it (the folder has no notebooks, so the
+notebook check reports as skipped). From the repo's `Code/` folder:
+
+```bash
+conda run -n genai python -m pytest dlcoep -q
+```

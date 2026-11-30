@@ -1,6 +1,6 @@
 #%% imports 
 import torch 
-from torch_geometric.data import DataLoader
+from torch_geometric.loader import DataLoader  # moved from torch_geometric.data in PyG 2
 from sklearn.metrics import confusion_matrix, f1_score, \
     accuracy_score, precision_score, recall_score, roc_auc_score
 import numpy as np

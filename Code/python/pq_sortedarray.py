@@ -1,4 +1,4 @@
-def PQ:
+class PQ:
     def __init__(self):
         self.li = list()
 
@@ -7,7 +7,7 @@ def PQ:
 
     def add(self, item):
         i = 0
-        while self.li[i] < item:
+        while i < len(self.li) and self.li[i] < item:
             i += 1
         self.li.insert(i, item)
 

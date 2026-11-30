@@ -1,35 +1,35 @@
-# https://docs.llamaindex.ai/en/stable/use_cases/prompting/
+"""Prompt templates with RichPromptTemplate (Jinja syntax), for the completion and the chat APIs.
 
-from llama_index.llms.groq import Groq
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from llama_index.core import Settings
+Docs: https://docs.llamaindex.ai/en/stable/use_cases/prompting/
+Model: local LM Studio server by default (see local_models.py).
+"""
 from llama_index.core.prompts import RichPromptTemplate
 
-import nest_asyncio
+from local_models import get_llm
 
-nest_asyncio.apply()
-
-llm = Groq(model="llama3-8b-8192")
-embed_model = HuggingFaceEmbedding(model_name="BAAI/bge-small-en-v1.5")
-Settings.llm = llm
-Settings.embed_model = embed_model
-
-template_str = """We have provided context information below.
+TEMPLATE_STR = """We have provided context information below.
 ---------------------
 {{ context_str }}
 ---------------------
 Given this information, please answer the question: {{ query_str }}
 """
 
-qa_template = RichPromptTemplate(template_str)
+QA_TEMPLATE = RichPromptTemplate(TEMPLATE_STR)
 
-# you can create text prompt (for completion API)
-prompt = qa_template.format(context_str="You are an expert in AI", query_str="What are components of AI?")
 
-response = llm.complete(prompt)
-print(response.text)
+def main(llm=None):
+    llm = llm or get_llm()
+    # A text prompt, for the completion API
+    prompt = QA_TEMPLATE.format(context_str="You are an expert in AI", query_str="What are components of AI?")
+    response = llm.complete(prompt)
+    print(response.text)
 
-# # or easily convert to message prompts (for chat API)
-# messages = qa_template.format_messages(context_str="You are an expert in AI", query_str="What are components of AI?")
-# response = llm.chat(messages)
-# print(response.text)
+    # Or message prompts, for the chat API
+    messages = QA_TEMPLATE.format_messages(context_str="You are an expert in AI", query_str="What are components of AI?")
+    chat_response = llm.chat(messages)
+    print(chat_response.message.content)
+    return response.text, chat_response.message.content
+
+
+if __name__ == "__main__":
+    main()

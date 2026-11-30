@@ -17,6 +17,22 @@ from trl import SFTTrainer
 import logging
 
 
+def to_llama_instruct(question, answer):
+    """One training example in the LLaMA instruction format."""
+    return f"[INST] {question} [/INST] {answer} "
+
+
+def format_dataset(raw_dataset_path, formatted_dataset_path=None):
+    """Read a CSV with Context and Response columns, write a one-column `text` CSV, return its path."""
+    df = pd.DataFrame(load_dataset("csv", data_files=raw_dataset_path, split="train"))
+    if formatted_dataset_path is None:
+        base_name = os.path.splitext(os.path.basename(raw_dataset_path))[0]
+        formatted_dataset_path = os.path.join(os.path.dirname(raw_dataset_path), f"{base_name}_formatted.csv")
+    df["text"] = [to_llama_instruct(q, a) for q, a in zip(df["Context"], df["Response"])]
+    df[["text"]].to_csv(formatted_dataset_path, index=False)
+    return formatted_dataset_path
+
+
 class FineTuningTrainer:
     def __init__(self,
                  pretrained_base_model="microsoft/phi-2",
@@ -51,7 +67,7 @@ class FineTuningTrainer:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.logger.info(f"Using device: {self.device}")
 
-        self._format_dataset()
+        self._format_dataset(self.raw_train_file_path, self.formatted_train_file_path)
 
         # Initialize components
         self._setup_tokenizer()
@@ -118,29 +134,9 @@ class FineTuningTrainer:
 
     def _format_dataset(self, raw_dataset_path=None, formatted_dataset_path=None):
         try:
-            self.logger.info(f"Loading raw dataset from {raw_dataset_path}")
-            dataset = load_dataset("csv", data_files=raw_dataset_path, split="train")
-            df = pd.DataFrame(dataset)
-
-            # Create default output path if none provided
-            if formatted_dataset_path is None:
-                dir_path = os.path.dirname(raw_dataset_path)
-                base_name = os.path.splitext(os.path.basename(raw_dataset_path))[0]
-                output_path = os.path.join(dir_path, f"{base_name}_formatted.csv")
-
-            self.logger.info("Converting to LLaMA instruction format")
-
-            def convert_to_llama_instruct_format(row):
-                question = row['Context']
-                answer = row['Response']
-                return f"[INST] {question} [/INST] {answer} "
-
-            df['text'] = df.apply(convert_to_llama_instruct_format, axis=1)
-            formatted_df = df[['text']]  # Keep only the formatted text column
-
-            self.logger.info(f"Saving formatted dataset to {output_path}")
-            formatted_df.to_csv(output_path, index=False)
-
+            self.logger.info(f"Formatting {raw_dataset_path} into the LLaMA instruction format")
+            output_path = format_dataset(raw_dataset_path, formatted_dataset_path)
+            self.logger.info(f"Saved formatted dataset to {output_path}")
             self.train_file_path = output_path  # Update the training file path
             return output_path
 
@@ -212,9 +208,9 @@ if __name__ == "__main__":
         raise ValueError("Please set HUGGINGFACEHUB_API_TOKEN environment variable")
 
     # Config here
-    dataset_path = "D:/Yogesh/GitHub/Sarvadnya/src/fine-tuning/data/AmodMentalHealthCounselingConversations_train.csv"
-    formatted_path = "D:/Yogesh/GitHub/Sarvadnya/src/fine-tuning/data" + \
-                     "/AmodMentalHealthCounselingConversations_formatted.csv"
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    dataset_path = os.path.join(data_dir, "AmodMentalHealthCounselingConversations_train.csv")
+    formatted_path = os.path.join(data_dir, "AmodMentalHealthCounselingConversations_formatted.csv")
     base_model = "microsoft/phi-2"
     fine_tuned_model = "phi2-mental-health"
 
