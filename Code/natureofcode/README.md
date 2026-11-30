@@ -1,4 +1,4 @@
-# The-Nature-of-Code-Examples Python
+# The Nature of Code Examples in Python (natureofcode)
 
 
 ## Background
@@ -11,7 +11,7 @@ book's original examples are written in [Processing](http://processing.org)
 [YouTube playlist](https://www.youtube.com/watch?v=6vX8wT1G798&list=PLRqwX-V7Uu6aFlwukCmDf0-1-uSR7mklK)
 walking through them step by step.
 
-This repository is a **Python port of that playlist**, built on top of
+This project folder inside TeachingDataScience is a **Python port of that playlist**, built on top of
 [py5](https://py5coding.org/), a Python library that wraps Processing itself
 (via a JVM bridge), rather than reimplementing its drawing/physics primitives
 from scratch. That means the ported sketches stay close to the original
@@ -74,9 +74,6 @@ See [FILE_GUIDE.md](FILE_GUIDE.md) for a complete list of examples and what they
 ## Credit and licence
 Python ports of Daniel Shiffman's *The Nature of Code* examples; the original examples and the book remain his work.
 The port itself is covered by the TeachingDataScience MIT licence (repository root).
-
-## Note
-- Pycharm shows syntax error for variables like 'width', 'height', etc. But they can be used as is. They are defined in 'bulletin' module(?) in Github_p5\p5\sketch\userspace.py
 
 ## Disclaimer
 The author gives no guarantee of the results of the program. It is just a fun script. Lot of improvements are still to be made. So, don’t depend on it at all.

@@ -16,6 +16,7 @@ This project provides a comprehensive toolkit for parsing resumes and building a
 - `llm_llamaindex_rag.py`: Builds a RAG pipeline by processing resumes, chunking them, creating a FAISS vector index, and setting up a query engine with Llama 3.
 - `streamlit_main.py`: The main application file that creates a Streamlit UI for uploading resumes and interacting with the RAG system.
 - `requirements.txt`: A list of all the Python dependencies required for this project.
+- `data/sample_resume.pdf`: A fictitious resume used by `docling_test.py`. Put your own test resumes in `data/`; they are git-ignored so they never reach this public repo.
 
 ## How to Run
 

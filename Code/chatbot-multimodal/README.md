@@ -16,7 +16,7 @@ returned as text or description.
 | `test_models.py` | Mocked pytest suite |
 | `data/` | `SampleReport.pdf`, `testsuite.csv`, and the cached `chunks.json` and `faiss_index` |
 | `environment.yml`, `requirements.txt` | Dependencies (conda environment `chatbot-multimodal`) |
-| `RAG_Document_Parsing_Report.md`, `Multi-modal Partitioning for RAG_Medium.pdf` | Background reading |
+| `RAG_Document_Parsing_Report.md` | Background reading (a related Medium article, "Multi-modal Partitioning for RAG", is kept out of this public repo) |
 
 ## Run
 
