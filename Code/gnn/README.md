@@ -33,15 +33,18 @@ conda activate genai
 ## Attribution
 
 Most of this folder is adapted from other authors' tutorials, kept for study. Only the ODSC folder carries its own
-LICENSE file; the licence of the other sources is to verify before any reuse beyond study.
+LICENSE file; the table gives the licence stated upstream for the other sources.
 
 | Author or source | Folder | Files | Licence |
 |---|---|---|---|
 | Sujit Pal, ODSC West 2021 tutorial "Deep Learning with Graphs" | `odsc2021-sujitpal/` | `gnn_*.py` (scripts derived from the tutorial notebooks), `01-gnn-basics.md`, `05-gnn-extensions.md`, `figures/` | Apache 2.0 (`odsc2021-sujitpal/LICENSE`) |
-| DeepFindr (YouTube series on GNNs for molecules) | `gnn-project-deepfindr/` | the whole project: `dataset*.py`, `model.py`, `train.py`, `oversample_data.py`, `dashboard.py`, `predict.py` | to verify |
-| DeepFindr ("Hands on with Graph Neural Networks" Colab) | `molecule-deepfindr/` | `deepfindr_graphneuralnets.py`, `deepfindr_knowledge_graphs_gnn.py` | to verify |
+| DeepFindr (YouTube series on GNNs for molecules) | `gnn-project-deepfindr/` | the whole project: `dataset*.py`, `model.py`, `train.py`, `oversample_data.py`, `dashboard.py`, `predict.py` | **no licence stated (all rights reserved by default)**: [deepfindr/gnn-project](https://github.com/deepfindr/gnn-project) |
+| DeepFindr ("Hands on with Graph Neural Networks" Colab) | `molecule-deepfindr/` | `deepfindr_graphneuralnets.py`, `deepfindr_knowledge_graphs_gnn.py` | to verify: the Colab notebook linked in `molecule-deepfindr/README.md` could not be checked, and no code repository of [deepfindr on GitHub](https://github.com/deepfindr) states a licence |
 | Not named in the files (they follow the examples in the PyG documentation) | `pyg/` | `gnn_*.py`, `pytorch_*.py` | source to identify |
 | MoleculeNet (HIV, ESOL), Planetoid (Cora), OGB (ogbg-molhiv) | `*/data/`, `molecule-deepfindr/esol/` | downloaded datasets | each dataset's own terms |
+
+Licences were checked against the upstream repositories on 2026-11-30. "No licence stated" means the author keeps all
+rights by default: the code may be read and linked to, but copying or adapting it needs the author's permission.
 
 ## Generated files
 

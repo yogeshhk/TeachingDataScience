@@ -36,9 +36,12 @@ Google ADK uses `GOOGLE_API_KEY` and, optionally, `GEMINI_MODEL` (default `gemin
   Mixtral, Code Llama, RAG, ReAct, PAL, function calling, litellm. Learn these before the frameworks. Code cells that
   used removed APIs (pre-1.0 `openai`, `langchain.llms`, `langchain.chat_models`, `initialize_agent` from
   `langchain`, `mistralai` 0.x, `google-generativeai`, the retired `text-davinci-003`) now use current ones; the
-  saved outputs are from the old runs. Still dated: the Fireworks client calls in `pe-rag` and `pe-code-llama`, the
-  Together model ids in `pe-code-llama` and the model names in `pe-litellm-intro` (`claude-2`, `command-nightly`,
-  a Replicate Llama 2 hash), which need provider accounts to check.
+  saved outputs are from the old runs. The retired model ids in `pe-rag`, `pe-code-llama` and `pe-litellm-intro` were
+  replaced on 2026-11-30 with ids from each provider's model or deprecation page (Fireworks `glm-5p3`, Together
+  `Qwen/Qwen3.5-9B`, `anthropic/claude-opus-4-8`, `cohere_chat/command-a-03-2025`,
+  `replicate/meta/meta-llama-3-70b-instruct`); a note at the top of each notebook gives the sources. Still dated: none
+  of the new ids has been run (that needs provider accounts), the old `fireworks.client` calls are unchanged, and the
+  Code Llama notebook's text and `[INST]` prompts still describe Code Llama.
 - [`utils/`](utils/): model file utilities and a sample MP3. Both scripts are obsolete and kept for reference only:
   - `convert-llama-ggml-to-gguf.py` converts the old GGML model format to GGUF. GGUF replaced GGML in llama.cpp in
     2023, and current models are published as GGUF directly; the script also needs the `gguf` package (the

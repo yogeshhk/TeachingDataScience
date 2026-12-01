@@ -29,10 +29,7 @@ PYTHON_CELL_MAGICS = {"time", "timeit", "capture", "prun", "debug"}
 
 # Third-party files kept unedited that are known not to compile under Python 3.
 # Key: path relative to this folder (forward slashes). Value: reason.
-PY2 = "Python 2 source (print statement, tuple-unpacking lambda); kept as published"
 XFAIL = {
-    "classic/nlp_classification_word2vec-sentiment.ipynb": PY2,
-    "classic/nlp_spacy_modern_nlp_in_python.ipynb": PY2,
     "classic/nlp_ner_custom_by_tensorflow.ipynb":
         "long lines were hard-wrapped when the notebook was copied, breaking several cells",
 }

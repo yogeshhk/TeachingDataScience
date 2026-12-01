@@ -165,9 +165,13 @@ After all streams: rerun every suite in TeachingDataScience, TeachingQuantumTech
 Status at the end of the run (2026-11-30): all five streams done and reported green in their own runs (W1 125 tests,
 W2 58, W3 196 plus 2 skipped, W4 496 plus 24 expected failures, W5 quantum-basics 10, ask_ihub 67, RanaNeetidnya 50,
 opencode 134). Installed into `genai`: crewai 1.15.28, agno 3.2.1, google-adk 2.11.0, smolagents 1.26.0, qiskit 2.4.2,
-qiskit-aer 0.17.2, cirq 1.5.0, pennylane 0.42.3, with side upgrades (protobuf 6, fastapi, starlette 1.x, grpcio and
-others; see `_upgrade_status/W2.md`). The combined rerun across all four repos was stopped by the system for low memory
-and is still to do.
+qiskit-aer 0.17.2, cirq 1.5.0, pennylane 0.42.3, with side upgrades (protobuf 4 to 6, opentelemetry 1.42, chromadb
+1.5.9, fastapi 0.141, starlette 1.7, grpcio 1.85, google-auth 2.63, tenacity 9, rich 14).
+
+Combined rerun, one folder at a time (2026-11-30, after the author's commit): every suite green. FrugalAI 518 passed,
+16 skipped (unchanged by the installs); TeachingDataScience 33 suites, about 1,300 tests, only the listed expected
+failures; TeachingQuantumTech quantum-basics 10 and ask_ihub 67; TeachingGameTheory RanaNeetidnya 50. `natureofcode`
+gained a compile test (31). The temporary `_upgrade_status/` folder is deleted.
 
 ## Suggested order
 

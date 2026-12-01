@@ -71,6 +71,10 @@ for the upstream py5 installation guide.
 ## Available Examples
 See [FILE_GUIDE.md](FILE_GUIDE.md) for a complete list of examples and what they demonstrate.
 
+## Tests
+`test_scripts_compile.py` checks offline that every sketch in `src/` byte-compiles (nothing is run, since the sketches
+open py5 windows): `conda run -n genai python -m pytest test_scripts_compile.py -q`.
+
 ## Credit and licence
 Python ports of Daniel Shiffman's *The Nature of Code* examples; the original examples and the book remain his work.
 The port itself is covered by the TeachingDataScience MIT licence (repository root).

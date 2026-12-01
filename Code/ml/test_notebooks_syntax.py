@@ -29,13 +29,7 @@ PYTHON_CELL_MAGICS = {"time", "timeit", "capture", "prun", "debug"}
 
 # Third-party files kept unedited that are known not to compile under Python 3.
 # Key: path relative to this folder (forward slashes). Value: reason.
-PY2 = "Python 2 source (print statement); kept as published"
-HTML = "saved GitHub HTML page, not a notebook; re-download the raw .ipynb from upstream"
 XFAIL = {
-    "data/titanic/gendermodel.py": PY2 + " (Kaggle Titanic starter script)",
-    "data/titanic/myfirstforest.py": PY2 + " (Kaggle Titanic starter script)",
-    "ml_spam_filter_radimrehurek.ipynb": PY2,
-    "ml_decisiontree_bikeshare_exercise.ipynb": HTML + " (justmarkham/DAT8)",
     "ml_Hotel Optimize Click-throug_SusanLi.ipynb": "a cell has stray indentation in the original",
     "ml_Hotel recommendatio_SusanLi.ipynb": "a half-commented dict literal leaves stray indentation",
     "ml_Time Series of Price Anomaly Detection Expedi_SusanLi.ipynb":

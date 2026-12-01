@@ -30,7 +30,6 @@ PYTHON_CELL_MAGICS = {"time", "timeit", "capture", "prun", "debug"}
 # Third-party files kept unedited that are known not to compile under Python 3.
 # Key: path relative to this folder (forward slashes). Value: reason.
 XFAIL = {
-    "py_advanced_overview.ipynb": "Python 2 source (print statement) in a few cells; kept as published",
     "py_advanced_pdb.ipynb": "a code cell holds shell commands and pdb keystrokes, not Python",
     "py_basics_DataSchool.ipynb": "a cell shows a deliberate indentation error as a lesson",
 }

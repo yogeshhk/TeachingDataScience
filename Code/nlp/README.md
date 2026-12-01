@@ -20,30 +20,38 @@ TensorFlow 1 and is kept for reference. Transformer-era NLP (LLMs, RAG) is in `.
 ## Attribution
 
 Most notebooks are other authors' teaching material, kept here for study. The author is taken from the file name; the
-licence of each source has not been checked yet (to verify before reuse beyond study). File names stay as they are so
-the credit stays visible.
+table gives the licence stated by each upstream source, and "to verify" where the source could not be found or read.
+File names stay as they are so the credit stays visible.
 
-| Author or source (from the file name) | Folder | Notebooks |
-|---|---|---|
-| Susan Li (`SusanLi`) | classic, deep | `*_SusanLi.ipynb`: preprocessing, classification, NER, topic models, summarisation, attention, Keras sentiment |
-| laxmimerit (KGP Talkie) | classic, deep | `*laxmimerit*`: spaCy tutorials, real-time sentiment, word embeddings |
-| Leon van Bokhorst | classic | `nlp_onehottext_*`, `nlp_tfidf_*` |
-| Damir Cavar | classic | `nlp_WordNet and NLTK_DamirCavr.ipynb` |
-| Kaggle tutorials | classic | `nlp_Kaggle_*`: BERT, NLTK, spaCy, knowledge graphs |
-| sanikamal, nishk23, finalepoch | classic | `nlp_sanikamal_*`, `nlp_spacy_nishk23_*`, `nlp_finalepoch_*` |
-| PyData London talk | classic | `nlp_lstm_sequence_labeling_pydata_london.ipynb` |
-| Udemy courses | classic | `nlp_udemy_*` |
-| Udacity Nanodegree | classic | `nlp_classification_MoviewReviews_NanoDegree.ipynb` |
-| mohamemedterry | classic | `rasa_nlp_for_ml_mohamemedterry.ipynb` |
-| Not named in the file | classic, deep | the remaining notebooks (PyTorch tutorials, spaCy intros, `graph_*`, `GMG_MAAI_*`); source to identify |
-| spaCy scripts | spacy | named in each script (`briggs_*`, `nichite_*`, `ai4bharat_*`) |
+| Author or source (from the file name) | Folder | Notebooks | Licence |
+|---|---|---|---|
+| Susan Li (`SusanLi`) | classic, deep | `*_SusanLi.ipynb`: preprocessing, classification, NER, topic models, summarisation, attention, Keras sentiment | **no licence stated (all rights reserved by default)**: [susanli2016/NLP-with-Python](https://github.com/susanli2016/NLP-with-Python) and her other repositories carry no licence |
+| laxmimerit (KGP Talkie) | classic, deep | `*laxmimerit*`: spaCy tutorials, real-time sentiment, word embeddings | **no licence stated (all rights reserved by default)**: [laxmimerit on GitHub](https://github.com/laxmimerit), for example [NLP-Tutorial-8 (spaCy sentiment)](https://github.com/laxmimerit/NLP-Tutorial-8---Sentiment-Classification-using-SpaCy-for-IMDB-and-Amazon-Review-Dataset) |
+| Leon van Bokhorst | classic | `nlp_onehottext_*`, `nlp_tfidf_*` | **no licence stated (all rights reserved by default)**: [leonvanbokhorst/NoteBooks-Statistics-and-MachineLearning](https://github.com/leonvanbokhorst/NoteBooks-Statistics-and-MachineLearning) |
+| Damir Cavar | classic | `nlp_WordNet and NLTK_DamirCavr.ipynb` | CC BY-SA 4.0, share-alike (stated in the notebook); the code in [dcavar/python-tutorial-for-ipython](https://github.com/dcavar/python-tutorial-for-ipython) is Apache 2.0 |
+| Kaggle tutorials | classic | `nlp_Kaggle_*`: BERT, NLTK, spaCy, knowledge graphs | to verify (the Kaggle notebook pages were not identified; each public Kaggle notebook shows its own licence) |
+| sanikamal | classic | `nlp_sanikamal_*` | to verify (not found in [sanikamal/nlp-atoz](https://github.com/sanikamal/nlp-atoz), which is MIT) |
+| nishk23 | classic | `nlp_spacy_nishk23_*` | **no licence stated (all rights reserved by default)**: [nishk23/spaCy-Custom-NER-creation](https://github.com/nishk23/spaCy-Custom-NER-creation) |
+| finalepoch | classic | `nlp_finalepoch_*` | to verify ([Kaggle notebook](https://www.kaggle.com/finalepoch/medical-ner), page not readable by script) |
+| PyData London 2018 talk by Carsten van Weelden | classic | `nlp_lstm_sequence_labeling_pydata_london.ipynb` | **no licence stated (all rights reserved by default)**: [cvanweelden/sequence_labeling_example](https://github.com/cvanweelden/sequence_labeling_example) |
+| Udemy courses | classic | `nlp_udemy_*` | to verify (course not identified) |
+| Udacity Nanodegree | classic | `nlp_classification_MoviewReviews_NanoDegree.ipynb` | to verify (course repository not identified) |
+| mohamemedterry | classic | `rasa_nlp_for_ml_mohamemedterry.ipynb` | to verify (no GitHub account of that name) |
+| Not named in the file | classic, deep | the remaining notebooks (PyTorch tutorials, spaCy intros, `graph_*`, `GMG_MAAI_*`); source to identify | to verify |
+| spaCy scripts | spacy | named in each script (`briggs_*`, `nichite_*`, `ai4bharat_*`) | to verify |
+
+Licences were checked against the upstream repositories on 2026-11-30. "No licence stated" means the author keeps all
+rights by default: the notebooks may be read and linked to, but copying or adapting them needs the author's
+permission. The CC BY-SA notebook requires any adapted version to be shared under the same licence.
 
 ## Tests
 
 `test_notebooks_syntax.py` checks, without running anything, that every code cell of every notebook in `classic/`,
 `deep/` and `spacy/` compiles (after IPython magics and shell lines are removed) and that every script byte-compiles.
-Three notebooks are listed in its `XFAIL` dictionary with a reason (two in Python 2, one with lines broken by
-hard wrapping). From the repo's `Code/` folder:
+One notebook is listed in its `XFAIL` dictionary with a reason (lines broken by hard wrapping). The two Python 2
+notebooks in `classic/` (`nlp_classification_word2vec-sentiment`, `nlp_spacy_modern_nlp_in_python`) were ported to
+Python 3 on 2026-11-30 (print calls, `iteritems`, tuple-unpacking lambdas); their old library calls may still fail when
+run. From the repo's `Code/` folder:
 
 ```bash
 conda run -n genai python -m pytest nlp -q

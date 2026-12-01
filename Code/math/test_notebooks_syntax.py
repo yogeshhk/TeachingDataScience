@@ -29,14 +29,7 @@ PYTHON_CELL_MAGICS = {"time", "timeit", "capture", "prun", "debug"}
 
 # Third-party files kept unedited that are known not to compile under Python 3.
 # Key: path relative to this folder (forward slashes). Value: reason.
-HTML = ("saved GitHub HTML page, not a notebook; re-download the raw .ipynb from "
-        "tirthajyoti/Stats-Maths-with-Python")
-XFAIL = {
-    "maths_tirthajyoti_Intro_Hypothesis_Testing.ipynb": HTML,
-    "maths_tirthajyoti_Permutations_and_Combinations.ipynb": HTML,
-    "maths_tirthajyoti_Prob_Distributions_Discrete.ipynb": HTML,
-    "maths_tirthajyoti_Set_Algebra_with_Python.ipynb": HTML,
-}
+XFAIL = {}
 
 MAGIC_LINE = re.compile(r"^\s*%%?[A-Za-z]"             # %matplotlib, %time ...
                         r"|^\s*%\s+(matplotlib|pylab|load_ext|autoreload)\b")  # % matplotlib

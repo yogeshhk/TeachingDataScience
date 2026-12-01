@@ -21,7 +21,7 @@ environment has most of these. `requirements.txt` is an old pinned list kept for
 |---|---|---|
 | Jupyter and Python basics | `py_intro_jupyter_DataSchool`, `py_basics_DataSchool`, `py_basics_overview_DataSchool` | Data School (Kevin Markham) |
 | Python basics by theme | `py_basics_datastructs`, `py_basics_datastructs_ops`, `py_basics_datetime`, `py_basics_files`, `py_basics_regex` | not named |
-| Advanced Python | `py_advanced_functions`, `py_advanced_overview` (some cells are Python 2), `py_advanced_pdb` (debugger commands) | not named |
+| Advanced Python | `py_advanced_functions`, `py_advanced_overview` (Python 2 cells ported to Python 3 on 2026-11-30), `py_advanced_pdb` (debugger commands) | not named |
 | NumPy | `py_numpy-DataSchool`, `py_laxmimerit_Numpy Crash Course Part1`, `py_laxmimerit_Numpy Crash Course Part2` | Data School; laxmimerit (KGP Talkie) |
 | SciPy | `py_scipy-DataSchool` | Data School |
 | matplotlib | `py_matplotlib_DataSchool`, `py_laxmimerit_Matplotlib Crash Course ` | Data School; laxmimerit |
@@ -80,13 +80,12 @@ and small NumPy demonstrations.
 | Reinforcement learning with gymnasium | `game_frozenlake.py` (Q-table), `game_cartpole.py` (DQN in PyTorch) |
 | Tic-tac-toe and Monte Carlo tree search | `cloudmonkeyking_tictactoe.py`, `cloudmonkeyking_mcts.py` (references in the file headers) |
 | Knowledge base from text | `build_kb_from_texts.py` (from an NLPlanet article, linked in the header) |
-| Other | `scraper.py`: a fragment that probes URLs by brute force; the URL is redacted and it does not run |
 
 ## Tests
 
 `test_notebooks_syntax.py` checks, without running anything, that every code cell of every notebook compiles (after
-IPython magics and shell lines are removed) and that every script byte-compiles. Three notebooks are listed in its
-`XFAIL` dictionary with a reason (Python 2 cells, debugger keystrokes in a code cell, a deliberate indentation error).
+IPython magics and shell lines are removed) and that every script byte-compiles. Two notebooks are listed in its
+`XFAIL` dictionary with a reason (debugger keystrokes in a code cell, a deliberate indentation error).
 From the repo's `Code/` folder:
 
 ```bash
