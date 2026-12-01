@@ -8,7 +8,7 @@ Python scripts and notebooks covering Graph Neural Networks using PyTorch Geomet
 |-----------|-------------|
 | `pyg/` | PyTorch Geometric tutorials: GCN, GAT, GraphSAGE, message passing |
 | `odsc2021-sujitpal/` | ODSC 2021 workshop by Sujit Pal: link prediction and node classification |
-| `gnn-project-deepfindr/` | End-to-end GNN project from the Deepfindr series |
+| [deepfindr/gnn-project](https://github.com/deepfindr/gnn-project) | End-to-end GNN project from the DeepFindr series; not kept here (no licence stated), clone it from the source |
 | `molecule-deepfindr/` | Molecular property prediction on graph-structured chemical data |
 
 ## Setup
@@ -38,7 +38,7 @@ LICENSE file; the table gives the licence stated upstream for the other sources.
 | Author or source | Folder | Files | Licence |
 |---|---|---|---|
 | Sujit Pal, ODSC West 2021 tutorial "Deep Learning with Graphs" | `odsc2021-sujitpal/` | `gnn_*.py` (scripts derived from the tutorial notebooks), `01-gnn-basics.md`, `05-gnn-extensions.md`, `figures/` | Apache 2.0 (`odsc2021-sujitpal/LICENSE`) |
-| DeepFindr (YouTube series on GNNs for molecules) | `gnn-project-deepfindr/` | the whole project: `dataset*.py`, `model.py`, `train.py`, `oversample_data.py`, `dashboard.py`, `predict.py` | **no licence stated (all rights reserved by default)**: [deepfindr/gnn-project](https://github.com/deepfindr/gnn-project) |
+| DeepFindr (YouTube series on GNNs for molecules) | `gnn-project-deepfindr/` | the whole project: `dataset*.py`, `model.py`, `train.py`, `oversample_data.py`, `dashboard.py`, `predict.py` | **no licence stated, so not kept in this public repo; get it from the source**: [deepfindr/gnn-project](https://github.com/deepfindr/gnn-project) |
 | DeepFindr ("Hands on with Graph Neural Networks" Colab) | `molecule-deepfindr/` | `deepfindr_graphneuralnets.py`, `deepfindr_knowledge_graphs_gnn.py` | to verify: the Colab notebook linked in `molecule-deepfindr/README.md` could not be checked, and no code repository of [deepfindr on GitHub](https://github.com/deepfindr) states a licence |
 | Not named in the files (they follow the examples in the PyG documentation) | `pyg/` | `gnn_*.py`, `pytorch_*.py` | source to identify |
 | MoleculeNet (HIV, ESOL), Planetoid (Cora), OGB (ogbg-molhiv) | `*/data/`, `molecule-deepfindr/esol/` | downloaded datasets | each dataset's own terms |
@@ -56,8 +56,6 @@ Almost every `.pt` and `.csv` file here is a dataset download or a cache that a 
   `gnn_custom_dataset.py`, which deletes and regenerates them on every run.
 - `odsc2021-sujitpal/data/cora/` and `data/ogbg_molhiv/` are downloaded by `Planetoid` and OGB;
   `molecule-deepfindr/esol/` by `MoleculeNet`.
-- `gnn-project-deepfindr/data/raw/HIV_train_oversampled.csv` is written by `oversample_data.py`; `HIV_train.csv`
-  and `HIV_test.csv` are its MoleculeNet inputs.
 - The PNG files under `pyg/plots/`, `odsc2021-sujitpal/plots/` and `molecule-deepfindr/` are script outputs too; the
   sub-folder READMEs show them, so they stay.
 

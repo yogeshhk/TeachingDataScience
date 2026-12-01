@@ -95,6 +95,12 @@ up by title on its publisher's or author's site. Credit and rights stay with the
 - Scikit-Learn Cheat Sheet (DataCamp)
 - Tech for Educators, August 2023 (Google)
 
+## Third-party notebooks
+
+- Notebooks and one project whose authors state no licence (Susan Li, Leon van Bokhorst, laxmimerit, Donne Martin,
+  Radim Rehurek, Data School DAT8, Sebastian Raschka's pandas notebook, DeepFindr gnn-project, nishk23, PyData London
+  2018): moved out of `Code/`; each `Code/<folder>/README.md` links to the source
+
 ## Claude Infographics
 
 - LinkedIn infographics on Claude, Claude Code, Cowork, Projects, Skills and the Agent Development Kit (various authors)

@@ -15,7 +15,7 @@ file from either source is present in this folder; the table gives the licence s
 
 | Author or source (from the file name) | Notebooks | Licence |
 |---|---|---|
-| Leon van Bokhorst | `math_*_Leon van Bokhorst.ipynb`: probability, distributions, t-tests, ANOVA, confidence intervals, matrix algebra, gradient descent | **no licence stated (all rights reserved by default)**: [leonvanbokhorst/NoteBooks-Statistics-and-MachineLearning](https://github.com/leonvanbokhorst/NoteBooks-Statistics-and-MachineLearning) |
+| Leon van Bokhorst | `math_*_Leon van Bokhorst.ipynb`: probability, distributions, t-tests, ANOVA, confidence intervals, matrix algebra, gradient descent | **no licence stated, so not kept in this public repo; get it from the source**: [leonvanbokhorst/NoteBooks-Statistics-and-MachineLearning](https://github.com/leonvanbokhorst/NoteBooks-Statistics-and-MachineLearning) |
 | Tirthajyoti Sarkar (`tirthajyoti/Stats-Maths-with-Python`) | `maths_tirthajyoti_*.ipynb`: Bayes' rule, ANOVA, hypothesis testing, probability distributions, permutations and combinations, set algebra | MIT ([tirthajyoti/Stats-Maths-with-Python](https://github.com/tirthajyoti/Stats-Maths-with-Python/blob/master/LICENSE)) |
 
 Licences were checked against the upstream repositories on 2026-11-30. "No licence stated" means the author keeps all

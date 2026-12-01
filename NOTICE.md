@@ -13,6 +13,15 @@ with their owners. They are kept here so the decks compile and the tutorials run
 - From the AutoGen paper (Wu et al., "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation",
   Microsoft Research, 2023): `autoagent2.png`.
 
+## Notebooks under their own licence (not MIT)
+- `Code/ml/*_mlcourseai.ipynb`: mlcourse.ai (Yury Kashnitsky and co-authors), CC BY-NC-SA 4.0: non-commercial use
+  only, share-alike.
+- `Code/ml/ml_intro_fibonacci_SebastianRaschka.ipynb`: Sebastian Raschka, GPL 3.0.
+- `Code/nlp/classic/nlp_WordNet and NLTK_DamirCavr.ipynb`: Damir Cavar, CC BY-SA 4.0 (his code repository is Apache 2.0).
+
+Notebooks whose authors state no licence are not kept in this repository; each folder README links to their source.
+Other third-party notebooks keep the licence named in their folder README.
+
 ## Sample documents in `Code/doc-parsing/*/data/`
 - `Systems Thinking in 25 Words or Less.pdf`: Debra Lyneis.
 - `Systems Thinking Four Key Questions.pdf`: Barry Richmond, (c) 1991 High Performance Systems, Inc.

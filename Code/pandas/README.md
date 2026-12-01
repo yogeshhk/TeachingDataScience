@@ -14,7 +14,7 @@ file from either source is present in this folder; the table gives the licence s
 
 | Author or source (from the file name) | Notebooks | Licence |
 |---|---|---|
-| Sebastian Raschka | `data_pandas_SebastianRaschka.ipynb` ("Things in Pandas I Wish I'd Known Earlier") | **no licence stated (all rights reserved by default)**: [rasbt/python_reference](https://github.com/rasbt/python_reference) (`tutorials/things_in_pandas.ipynb`) |
+| Sebastian Raschka | `data_pandas_SebastianRaschka.ipynb` ("Things in Pandas I Wish I'd Known Earlier") | **no licence stated, so not kept in this public repo; get it from the source**: [rasbt/python_reference](https://github.com/rasbt/python_reference) (`tutorials/things_in_pandas.ipynb`) |
 | Tirthajyoti Sarkar | `data_pandas_*_TirthajyotiSarkar.ipynb`: pandas practice, reading data from many sources, tables from a PDF | BSD 2-Clause ([tirthajyoti/Machine-Learning-with-Python](https://github.com/tirthajyoti/Machine-Learning-with-Python/blob/master/LICENSE), folder `Pandas and Numpy`) |
 
 Licences were checked against the upstream repositories on 2026-11-30. "No licence stated" means the author keeps all
