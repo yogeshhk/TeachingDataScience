@@ -5,7 +5,7 @@ short hard rules and points here; every how-to lives only in this file.
 
 ## Style Conventions
 
-User-visible markdown (`README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
+User-visible markdown (`README.md`, `CONTRIBUTING.md`,
 `Code/README.md`, and similar) must not use em-dashes; use a colon, comma or semicolon. Internal
 files (`CLAUDE.md`, templates) are exempt.
 
@@ -126,6 +126,28 @@ A section divider is a frame with an empty `\frametitle{}` and `{\Large Section 
 
 To add a topic: create `LaTeX/<domain>_<topic>.tex`, `\input{<domain>_<topic>}` it inside the relevant
 `seminar_*_content.tex`, and put images in `LaTeX/images/`.
+
+## AI for X seminars
+
+Every "AI for X" seminar is a core plus a domain part. A new one needs only its domain files, one content file
+(`seminar_ai_for_<x>_content.tex`) and two drivers.
+
+- **Core (Part A):** what AI and generative AI are, how an LLM works and where it fails, how to prompt (CRAFT).
+  Non-tech: `ai_core_nontech_{whatisai,limits,prompts}`. Tech: `ai_core_tech_*` (same CRAFT frames with engineering
+  examples, plus the mechanisms behind each limit).
+- **Domain (Part B):** files `ai_for_<x>_*.tex` opening with a section divider: why it matters to this audience; the
+  work in stages with CRAFT prompt examples (the bulk); responsible use; start-small action plan and references.
+- Close with `ai_for_wrapup` and `ai_refs`.
+- Authors deck guardrails: describe publisher AI policies in general terms and send authors to each publisher's own
+  submission guidelines; no invented statistics; no claims about named companies. Books, articles and papers stay in
+  one deck. Its text is written by hand (AI-written content is not allowed there).
+- Author decisions: trim by commenting frames in place, never delete; no `_short` sibling for now; the sandwich demo
+  (`llm_promptengg_sandwich`) is an optional add-on, not in the Authors deck. Education examples stay in the Educators
+  domain files.
+- Optional promo slides: `promo_book_*` and one-slide `promo_paic`; `promo_macros.tex` shows a placeholder until the
+  cover or QR image exists.
+- A shared core changes every deck that includes it, so recompile each of them after a core fix.
+  `Main_Course_GenerativeAI_*` does not include the cores.
 
 ## Course structure (reference)
 
