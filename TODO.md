@@ -9,10 +9,6 @@ colleges and corporates, then book), consult from 2028.
   CRAFT), then myths and reality, do's and don'ts, impact in the coming years, risks and guardrails, what stays human,
   assessment after AI, student AI literacy, pledge, questions and answers. Drafted: review the wording, rebuild and
   look at every page, then deliver the PDFs. Also compile the tech outlook once (All Tech) before it is used.
-- [ ] natureofcode open items: see [`Code/natureofcode/TODO.md`](Code/natureofcode/TODO.md).
-- [ ] Git (author): commit the removal of the no-licence notebooks (moved to the gitignored
-  `References/Third-party Notebooks/`, decided 2026-12-01); they stay in older commits unless scrubbed too.
-- [ ] Git (author): `git rm -r --cached` the gnn PyG caches and downloads now in `.gitignore` (60 `.pt`, 100+ CSVs), if tracked.
 
 Code upgrade analysis and its remaining findings: [`Code/UPGRADE_REPORT.md`](Code/UPGRADE_REPORT.md) (not tracked here).
 
