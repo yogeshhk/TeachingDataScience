@@ -12,7 +12,7 @@ Topics approved by the author (2026-12-25). Written new for third-year beginners
 
 | Session | Covers | Source |
 |---|---|---|
-| Time series and sensor data | Sensors, sampling, timestamps, trend, seasonality, noise, plotting with a time index | new |
+| Time series and sensor data | Sensors, sampling, timestamps, trend, seasonality, noise, plotting with a time index | new; drafted 2026-12-25, for the author's review: `Main_Seminar_DSCoEP_TimeSeries_SensorData_*` |
 | Preparing and exploring | Missing values, resampling, moving averages, exponential smoothing, decomposition, stationarity, differencing, autocorrelation | new |
 | Forecasting | Time-ordered split, naive and seasonal baselines, Holt-Winters, AR, MA, ARIMA with Statsmodels, error measures | new |
 | Anomaly detection | Thresholds, z-score, rolling statistics, forecast residuals | new |

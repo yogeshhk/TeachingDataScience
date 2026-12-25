@@ -1,0 +1,104 @@
+% Time series: one simulated week of robot motor temperature, then summary and exercise.
+% Figures, data and numbers: Code/dscoep/timeseries/sensor_data_intro.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Week of a Warehouse Robot}
+\begin{itemize}
+\item Motor temperature, one reading every 5 minutes, Monday to Sunday (simulated)
+\item A full week would be $7 \times 24 \times 12 = 2016$ readings. The file has 2006
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> df = pd.read_csv('robot_motor_temperature.csv',
+...                  parse_dates=['time'], index_col='time')
+>>> temp = df['motor_temp']
+>>> print(len(temp), temp.min(), temp.max())
+2006 32.2 51.0
+>>> step = temp.index.to_series().diff()
+>>> print(step[step > pd.Timedelta('5min')])
+time
+2027-01-06 10:50:00   0 days 00:55:00
+Name: time, dtype: timedelta64[ns]
+# One step of 55 minutes: 10 readings were lost on Wednesday
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Look at the Whole Week}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_robot_week.png}
+\end{center}
+\begin{itemize}
+\item Seven similar waves: a daily season
+\item The waves climb a little: perhaps a trend
+\item The line is fuzzy: noise of about a degree
+\item The gap on Wednesday morning is almost invisible at this scale, so the check with \texttt{diff} was needed
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Separate the Season from the Trend}
+\begin{itemize}
+\item Group by hour of the day: the season shows
+\item Group by date: each average covers one full day, so the season cancels and the trend shows
+\item Wednesday lacks 10 late-morning readings; its average is a little off
+\end{itemize}
+\begin{lstlisting}
+# temp is the motor temperature Series with its time index
+>>> by_hour = temp.groupby(temp.index.hour).mean()
+>>> print(by_hour.idxmin(), by_hour.min().round(1))
+2 35.4
+>>> print(by_hour.idxmax(), by_hour.max().round(1))
+15 47.8
+>>> by_day = temp.groupby(temp.index.date).mean()
+>>> print(by_day.round(1).tolist())
+[40.1, 40.6, 41.1, 41.8, 42.2, 42.7, 43.3]
+>>> print(round((by_day.iloc[-1] - by_day.iloc[0]) / 6, 2))   # per day
+0.52
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What the Two Averages Show}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_robot_profiles.png}
+\end{center}
+\begin{itemize}
+\item Season: coolest around 2 at night, hottest around 3 in the afternoon, about 12$^\circ$C apart
+\item Trend: about 0.5$^\circ$C more each day, hidden under a daily swing more than 20 times as large
+\item In a real robot: is the weather warming, the load growing, or a bearing wearing out? The data raises the question; the engineer answers it
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Summary}
+\begin{itemize}
+\item A time series is measurements in time order; the order carries information
+\item Sensors have a smallest step and can be noisy, biased, drifting, spiky, stuck or silent
+\item Sample at more than twice the highest frequency, or fast signals appear as false slow ones
+\item A timestamp needs a clear format, enough precision and a time zone
+\item In pandas, make time the index; check order, repeats and gaps before the values
+\item Plot against real time, with units, and let gaps show
+\item Look for trend, seasonality and noise, over several full periods
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Try It Yourself}
+\begin{itemize}
+\item Data: \texttt{robot\_motor\_temperature.csv} in the folder \texttt{Code/\allowbreak dscoep/\allowbreak timeseries/\allowbreak data} of \texttt{github.com/\allowbreak yogeshhk/\allowbreak TeachingDataScience}
+\item Plot Wednesday only, once with a line and once with dots. Where is the gap?
+\item Keep one reading in every 144, that is, one every 12 hours, with \texttt{temp.iloc[::144]}. Can you still see the daily season?
+\item Log your phone's battery level every 15 minutes for a day, with timestamps, and plot it
+\item Is there a trend? A season? What would you need to record to be sure?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Read More}
+\begin{itemize}
+\item Rob J. Hyndman and George Athanasopoulos, \emph{Forecasting: Principles and Practice}, free online at \texttt{otexts.com/fpp3}. Its chapter on time series graphics covers trend and seasonal plots
+\item Pandas user guide, ``Time series / date functionality'', at \texttt{pandas.pydata.org/docs}
+\item Matplotlib documentation, ``Date tick labels'', at \texttt{matplotlib.org}
+\item Temperature data: daily minimum temperatures in Melbourne, 1981 to 1990, Australian Bureau of Meteorology
+\end{itemize}
+\end{frame}

@@ -17,7 +17,7 @@ Cloud providers are optional alternatives; keys only ever come from the environm
     # from llama_index.llms.groq import Groq            # needs GROQ_API_KEY
     # llm = Groq(model="openai/gpt-oss-20b")
     # from llama_index.llms.openai import OpenAI        # needs OPENAI_API_KEY
-    # llm = OpenAI(model="gpt-4o-mini")
+    # llm = OpenAI(model="gpt-6-luna", additional_kwargs={"reasoning_effort": "none"})
 """
 import os
 

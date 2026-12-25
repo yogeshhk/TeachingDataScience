@@ -1,0 +1,176 @@
+% Time series: trend, seasonality and noise.
+% Figures and numbers: Code/dscoep/timeseries/sensor_data_intro.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Trend, Seasonality and Noise}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Three Parts of a Reading}
+\begin{itemize}
+\item Reading = trend + season + noise. A simulated week of motor temperature, in $^\circ$C
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.9\linewidth]{dscoep_ts_components.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Trend: The Slow Direction}
+\begin{itemize}
+\item The \textbf{trend} is where the series is heading, once the ups and downs are ignored
+\item It need not be a straight line, and it can change direction
+\item On machines a trend often means wear:
+\begin{itemize}
+\item Motor temperature creeps up as a bearing dries out
+\item Battery capacity falls with every charge
+\item Shaft diameter grows as the cutting tool wears down
+\end{itemize}
+\item Measured as change per unit of time: for example, 0.5$^\circ$C per day
+\item Question to ask: when will it cross the limit? From 43$^\circ$C at 0.5$^\circ$C per day, a limit of 50$^\circ$C is $(50-43)/0.5 = 14$ days away, if the trend goes on
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Seasonality: The Repeating Pattern}
+\begin{itemize}
+\item \textbf{Seasonality} is a pattern that repeats after a fixed, known time, the \textbf{period}
+\item The word is not only about summer and winter. Any fixed period counts:
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Signal & Period & Reason \\
+\midrule
+Workshop temperature & 1 day & sun and working hours \\
+Factory power use & 1 week & closed on Sunday \\
+River level & 1 year & monsoon \\
+Joint angle of a pick-and-place arm & 1 work cycle, say 12 s & same motion each time \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Ups and downs without a fixed period are not seasonal: a robot's battery is charged whenever someone remembers
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Noise: What Is Left}
+\begin{itemize}
+\item \textbf{Noise} is the irregular rest, after trend and season are taken away
+\item It averages to about zero and knowing the last value does not help you guess the next one
+\item Its size matters. If noise moves the reading by 1$^\circ$C, one reading cannot prove a rise of 0.5$^\circ$C
+\item What looks like noise may hold a signal:
+\begin{itemize}
+\item If the rest has a clear shape, you have missed a pattern
+\item One very large value may be a real event, such as a collision
+\end{itemize}
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Adding the Parts by Hand}
+\begin{itemize}
+\item Eight readings, and a season that repeats after every four
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Step & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\midrule
+Trend & 40 & 41 & 42 & 43 & 44 & 45 & 46 & 47 \\
+Season & 3 & 0 & $-3$ & 0 & 3 & 0 & $-3$ & 0 \\
+Noise & 0.2 & $-0.1$ & 0.1 & $-0.2$ & 0.1 & 0.2 & $-0.1$ & $-0.2$ \\
+\midrule
+Reading & 43.2 & 40.9 & 39.1 & 42.8 & 47.1 & 45.2 & 42.9 & 46.8 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Step 1: $40 + 3 + 0.2 = 43.2$
+\item The trend rises by 1 at every step, yet the readings first \emph{fall}: 43.2, 40.9, 39.1
+\item Looking at a few readings only, you would call the trend wrongly
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Finding the Trend Again}
+\begin{itemize}
+\item The sensor gives only the readings. Can we get the trend back?
+\item Average over one \textbf{full} season: its ups and downs cancel, $3 + 0 - 3 + 0 = 0$
+\item First four: $(43.2 + 40.9 + 39.1 + 42.8)/4 = 41.5$. Last four: 45.5
+\item The averages are 4 steps apart, so the trend is $(45.5 - 41.5)/4 = 1$ per step, as it was built
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> y = np.array([43.2, 40.9, 39.1, 42.8, 47.1, 45.2, 42.9, 46.8])
+>>> means = y.reshape(2, 4).mean(axis=1)     # one row per season
+>>> print(means.round(2))
+[41.5 45.5]
+>>> print(round((means[1] - means[0]) / 4, 2))
+1.0
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Does the Swing Grow?}
+\begin{center}
+\includegraphics[width=0.9\linewidth]{dscoep_ts_addmult.png}
+\end{center}
+\begin{itemize}
+\item \textbf{Additive:} reading = trend + season + noise. The swing stays the same size, for example $\pm 4$
+\item \textbf{Multiplicative:} reading = trend $\times$ season $\times$ noise. The swing is a share of the level, for example $\pm 30\%$
+\item At level 20 a 30\% swing is $\pm 6$; at level 40 it is $\pm 12$
+\item Look at the plot and compare the height of the first and the last wave
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Season Can Pose as a Trend}
+\begin{itemize}
+\item From 06:00 to 14:00 the motor warms by about 1.4$^\circ$C an hour. Is it overheating?
+\item The full week shows an ordinary daily cycle; the shaded box marks those eight hours
+\item Before you speak of a trend, look at several full periods
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_trap.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Real Series: Ten Years of Temperature}
+\begin{itemize}
+\item Daily minimum temperature in Melbourne, 1981 to 1990: 3650 real readings
+\item Strong yearly season: February averages 15.4$^\circ$C and July 6.7$^\circ$C (southern hemisphere)
+\item No clear trend by eye, and plenty of noise from day to day
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_melbourne.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Naming the Parts}
+\begin{block}{Think About It}
+A factory robot uses more power from Monday to Friday and less on weekends. Over a year, its weekly average climbs from 2.0 to 2.4 kW. Which statement is right?
+\begin{enumerate}
+  \item[A.] The weekly pattern is the trend and the climb is noise.
+  \item[B.] The weekly pattern is seasonal with a period of 7 days, and the climb is the trend.
+  \item[C.] Both are seasonal.
+  \item[D.] There is no season, because seasons last a year.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Naming the Parts}
+\begin{block}{Answer}
+\textbf{Correct: B.} The pattern repeats after a fixed 7 days, so it is seasonal. The weekly average already contains one full period, so its rise of 0.4 kW, or 20\%, is a trend. It is worth asking why: a worn gearbox, or simply heavier parts?
+\end{block}
+\end{frame}

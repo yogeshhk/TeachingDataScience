@@ -11,6 +11,11 @@ conda env create -f Code/<subdir>/environment.yml
 conda activate <env-name>
 ```
 
+[`environment.yml`](environment.yml) in this folder defines the shared `genai` environment that the tests below use:
+```bash
+conda env create -f Code/environment.yml
+```
+
 Tests: every folder has offline tests (no model server, no network). Run one folder from `Code/` with
 `conda run -n genai python -m pytest <folder> -q`. The notebook-heavy folders (ml, math, pandas, gnn, nlp, python,
 pytorch, interview, dlcoep) have `test_notebooks_syntax.py`, which checks that every notebook cell and script compiles
@@ -73,6 +78,7 @@ OpenAI-compatible server. Cloud providers stay optional, with keys only in envir
 | `math/` | Statistics and math tutorial notebooks (Bayes' theorem, hypothesis testing, distributions) |
 | `pandas/` | Pandas tutorial notebooks |
 | [`mlcoep/`](mlcoep/) | MLCoEP (AI-ML for mechanical engineers, CoEP): offline datasets and per-session scripts (`datasets/`, `sessions/`) |
+| [`dscoep/`](dscoep/) | DSCoEP (data science for Robotics and AI, CoEP): time series and sensor data, with a simulated week of robot motor temperature |
 | `python/` | Individual Python script examples (data structures, algorithms, Big-O, graphics) |
 | [`natureofcode/`](natureofcode/) | Python ports of Daniel Shiffman's *The Nature of Code* examples: randomness, vectors, forces and oscillation (through Springs); later chapters not started (formerly the TheNatureOfCode repo) |
 | [`interview/`](interview/) | Coding-interview practice: LeetCode/PyTorch/DSA exercises |

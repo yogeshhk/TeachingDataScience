@@ -1,0 +1,218 @@
+% Time series: what it is, sensors, resolution, sensor faults.
+% Figures and numbers: Code/dscoep/timeseries/sensor_data_intro.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Time Series and Sensors}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Robot Approaches a Wall}
+\begin{itemize}
+\item A distance sensor on a mobile robot gives a reading 10 times a second
+\item Left: the readings in time order. The robot is clearly closing in on the wall
+\item Right: the same six numbers, shuffled. The story is gone
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_order.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Is a Time Series?}
+\begin{itemize}
+\item A time series is a list of measurements, each with the time at which it was taken, kept in time order
+\item Two things make one entry: \textbf{when} and \textbf{how much}
+\item Written as $y_1, y_2, \ldots, y_n$, where $y_t$ is the reading at time step $t$
+\item One quantity over time is a \textbf{univariate} series: battery voltage
+\item Several quantities on the same clock make a \textbf{multivariate} series: voltage, current and speed
+\item Neighbouring readings are usually related: a motor at 60$^\circ$C now will not be at 20$^\circ$C a second later
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Order Carries Information}
+\begin{itemize}
+\item The mean ignores order; the change from one reading to the next does not
+\item Speed = change in distance / change in time = $(90.1 - 100.0)/0.5 = -19.8$ cm/s
+\item The minus sign says that the distance is shrinking
+\end{itemize}
+\begin{lstlisting}
+# Lines that start with >>> are typed in; the other lines are the output
+>>> import numpy as np
+>>> d = np.array([100.0, 98.1, 95.9, 94.2, 91.8, 90.1])   # cm
+>>> shuffled = d[[3, 0, 5, 2, 4, 1]]
+>>> print(d.mean().round(2), shuffled.mean().round(2))
+95.02 95.02
+>>> print(np.diff(d).round(1))            # steady steps
+[-1.9 -2.2 -1.7 -2.4 -1.7]
+>>> print(np.diff(shuffled).round(1))     # nonsense
+[ 5.8 -9.9  5.8 -4.1  6.3]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Time Series or Not?}
+Test: if you shuffle the rows, do you lose something?
+\begin{center}
+\small
+\begin{tabular}{p{0.52\linewidth}p{0.36\linewidth}}
+\toprule
+Data & Time series? \\
+\midrule
+Joint angle of a robot arm, 100 times a second & Yes \\
+Battery voltage, once a minute & Yes \\
+Length and weight of 200 different bolts & No, any order will do \\
+Diameter of each shaft, in the order it was machined & Yes, tool wear shows up over time \\
+Photos of 500 different parts & No \\
+Frames of one video & Yes \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{From the World to a Number}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[>=latex, every node/.style={font=\small}, box/.style={draw, rounded corners, align=center, minimum height=12mm, minimum width=22mm}]
+\node[box] (q) at (0,0) {Quantity\\temperature};
+\node[box] (s) at (3.3,0) {Sensor\\gives a voltage};
+\node[box] (a) at (6.8,0) {Converter\\voltage to integer};
+\node[box] (c) at (10.4,0) {Computer\\adds a timestamp};
+\draw[->, thick] (q) -- (s);
+\draw[->, thick] (s) -- (a);
+\draw[->, thick] (a) -- (c);
+\node at (0,-1.1) {36.5$^\circ$C};
+\node at (3.3,-1.1) {365 mV};
+\node at (6.8,-1.1) {74};
+\node at (10.4,-1.1) {09:30:00, 36.1$^\circ$C};
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item A sensor turns a physical quantity into an electrical signal
+\item An analog-to-digital converter (ADC) turns that signal into a whole number
+\item The software turns the number back into a unit and notes the time
+\item Every arrow can add an error. Here 36.5 went in and 36.1 came out
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Resolution: The Smallest Step}
+\begin{itemize}
+\item A 10-bit ADC has $2^{10} = 1024$ levels. Over 0 to 5 V, one level is $5/1024 = 0.004883$ V, or 4.883 mV
+\item This temperature sensor gives 10 mV per $^\circ$C, so one level is about 0.49$^\circ$C
+\item 36.5$^\circ$C gives 365 mV; $365/4.883 = 74.75$, which the ADC cuts down to 74
+\item Going back: $74 \times 4.883 = 361.3$ mV, which reads as 36.1$^\circ$C
+\end{itemize}
+\begin{lstlisting}
+>>> step = 5 / 1024                        # volts per level
+>>> for temp in [36.2, 36.5, 36.7]:
+...     code = int(temp * 0.010 / step)    # 10 mV per deg C, cut down
+...     print(temp, code, round(code * step / 0.010, 1))
+36.2 74 36.1
+36.5 74 36.1
+36.7 75 36.6
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Sensors on a Robot}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Sensor & Measures & Typical readings per second \\
+\midrule
+Wheel encoder & wheel rotation & 50 to 1000 \\
+Inertial unit (IMU) & acceleration, rate of turn & 100 to 1000 \\
+Ultrasonic & distance to one object & 10 to 40 \\
+Lidar & distance all around & 5 to 20 full scans \\
+Camera & image & 30 frames \\
+Current sensor & motor current & 10 to 1000 \\
+Satellite positioning (GPS) & position outdoors & 1 to 10 \\
+Temperature & heat in motor or battery & 1 or fewer \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item These are common ranges; the data sheet of your sensor has the real one
+\item Fast-changing quantities need many readings a second; slow ones do not
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Sensor Readings Go Wrong}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_faults.png}
+\end{center}
+\begin{itemize}
+\item Simulated temperature sensor; the dashed line is the true value, the solid line is the reading
+\item Each fault has its own shape, so a plot finds it faster than a table does
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Naming the Fault}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lp{0.36\linewidth}p{0.38\linewidth}}
+\toprule
+Fault & What you see & Possible cause \\
+\midrule
+Noise & small random jumps around the truth & electrical interference, vibration \\
+Bias & always off by the same amount & poor calibration \\
+Drift & the error grows slowly & sensor warming up or ageing \\
+Spike & one or two wild readings & loose contact, bad echo \\
+Stuck & the same value again and again & frozen software, broken sensor \\
+Dropout & no readings for a while & lost radio link, power cut \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item A stuck sensor is easy to miss: every single value looks normal
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Noise Averages Out, Bias Does Not}
+\begin{itemize}
+\item Two sensors sit in a bath held at exactly 25.0$^\circ$C and give five readings each
+\item Sensor A jumps around more, but its average is right: noise only
+\item Sensor B is steady but 2 degrees too high: a bias
+\item Averaging repairs A. For B you must calibrate, that is, compare with a known value and subtract 2.0
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> a = np.array([24.8, 25.3, 24.9, 25.1, 24.9])
+>>> b = np.array([26.9, 27.1, 27.0, 27.0, 27.0])
+>>> for name, x in [('A', a), ('B', b)]:
+...     print(name, 'mean', x.mean().round(1), 'spread', np.ptp(x).round(1))
+A mean 25.0 spread 0.5
+B mean 27.0 spread 0.2
+# np.ptp is the largest reading minus the smallest
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Sensor Faults}
+\begin{block}{Think About It}
+A robot stands still, 50 cm from a wall. Its distance sensor reports 53.1, 52.9, 53.0, 53.1, 52.9 cm. What is the main problem?
+\begin{enumerate}
+  \item[A.] Noise: the readings are not all the same.
+  \item[B.] Bias: the readings are all about 3 cm too high.
+  \item[C.] Dropout: too few readings.
+  \item[D.] The sensor is stuck.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Sensor Faults}
+\begin{block}{Answer}
+\textbf{Correct: B.} The mean is 53.0 cm, 3 cm above the truth, while the readings differ from each other by only 0.2 cm. A thousand more readings would still average 53 cm. The values do change a little, so the sensor is not stuck.
+\end{block}
+\end{frame}

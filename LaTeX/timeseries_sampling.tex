@@ -1,0 +1,176 @@
+% Time series: sampling rate, period, aliasing, choosing a rate.
+% Figures and numbers: Code/dscoep/timeseries/sensor_data_intro.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Sampling}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Sampling Rate and Sampling Period}
+\begin{itemize}
+\item The world changes all the time; a sensor looks at it only now and then. Each look is a \textbf{sample}
+\item \textbf{Sampling rate} $f_s$: samples per second, in hertz (Hz)
+\item \textbf{Sampling period} $T_s$: time between two samples
+\item One is the inverse of the other: $T_s = 1/f_s$
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Signal & Rate & Period \\
+\midrule
+IMU & 100 Hz & $1/100$ s = 10 ms \\
+Ultrasonic sensor & 10 Hz & $1/10$ s = 100 ms \\
+Battery voltage & 1 Hz & 1 s \\
+Motor temperature & 1 reading in 5 minutes & 300 s \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{From Sample Number to Time}
+\begin{itemize}
+\item With a steady rate, sample $n$ (counting from 0) was taken at $t_n = t_0 + n/f_s$
+\item At 100 Hz, sample 250 comes $250/100 = 2.5$ s after the start
+\item Watch the ends: 5 samples have only 4 intervals between them
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> fs = 100                      # samples per second
+>>> t = np.arange(5) / fs         # times of the first five samples
+>>> print(t)
+[0.   0.01 0.02 0.03 0.04]
+>>> print(250 / fs)               # when was sample 250 taken?
+2.5
+>>> print(60 * fs)                # samples in one minute
+6000
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Signal, Three Sampling Rates}
+\begin{itemize}
+\item The thick grey line is the real signal; dots are the samples
+\item At 40 Hz the samples follow the signal closely
+\item At 10 Hz the shape is rough but still there
+\item At 2 Hz every sample happens to be zero: the machine looks switched off
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_rates.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Happens Between Two Samples?}
+\begin{itemize}
+\item A robot drives at 0.5 m/s. Between two distance readings it is blind
+\item Distance covered blind = speed $\times$ sampling period
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Sampling rate & Period & Distance covered between readings \\
+\midrule
+0.5 Hz & 2 s & $0.5 \times 2 = 1.0$ m \\
+2 Hz & 0.5 s & $0.5 \times 0.5 = 0.25$ m \\
+10 Hz & 0.1 s & $0.5 \times 0.1 = 0.05$ m \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item If the robot needs 0.3 m to stop, 0.5 Hz is dangerous
+\item At 10 Hz it can learn of an obstacle at most 5 cm late
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Aliasing: A Fast Signal in Disguise}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_alias.png}
+\end{center}
+\begin{itemize}
+\item A motor vibrates 9 times a second, but we take only 10 samples a second
+\item The dots fit a slow 1 Hz wave perfectly. This false slow signal is an \textbf{alias}
+\item You have seen it: in films, a turning wheel can seem to turn slowly backwards
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Aliasing by Numbers}
+\begin{itemize}
+\item Take the samples of a 9 Hz wave and of an upside-down 1 Hz wave, both at 10 Hz
+\item The numbers are identical, so no program can tell them apart afterwards
+\item The cure must come before sampling: a faster rate, or a filter that removes fast vibration
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> t = np.arange(5) / 10                       # 10 samples a second
+>>> fast = np.sin(2 * np.pi * 9 * t)            # 9 Hz
+>>> slow = -np.sin(2 * np.pi * 1 * t)           # 1 Hz, upside down
+>>> print(fast.round(2) + 0.0)                  # + 0.0 turns -0. into 0.
+[ 0.   -0.59 -0.95 -0.95 -0.59]
+>>> print(slow.round(2) + 0.0)
+[ 0.   -0.59 -0.95 -0.95 -0.59]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Fast Is Fast Enough?}
+\begin{itemize}
+\item Rule (Nyquist): sample at \textbf{more than twice} the highest frequency in the signal, $f_s > 2 f_{max}$
+\item This is the bare minimum. To see the shape on a plot, engineers often take 5 to 10 times $f_{max}$
+\end{itemize}
+\begin{block}{Worked Example}
+A motor shaft turns at 1500 revolutions per minute.
+\begin{itemize}
+\item Turns per second: $1500/60 = 25$, so an unbalanced shaft shakes at 25 Hz
+\item Bare minimum: more than $2 \times 25 = 50$ Hz
+\item For a good plot: $10 \times 25 = 250$ Hz
+\item Bearings and gears shake faster than the shaft, so to study them you need a higher rate still
+\end{itemize}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Too Fast Has a Price}
+\begin{itemize}
+\item More samples mean more storage, more radio traffic, more battery drain and slower plots
+\end{itemize}
+\begin{block}{Worked Example: An IMU at 100 Hz}
+\begin{itemize}
+\item 6 values per sample (3 accelerations, 3 rates of turn), 4 bytes each: 24 bytes
+\item Per second: $100 \times 24 = 2400$ bytes
+\item Per hour: $2400 \times 3600 = 8\,640\,000$ bytes, about 8.6 MB
+\item Per day: about 207 MB, for one sensor on one robot
+\end{itemize}
+\end{block}
+\begin{itemize}
+\item Match the rate to the signal: 100 Hz suits an IMU and is a waste for room temperature
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Sampling Rate}
+\begin{block}{Think About It}
+A pump vibrates at 40 Hz. You log its vibration at 50 Hz. What will the log show?
+\begin{enumerate}
+  \item[A.] A correct 40 Hz vibration, because 50 is more than 40.
+  \item[B.] A false vibration at 10 Hz.
+  \item[C.] No vibration at all.
+  \item[D.] A 90 Hz vibration.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Sampling Rate}
+\begin{block}{Answer}
+\textbf{Correct: B.} The rule asks for more than $2 \times 40 = 80$ Hz. At 50 Hz the vibration shows up at $50 - 40 = 10$ Hz. Nothing in the log warns you, which is why the rate must be chosen before the recording.
+\end{block}
+\end{frame}

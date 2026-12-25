@@ -195,6 +195,11 @@ conda env create -f Code/<subdir>/environment.yml
 conda activate <env-name>
 ```
 Python uses conda only. Do not create `venv/` or `.venv/`.
+`Code/environment.yml` defines the shared `genai` env that the tests use; when a folder gains a dependency,
+add it there too.
+
+After adding, removing or retitling a driver, regenerate the root `CATALOG.md` with
+`python LaTeX/make_catalog.py`.
 
 `Code/.gitignore` covers `__pycache__/`, `.ipynb_checkpoints/`, `.env`, `*.pyc`, model weights
 (`*.bin`, `*.pt`, `*.safetensors`), `node_modules/`, `.pytest_cache/`, `.ruff_cache/`,

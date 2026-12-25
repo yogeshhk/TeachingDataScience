@@ -1,0 +1,281 @@
+% Time series: timestamps, the pandas time index, plotting against time.
+% Figures and numbers: Code/dscoep/timeseries/sensor_data_intro.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Timestamps}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What a Good Timestamp Says}
+\begin{center}
+\adjustbox{max width=0.95\linewidth}{%
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[font=\ttfamily\Large, anchor=west, inner sep=2pt] (d) at (0,0) {2027-01-04};
+\node[font=\ttfamily\Large, anchor=west, inner sep=2pt] (t) at (d.east) {T};
+\node[font=\ttfamily\Large, anchor=west, inner sep=2pt] (h) at (t.east) {09:30:00.250};
+\node[font=\ttfamily\Large, anchor=west, inner sep=2pt] (z) at (h.east) {+05:30};
+\draw[thick] (d.south west) -- (d.south east) node[midway, below, align=center] {year, month, day};
+\draw[thick] (h.south west) -- (h.south east) node[midway, below, align=center] {hour, minute, second,\\fraction of a second};
+\draw[thick] (z.north west) -- (z.north east) node[midway, above, align=center] {offset from\\world time (UTC)};
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item This layout is the international standard ISO 8601
+\item Biggest unit first, so sorting the text also sorts the time (when the offsets match)
+\item The offset says whose clock it is: India is 5 hours 30 minutes ahead of UTC
+\item A 100 Hz sensor needs the fraction; without it, 100 samples share one timestamp
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Third of April or Fourth of March?}
+\begin{itemize}
+\item A log says \texttt{03/04/2027}. In India that is 3 April; in the USA it is 4 March
+\item Pandas assumes the month comes first, and gives no warning here
+\item Always say which format the file uses
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> print(pd.to_datetime('03/04/2027'))                # a guess
+2027-03-04 00:00:00
+>>> print(pd.to_datetime('03/04/2027', format='%d/%m/%Y'))
+2027-04-03 00:00:00
+# %d day, %m month, %Y four-digit year, %H hour, %M minute, %S second
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Time as One Big Number}
+\begin{itemize}
+\item Many loggers store \textbf{Unix time}: seconds since 1 January 1970, 00:00 UTC
+\item Easy for machines: one number, no months, no time zones
+\item You must know the unit: some systems count milliseconds
+\item With the wrong unit you get a date in 1970 or an error. A date in 1970 is a good hint of this mistake
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> print(pd.to_datetime(1799035200, unit='s'))
+2027-01-04 04:00:00
+>>> print(pd.to_datetime(1799035200000, unit='ms'))
+2027-01-04 04:00:00
+>>> print(pd.to_datetime(1799035200, unit='ms'))       # wrong unit
+1970-01-21 19:43:55.200000
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Same Moment, Two Clocks}
+\begin{itemize}
+\item 04:00 in UTC and 09:30 in India are the same moment
+\item Good habit: store in UTC, convert to local time only to show it to people
+\item \texttt{tz\_localize} says which clock the time belongs to; \texttt{tz\_convert} moves it to another clock
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> utc = pd.Timestamp('2027-01-04 04:00').tz_localize('UTC')
+>>> india = utc.tz_convert('Asia/Kolkata')
+>>> print(utc)
+2027-01-04 04:00:00+00:00
+>>> print(india)
+2027-01-04 09:30:00+05:30
+>>> print(utc == india)
+True
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Clocks on a Robot Disagree}
+\begin{itemize}
+\item \textbf{Clock drift:} a cheap crystal may be off by 20 parts in a million. Over a day of 86\,400 s that is $86\,400 \times 0.00002 = 1.7$ s
+\item \textbf{Delay:} the time a reading was \emph{taken} is not the time it \emph{arrived}. Stamp it as close to the sensor as you can
+\item \textbf{Two sensors, two clocks:} the camera clock is 0.2 s behind the lidar clock and the robot moves at 0.5 m/s. The two then disagree by $0.5 \times 0.2 = 0.1$ m about where the wall is
+\item Cure: one shared clock for all sensors, corrected regularly over the network
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Plotting with a Time Index}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Reading a Sensor Log}
+\begin{itemize}
+\item Make the time column the \textbf{index}: the row labels are then times, not 0, 1, 2
+\item \texttt{parse\_dates} turns text into real times; \texttt{index\_col} makes them the labels
+\item \texttt{StringIO} lets this small text act as a file
+\end{itemize}
+\begin{lstlisting}
+>>> import io
+>>> import pandas as pd
+>>> log = io.StringIO('''time,volts
+... 2027-01-04 09:00,24.1
+... 2027-01-04 09:01,24.0
+... 2027-01-04 09:02,23.8
+... 2027-01-04 09:05,23.5''')
+>>> df = pd.read_csv(log, parse_dates=['time'], index_col='time')
+>>> print(type(df.index).__name__)
+DatetimeIndex
+>>> print(df.index[-1] - df.index[0])
+0 days 00:05:00
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Building a Time Index}
+\begin{itemize}
+\item Some loggers save only values. If you know the start and the period, you can build the times
+\item \texttt{freq} accepts \texttt{'10ms'}, \texttt{'1s'}, \texttt{'5min'}, \texttt{'1h'}, \texttt{'1D'}
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> t = pd.date_range('2027-01-04 09:00', periods=6, freq='5min')
+>>> temp = pd.Series([40.1, 40.6, 41.0, 41.7, 42.1, 42.4], index=t)
+>>> print(temp)
+2027-01-04 09:00:00    40.1
+2027-01-04 09:05:00    40.6
+2027-01-04 09:10:00    41.0
+2027-01-04 09:15:00    41.7
+2027-01-04 09:20:00    42.1
+2027-01-04 09:25:00    42.4
+Freq: 5min, dtype: float64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Selecting by Time}
+\begin{itemize}
+\item With a time index you select with times, not row numbers
+\item Unlike ordinary Python slices, \textbf{both ends are included}
+\item The index also knows the hour and the weekday, which helps to find daily patterns
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> t = pd.date_range('2027-01-04 09:00', periods=6, freq='5min')
+>>> temp = pd.Series([40.1, 40.6, 41.0, 41.7, 42.1, 42.4], index=t)
+>>> print(temp['2027-01-04 09:10':'2027-01-04 09:20'].tolist())
+[41.0, 41.7, 42.1]
+>>> print(temp[temp > 41.5].index[0])        # first time above 41.5
+2027-01-04 09:15:00
+>>> print(temp.index.minute.tolist(), temp.index[0].day_name())
+[0, 5, 10, 15, 20, 25] Monday
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Check the Clock Before the Values}
+\begin{itemize}
+\item Three questions: are the times in order, are any repeated, are any missing?
+\item \texttt{diff} gives the time since the previous row. In a steady log all steps are equal
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> t = pd.to_datetime(['2027-01-04 09:00', '2027-01-04 09:01',
+...                     '2027-01-04 09:01', '2027-01-04 09:02',
+...                     '2027-01-04 09:06'])
+>>> print(t.is_monotonic_increasing)         # in order (ties allowed)?
+True
+>>> print(t.duplicated().sum())              # repeated times
+1
+>>> step = t.to_series().diff()
+>>> print(step.dt.total_seconds().tolist())  # 60 is expected
+[nan, 60.0, 0.0, 60.0, 240.0]
+# 0 is the repeated row; 240 s means 3 readings are missing
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Row Number or Time?}
+\begin{itemize}
+\item Ten battery readings; the logger was off for half an hour after the first five
+\item Against row number the battery seems to fail suddenly
+\item Against time it falls steadily by 0.02 V a minute. Only the right plot is honest
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{dscoep_ts_axis.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A First Time Plot}
+\begin{itemize}
+\item A Series with a time index puts time on the horizontal axis by itself
+\item Label the axes and give the unit; \texttt{marker='o'} shows where the readings really are
+\end{itemize}
+\begin{lstlisting}
+import pandas as pd
+import matplotlib.pyplot as plt
+
+t = pd.date_range('2027-01-04 09:00', periods=6, freq='5min')
+temp = pd.Series([40.1, 40.6, 41.0, 41.7, 42.1, 42.4], index=t)
+
+ax = temp.plot(marker='o', color='black', figsize=(6, 3))
+ax.set_xlabel('time')
+ax.set_ylabel('motor temp (deg C)')
+plt.tight_layout()
+plt.savefig('motor_temp.png')
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Line Can Hide a Gap}
+\begin{itemize}
+\item A line plot joins neighbours, even if they are 55 minutes apart
+\item The straight stretch on the left was never measured; it is only a drawn line
+\item Dots show the readings and nothing else
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_gap.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Two Sensors, One Clock}
+\begin{itemize}
+\item Speed and motor current of a robot, stacked, with one shared time axis
+\item Events line up: the current jumps in the very second in which the robot starts
+\item Different units stay in different panels, so no scale is squeezed
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{dscoep_ts_stacked.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Stacked Plots in Code}
+\begin{itemize}
+\item \texttt{subplots=True} gives each column its own panel; \texttt{sharex=True} keeps them on one time axis
+\end{itemize}
+\begin{lstlisting}
+import pandas as pd
+import matplotlib.pyplot as plt
+
+t = pd.date_range('2027-01-04 09:00', periods=8, freq='1s')
+df = pd.DataFrame({'speed':   [0, 0, 0.3, 0.5, 0.5, 0.5, 0.2, 0],
+                   'current': [0.3, 0.3, 3.2, 1.9, 1.9, 1.8, 0.9, 0.3]},
+                  index=t)
+
+axes = df.plot(subplots=True, sharex=True, marker='o', color='black')
+axes[0].set_ylabel('speed (m/s)')
+axes[1].set_ylabel('current (A)')
+plt.tight_layout()
+plt.savefig('speed_current.png')
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Checklist for a Time Plot}
+\begin{itemize}
+\item Real time on the horizontal axis, never the row number
+\item Both axes labelled, with units and, if it matters, the time zone
+\item Gaps visible as gaps
+\item Plot everything first, then zoom into a day and an hour: different patterns show at different scales
+\item Several sensors: stacked panels with one time axis
+\item Two lines in one panel: tell them apart by line style or marker, so that it also works in print
+\item Look before you clean. A strange reading may be the most useful one
+\end{itemize}
+\end{frame}

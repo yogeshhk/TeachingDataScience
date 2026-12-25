@@ -6,7 +6,7 @@ Covers:
   - LiveKit AgentSession with Sarvam STT (Saaras v3) and TTS (Bulbul v3)
   - Auto language detection (language="unknown")
   - Customisable agent persona via instructions
-  - OpenAI GPT-4o as the LLM brain (replace with your preferred LLM)
+  - OpenAI GPT-6 Luna as the LLM brain (replace with your preferred LLM)
   - Three ready-to-use agent personas:
       TutorAgent      - multilingual educational assistant
       BankingAgent    - EMI/account queries in Indian languages
@@ -87,7 +87,7 @@ class TutorAgent(Agent):
                 model="saaras:v3",
                 mode="transcribe",
             ),
-            llm=openai.LLM(model="gpt-4o"),
+            llm=openai.LLM(model="gpt-6-luna", reasoning_effort="none"),
             tts=sarvam.TTS(
                 target_language_code="hi-IN",  # default; update per student
                 model="bulbul:v3",
@@ -143,7 +143,7 @@ class BankingAgent(Agent):
                 model="saaras:v3",
                 mode="transcribe",
             ),
-            llm=openai.LLM(model="gpt-4o"),
+            llm=openai.LLM(model="gpt-6-luna", reasoning_effort="none"),
             tts=sarvam.TTS(
                 target_language_code="en-IN",
                 model="bulbul:v3",
@@ -190,7 +190,7 @@ class GovSchemeAgent(Agent):
                 model="saaras:v3",
                 mode="transcribe",
             ),
-            llm=openai.LLM(model="gpt-4o"),
+            llm=openai.LLM(model="gpt-6-luna", reasoning_effort="none"),
             tts=sarvam.TTS(
                 target_language_code="hi-IN",
                 model="bulbul:v3",
@@ -240,7 +240,7 @@ def example_hindi_banking_agent():
             model="saaras:v3",
             mode="transcribe",
         ),
-        llm=openai.LLM(model="gpt-4o"),
+        llm=openai.LLM(model="gpt-6-luna", reasoning_effort="none"),
         tts=sarvam.TTS(
             target_language_code="hi-IN",
             model="bulbul:v3",
@@ -254,7 +254,7 @@ def example_gujarati_agent():
     return Agent(
         instructions="You are a customer service agent. Reply in Gujarati.",
         stt=sarvam.STT(language="gu-IN", model="saaras:v3", mode="transcribe"),
-        llm=openai.LLM(model="gpt-4o"),
+        llm=openai.LLM(model="gpt-6-luna", reasoning_effort="none"),
         tts=sarvam.TTS(target_language_code="gu-IN", model="bulbul:v3", speaker="varun"),
     )
 
