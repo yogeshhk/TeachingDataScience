@@ -38,7 +38,7 @@ This repo is public. **Compiled decks (`Main_*.pdf`) and build litter (`.aux .lo
 .toc .vrb`) are never committed** (gitignored at `LaTeX/.gitignore`). `LaTeX/images/*.pdf` are source
 assets and are unaffected.
 
-**MLCoEP session decks:** the compile and PDF-destination rule lives only in `D:\Yogesh\GitHub\CLAUDE.md`.
+**MLCoEP session decks:** the compile and PDF-destination rule lives only in the GitHub-level `CLAUDE.md`.
 Other decks are copied to `Publications/Presentations/` after a local compile.
 
 ## LaTeX Architecture

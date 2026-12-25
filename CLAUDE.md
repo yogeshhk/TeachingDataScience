@@ -13,4 +13,4 @@ or testing; every how-to (build, content hierarchy, naming, compile policy, `Cod
 - **Conda only** for Python environments (`environment.yml`); no `venv` or `.venv`.
 - **No TensorFlow work** (author, 2026-12-01): PyTorch is the framework here. Do not install TensorFlow or port
   TensorFlow notebooks unless the author says it is compulsory; TF notebooks stay as they are, unmaintained.
-- MLCoEP PDF destinations are set by `D:\Yogesh\GitHub\CLAUDE.md`.
+- MLCoEP PDF destinations are set by the GitHub-level `CLAUDE.md`.

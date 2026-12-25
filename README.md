@@ -50,7 +50,7 @@ Every seminar/workshop compiles to **both** Beamer slides and two-column printab
 
 ## Course Catalog
 
-Full courses: Machine Learning, Maths for ML, Python, Deep Learning and Generative AI, each assembled from standalone workshops and seminars you can also take independently. Beyond them sit many more standalone workshops and seminars (NLP, LLMs and GenAI, Graph ML, Reinforcement Learning, Software Engineering, Data Analytics, career prep, and more), and two bespoke CoEP courses for mechanical engineers (MLCoEP and DLCoEP, session by session). [`CATALOG.md`](CATALOG.md) lists every course, workshop and seminar with its length, decks and code folder; regenerate it with `python LaTeX/make_catalog.py`.
+Full courses: Machine Learning, Maths for ML, Python, Deep Learning and Generative AI, each assembled from standalone workshops and seminars you can also take independently. Beyond them sit many more standalone workshops and seminars (NLP, LLMs and GenAI, Graph ML, Reinforcement Learning, Software Engineering, Data Analytics, career prep, and more), and two bespoke CoEP courses for mechanical engineers (MLCoEP and DLCoEP, session by session), and the hour-long decks of a third-year Data Science course (DSCoEP). [`CATALOG.md`](CATALOG.md) lists every course, workshop and seminar with its length, decks and code folder; regenerate it with `python LaTeX/make_catalog.py`.
 
 **Generative AI course:** its combined driver (`Main_Course_GenerativeAI_*`) has never compiled end to end. The deck is too large for pdfLaTeX/Beamer and the run keeps looping on an overfull box. Compile the individual workshops and seminars instead.
 
