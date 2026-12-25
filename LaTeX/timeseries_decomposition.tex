@@ -1,0 +1,155 @@
+% Time series: splitting a series into trend, season and rest.
+% Figures and numbers: Code/dscoep/timeseries/prepare_explore.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Decomposition}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Taking a Series Apart}
+\begin{itemize}
+\item We think of a reading as trend + season + rest. We see only the sum
+\item \textbf{Decomposition} estimates the three parts from the sum
+\item The recipe has three steps:
+\begin{enumerate}
+\item \textbf{Trend:} a centred moving average over exactly one period. The season cancels
+\item \textbf{Season:} subtract the trend, then average all values at the same place in the cycle: all the 09:00 values, all the 10:00 values, and so on
+\item \textbf{Rest:} what is left after both are subtracted
+\end{enumerate}
+\item You must know the period. Decomposition does not find it for you
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Decomposition by Hand}
+\begin{itemize}
+\item Nine readings, with a cycle of three
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Step & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Reading & 12 & 11 & 10 & 15 & 14 & 13 & 18 & 17 & 16 \\
+Trend: average of 3, centred & & 11 & 12 & 13 & 14 & 15 & 16 & 17 & \\
+Reading minus trend & & 0 & $-2$ & 2 & 0 & $-2$ & 2 & 0 & \\
+\midrule
+Season & 2 & 0 & $-2$ & 2 & 0 & $-2$ & 2 & 0 & $-2$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Trend at step 2: $(12 + 11 + 10)/3 = 11$
+\item Season, first place in the cycle: steps 4 and 7 give 2 and 2, so the average is 2
+\item The rest is zero everywhere, because these numbers were made without noise
+\item The readings fell from 12 to 10, while the trend rose by 1 at every step
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Let Statsmodels Do It}
+\begin{itemize}
+\item \texttt{period} is the number of \emph{readings} in one cycle
+\item The two ends of the trend are empty: there the window would hang over the edge
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from statsmodels.tsa.seasonal import seasonal_decompose
+>>> y = np.array([12, 11, 10, 15, 14, 13, 18, 17, 16])
+>>> parts = seasonal_decompose(y, period=3)
+>>> print(parts.trend)
+[nan 11. 12. 13. 14. 15. 16. 17. nan]
+>>> print(parts.seasonal.round(2) + 0.0)        # + 0.0 turns -0. into 0.
+[ 2.  0. -2.  2.  0. -2.  2.  0. -2.]
+>>> print(parts.resid.round(2) + 0.0)
+[nan  0.  0.  0.  0.  0.  0.  0. nan]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Robot Week, Taken Apart}
+\begin{center}
+\includegraphics[width=0.88\linewidth]{dscoep_ts_prep_decompose.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Reading the Parts}
+\begin{itemize}
+\item Hourly data, daily cycle: period 24
+\item The data was built with a rise of 0.5$^\circ$C a day and a swing of $\pm 6^\circ$C. Both come back
+\item The largest rest points straight at the filled hole on Wednesday
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> from statsmodels.tsa.seasonal import seasonal_decompose
+>>> parts = seasonal_decompose(hourly, period=24)
+>>> trend = parts.trend.dropna()
+>>> days = (len(trend) - 1) / 24
+>>> print(round((trend.iloc[-1] - trend.iloc[0]) / days, 2))   # per day
+0.52
+>>> print(parts.seasonal.min().round(1), parts.seasonal.max().round(1))
+-6.0 6.0
+>>> print(parts.resid.std().round(2))
+0.24
+>>> print(parts.resid.idxmax(), parts.resid.max().round(2))
+2027-01-06 10:00:00 1.19
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Each Part Is Good For}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lp{0.38\linewidth}p{0.38\linewidth}}
+\toprule
+Part & Question & In the robot week \\
+\midrule
+Trend & Is the machine slowly changing? & yes, about 0.5$^\circ$C warmer each day \\
+Season & What is normal at this hour? & coolest at night, hottest mid-afternoon \\
+Rest & Did something odd happen? & Wednesday 10:00 does not fit \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item If the rest still shows a wave, the period is wrong or there is a second cycle, such as a weekly one
+\item If the swing grows with the level, use \texttt{model='multiplicative'}: the parts are then multiplied, not added
+\item You need at least two full periods, and more is better. One week cannot show a weekly cycle
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Real Series, Taken Apart}
+\begin{center}
+\includegraphics[width=0.82\linewidth]{dscoep_ts_prep_melbourne.png}
+\end{center}
+\begin{itemize}
+\item Real data: monthly mean of the daily minimum temperature in Melbourne, 1981 to 1990, period 12
+\item The season spans 8.6$^\circ$C. The trend wanders between 10.6 and 12.1$^\circ$C with no steady direction
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: The Period}
+\begin{block}{Think About It}
+A sensor logs the power of a factory every 15 minutes. The pattern repeats every day. Which period do you give to \texttt{seasonal\_decompose}?
+\begin{enumerate}
+  \item[A.] 1, for one day.
+  \item[B.] 24, for the hours in a day.
+  \item[C.] 96.
+  \item[D.] 15.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: The Period}
+\begin{block}{Answer}
+\textbf{Correct: C.} The period counts readings, not hours: 4 readings an hour for 24 hours is $4 \times 24 = 96$. With 24 you would average over six hours only, and the daily wave would leak into the trend.
+\end{block}
+\end{frame}

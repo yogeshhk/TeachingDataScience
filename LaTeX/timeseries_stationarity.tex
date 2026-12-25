@@ -1,0 +1,168 @@
+% Time series: stationarity and differencing.
+% Figures and numbers: Code/dscoep/timeseries/prepare_explore.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Stationarity and Differencing}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Does the Series Keep Its Habits?}
+\begin{itemize}
+\item A series is \textbf{stationary} if its behaviour does not depend on \emph{when} you look: same average, same spread, same link between neighbours
+\item Only A is stationary. The others change with time
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.88\linewidth]{dscoep_ts_prep_stationary.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Why We Care}
+\begin{itemize}
+\item If the habits stay the same, what we learn from the past holds for the future
+\item If the average itself moves, ``the average'' is not a useful description. The robot's motor averaged 41.7$^\circ$C this week, a value it passes twice a day and never stays at
+\item Many classical methods assume a stationary series
+\item Stationary does not mean constant. Noise around a fixed level is stationary
+\item The usual plan: turn the series into a stationary one, study that, then turn the result back
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Quick Test: Compare Two Halves}
+\begin{itemize}
+\item Cut the series in the middle; compare average and spread
+\item The temperature moves up by 2.6$^\circ$C from one half to the other, so it is not stationary
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> n = len(hourly) // 2
+>>> first, second = hourly.iloc[:n], hourly.iloc[n:]
+>>> print('mean', first.mean().round(1), second.mean().round(1))
+mean 40.4 43.0
+>>> print('std ', first.std().round(1), second.std().round(1))
+std  4.3 4.3
+# Equal halves do not prove it: a season can hide inside each half
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Differencing: Look at the Changes}
+\begin{itemize}
+\item \textbf{Differencing} replaces each reading by its change since the one before: $y'_t = y_t - y_{t-1}$
+\item A steady climb becomes a constant level
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Readings & 10 & 12 & 15 & 19 & 24 \\
+First difference & & 2 & 3 & 4 & 5 \\
+Second difference & & & 1 & 1 & 1 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> y = pd.Series([10, 12, 15, 19, 24])
+>>> print(y.diff().tolist())
+[nan, 2.0, 3.0, 4.0, 5.0]
+>>> print(y.diff().diff().tolist())
+[nan, nan, 1.0, 1.0, 1.0]
+# Each differencing loses one value at the start
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Seasonal Differencing: Compare with Yesterday}
+\begin{itemize}
+\item Subtract the value one period ago: $y_t - y_{t-24}$ for hourly data with a daily cycle
+\item The cycle cancels. What is left is the change from day to day
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> d24 = hourly.diff(24).dropna()
+>>> print(len(hourly), len(d24))              # one day is lost
+168 144
+>>> print(d24.mean().round(2), d24.std().round(2))
+0.52 0.39
+>>> n = len(d24) // 2
+>>> print(d24.iloc[:n].mean().round(2), d24.iloc[n:].mean().round(2))
+0.55 0.5
+# About half a degree warmer than yesterday, in both halves
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Difference Helps?}
+\begin{center}
+\includegraphics[width=0.86\linewidth]{dscoep_ts_prep_diff.png}
+\end{center}
+\begin{itemize}
+\item \texttt{diff(1)} removes the climb, but the daily wave is still there
+\item \texttt{diff(24)} removes both. It stays near $+0.5$, the daily rise
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Formal Test: Dickey-Fuller}
+\begin{itemize}
+\item The augmented Dickey-Fuller (ADF) test starts from the claim ``this series wanders: it is \emph{not} stationary''
+\item It returns a p-value. Below 0.05: reject the claim, so treat the series as stationary
+\item It looks for wandering, not for seasons. A plot must go with it
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> from statsmodels.tsa.stattools import adfuller
+>>> print(round(adfuller(hourly)[1], 3))                      # p-value
+0.856
+>>> print(round(adfuller(hourly.diff().dropna())[1], 3))
+0.0
+>>> print(round(adfuller(hourly.diff(24).dropna())[1], 3))
+0.0
+# diff(1) passes, though its daily wave is plain to see in the plot
+# New versions of statsmodels also print a FutureWarning; ignore it here
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Way Back, and When to Stop}
+\begin{itemize}
+\item Keep the first value and you can undo differencing: add the changes up again
+\item Do not difference more than you must. Each extra round adds noise
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> y = np.array([10, 12, 15, 19, 24])
+>>> change = np.diff(y)
+>>> print(y[0] + np.cumsum(change))           # 12, 15, ... are back
+[12 15 19 24]
+>>> rng = np.random.default_rng(1)
+>>> noise = rng.normal(0, 1, 10000)           # already stationary
+>>> print(noise.std().round(2), np.diff(noise).std().round(2))
+1.0 1.42
+# Differencing pure noise makes it larger, by a factor of about 1.4
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Stationarity}
+\begin{block}{Think About It}
+A battery falls steadily by about 0.02 V a minute, with small noise. Which series is stationary?
+\begin{enumerate}
+  \item[A.] The voltage itself.
+  \item[B.] The change in voltage from minute to minute.
+  \item[C.] Both.
+  \item[D.] Neither.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Stationarity}
+\begin{block}{Answer}
+\textbf{Correct: B.} The voltage keeps falling, so its average depends on when you look. The change stays around $-0.02$ V all the time, with the same spread. That holds as long as the battery behaves this way; near empty, the voltage drops faster and the habit changes.
+\end{block}
+\end{frame}

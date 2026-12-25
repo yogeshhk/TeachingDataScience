@@ -1,0 +1,193 @@
+% Time series: missing readings, making gaps visible, filling them.
+% Figures and numbers: Code/dscoep/timeseries/prepare_explore.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Missing Readings}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{From a Raw Log to Clean Answers}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[>=latex, every node/.style={font=\small}, box/.style={draw, rounded corners, align=center, minimum height=12mm, minimum width=22mm}]
+\node[box] (a) at (0,0) {Raw log};
+\node[box] (b) at (3.1,0) {Fill or mark\\the gaps};
+\node[box] (c) at (6.2,0) {Resample\\and smooth};
+\node[box] (d) at (9.3,0) {Split into\\parts};
+\node[box] (e) at (12.4,0) {Measure\\the pattern};
+\draw[->, thick] (a) -- (b);
+\draw[->, thick] (b) -- (c);
+\draw[->, thick] (c) -- (d);
+\draw[->, thick] (d) -- (e);
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item Our data: the motor temperature of a warehouse robot for one week, one reading every 5 minutes (simulated)
+\item It has a daily cycle, a slow rise, noise, and a hole on Wednesday morning
+\item Each tool here answers one question about that week
+\item You need pandas, and Statsmodels: \texttt{pip install statsmodels}
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Why Is a Reading Missing?}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{p{0.24\linewidth}p{0.36\linewidth}p{0.32\linewidth}}
+\toprule
+What you see & Possible cause & Danger \\
+\midrule
+Single holes here and there & lost radio packets & small: neighbours tell the story \\
+One long hole & power cut, robot in repair & large: anything may have happened \\
+Holes only at high values & sensor cuts out when hot & very large: the worst readings are gone \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item In the last case the average of what is left is too low, and no filling method knows it
+\item So first ask \emph{why} it is missing, then decide what to do
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Make the Hole Visible}
+\begin{itemize}
+\item Many loggers skip the row. Nothing in the file says that something is missing
+\item \texttt{asfreq} lays out every expected time and writes \texttt{NaN} (not a number) where there was no reading
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> t = pd.to_datetime(['2027-01-04 09:00', '2027-01-04 09:05',
+...                     '2027-01-04 09:20'])
+>>> s = pd.Series([20.0, 22.0, 28.0], index=t)
+>>> print(len(s), s.isna().sum())            # looks complete
+3 0
+>>> full = s.asfreq('5min')
+>>> print(full)
+2027-01-04 09:00:00    20.0
+2027-01-04 09:05:00    22.0
+2027-01-04 09:10:00     NaN
+2027-01-04 09:15:00     NaN
+2027-01-04 09:20:00    28.0
+Freq: 5min, dtype: float64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Much Is Missing in the Robot Week?}
+\begin{itemize}
+\item Count the holes, and find the longest run of them
+\item Ten single holes are a nuisance; ten in a row are a hole of 50 minutes
+\end{itemize}
+\begin{lstlisting}
+# temp is the robot's motor temperature Series with its time index
+>>> print(len(temp), temp.isna().sum())
+2006 0
+>>> full = temp.asfreq('5min')
+>>> print(len(full), full.isna().sum())
+2016 10
+>>> hole = full[full.isna()]
+>>> print(hole.index[0], 'to', hole.index[-1])
+2027-01-06 10:00:00 to 2027-01-06 10:45:00
+>>> print(round(100 * full.isna().mean(), 2), 'percent missing')
+0.5 percent missing
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Four Ways to Fill, by Hand}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrrrl}
+\toprule
+Time & 09:00 & 09:05 & 09:10 & 09:15 & 09:20 & Idea \\
+\midrule
+Reading & 20 & 22 & ? & ? & 28 & \\
+\midrule
+Carry forward & 20 & 22 & \textbf{22} & \textbf{22} & 28 & nothing changed since \\
+Carry backward & 20 & 22 & \textbf{28} & \textbf{28} & 28 & uses a future value \\
+Average of all & 20 & 22 & \textbf{23.3} & \textbf{23.3} & 28 & ignores time \\
+Straight line & 20 & 22 & \textbf{24} & \textbf{26} & 28 & steady change \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Straight line: from 22 to 28 in 3 steps is $(28 - 22)/3 = 2$ per step
+\item Average: $(20 + 22 + 28)/3 = 23.3$. In a rising series it makes the temperature jump up and then stand still
+\item Carry forward suits things that stay put, such as a switch: on, on, on, off
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Filling in Pandas}
+\begin{itemize}
+\item One method for each idea; none of them changes the original series
+\item \texttt{limit} stops the filling after so many values, so a long hole stays open
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> import pandas as pd
+>>> t = pd.date_range('2027-01-04 09:00', periods=5, freq='5min')
+>>> s = pd.Series([20, 22, np.nan, np.nan, 28], index=t)
+>>> print(s.ffill().tolist())
+[20.0, 22.0, 22.0, 22.0, 28.0]
+>>> print(s.bfill().tolist())
+[20.0, 22.0, 28.0, 28.0, 28.0]
+>>> print(s.fillna(s.mean()).round(1).tolist())
+[20.0, 22.0, 23.3, 23.3, 28.0]
+>>> print(s.interpolate().tolist())
+[20.0, 22.0, 24.0, 26.0, 28.0]
+>>> print(s.ffill(limit=1).tolist())
+[20.0, 22.0, 22.0, nan, 28.0]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Test a Filling Method}
+\begin{itemize}
+\item We cannot check a real hole. But we can delete good readings, fill them, and compare
+\item On Thursday we cut one short hole and one long hole into the robot data
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_prep_fill.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Best Method Depends on the Hole}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrr}
+\toprule
+Average error in $^\circ$C & 50 minutes missing & 8 hours missing \\
+\midrule
+Last value carried forward & 0.61 & 2.77 \\
+Straight line & \textbf{0.40} & 2.62 \\
+Same time yesterday & 0.63 & \textbf{1.03} \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Short hole: the temperature hardly moves, so a straight line is fine
+\item Long hole: a straight line cuts off the hot afternoon; yesterday's afternoon has the right shape
+\item Yesterday is still a little too low, because the motor warms by about 0.5$^\circ$C a day
+\item In pandas: \texttt{full.fillna(full.shift(288))}, as there are 288 readings of 5 minutes in a day
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Rules for Filling}
+\begin{itemize}
+\item Fill short holes only, and set a \texttt{limit}. How short? Shorter than the time in which the signal can change much
+\item Keep a mark: a column \texttt{filled} with True or False. Someone will ask
+\item Leave long holes empty if you can. An honest gap is better than invented data
+\item For a decision made live, use only the past: carry forward is allowed, a straight line is not, since it needs the reading \emph{after} the hole
+\item Never fill silently in a safety function. If a robot's distance sensor falls silent, the answer is to stop, not to carry on with the last value
+\end{itemize}
+\end{frame}
+

@@ -13,6 +13,9 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 
 - Decided (author, 2026-12-25): **time series and sensor data** replaces the MapReduce-led topic. It helps students in
   their projects and the author has worked in the domain.
+- [ ] Check: all 18 DSCoEP decks built and compiled, about 40 to 60 slides each. On 2026-12-25: time series session 1
+  done, the other time series sessions being written; the Python and NLP decks are not built.
+- [ ] Author: send the approval mail for replacing the unit (draft is outside the repo), with the syllabus PDF.
 - [ ] Review the draft session plan, `Admin/Course_DS_CoEP_plan.md`.
 - [ ] With Opus: write the time series sessions in the plan (beginner level, no neural networks; one overview session
   only for SAX and the matrix profile). Start with the first session and have it reviewed before the rest.

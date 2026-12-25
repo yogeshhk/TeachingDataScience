@@ -1,0 +1,118 @@
+% Time series: autocorrelation.
+% Figures and numbers: Code/dscoep/timeseries/prepare_explore.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Autocorrelation}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Much Does the Past Tell?}
+\begin{itemize}
+\item Plot each reading against the reading 1, 6 or 12 hours before it. The time difference is called the \textbf{lag}
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{dscoep_ts_prep_lag.png}
+\end{center}
+\begin{itemize}
+\item Lag 1: warm now, warm an hour ago. Lag 12: warm now, cool half a day ago
+\item Lag 6: a clear ring, yet $r$ is near 0. The number sees straight lines only
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Autocorrelation: One Number per Lag}
+\begin{itemize}
+\item \textbf{Autocorrelation} is the correlation of a series with a shifted copy of itself
+\item It runs from $-1$ (opposite) through 0 (no straight-line link) to $+1$ (same)
+\end{itemize}
+\[ r_k = \frac{\sum_{t=k+1}^{n} (y_t - \bar y)(y_{t-k} - \bar y)}{\sum_{t=1}^{n} (y_t - \bar y)^2} \]
+\begin{itemize}
+\item By hand for 1, 2, 3, 4, 5 and lag 1. The mean is 3
+\item Distances from the mean: $-2, -1, 0, 1, 2$
+\item Top, neighbours multiplied: $(-1)(-2) + (0)(-1) + (1)(0) + (2)(1) = 2 + 0 + 0 + 2 = 4$
+\item Bottom, squares: $4 + 1 + 0 + 1 + 4 = 10$. So $r_1 = 4/10 = 0.4$
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Autocorrelation in Code}
+\begin{itemize}
+\item \texttt{acf} returns the value for lag 0, 1, 2 and so on. Lag 0 is always 1: a series is identical to itself
+\item For hourly robot data, lag 24 is ``same hour yesterday''
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> from statsmodels.tsa.stattools import acf
+>>> print(acf([1, 2, 3, 4, 5], nlags=2).round(2))
+[ 1.   0.4 -0.1]
+>>> r = acf(hourly, nlags=48)
+>>> for lag in [1, 6, 12, 24, 48]:
+...     print(lag, r[lag].round(2))
+1 0.96
+6 0.07
+12 -0.8
+24 0.83
+48 0.68
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Reading an Autocorrelation Plot}
+\begin{center}
+\includegraphics[width=0.9\linewidth]{dscoep_ts_prep_acf.png}
+\end{center}
+\begin{itemize}
+\item Left: peaks at 24 and 48 hours. This is how you \emph{find} an unknown period
+\item Grey band, $\pm 1.96/\sqrt{n}$: about 95\% of the bars of pure noise stay inside it
+\item Middle: the wave is gone. The differencing itself makes the bar at lag 24: it uses each value twice, once with plus and once with minus
+\item Right: the rest after decomposition looks like noise. Little pattern is left
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Shapes to Recognise}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{p{0.42\linewidth}p{0.48\linewidth}}
+\toprule
+Autocorrelation plot & Meaning \\
+\midrule
+All bars inside the band & noise: the past does not help to guess the next value \\
+Bars high, falling very slowly & a trend: take the difference first \\
+Peaks at regular distances & a season; the distance is the period \\
+High at lag 1, then quickly down & short memory: the last few values help \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+import matplotlib.pyplot as plt
+from statsmodels.graphics.tsaplots import plot_acf
+
+plot_acf(hourly, lags=48)          # draws the bars and the band
+plt.savefig('acf.png')
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Autocorrelation}
+\begin{block}{Think About It}
+A joint of a pick-and-place arm is logged 10 times a second. Its autocorrelation has clear peaks at lags 80, 160 and 240. What do you learn?
+\begin{enumerate}
+  \item[A.] The arm repeats its motion every 8 seconds.
+  \item[B.] The arm repeats its motion every 80 seconds.
+  \item[C.] The signal is noise.
+  \item[D.] 80 readings are missing.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Autocorrelation}
+\begin{block}{Answer}
+\textbf{Correct: A.} A lag counts readings. At 10 readings a second, 80 readings last $80/10 = 8$ s. The peaks at 160 and 240 are two and three cycles later. Nobody had to tell us the cycle time: the data gave it away.
+\end{block}
+\end{frame}

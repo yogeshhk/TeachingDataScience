@@ -1,0 +1,271 @@
+% Time series: resampling, moving averages, exponential smoothing.
+% Figures and numbers: Code/dscoep/timeseries/prepare_explore.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Resampling and Smoothing}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Resampling: A New Time Step}
+\begin{itemize}
+\item \textbf{Down}: fewer points, for example 5 minutes to 1 hour. Several readings become one, so you choose how to combine them
+\item \textbf{Up}: more points, for example 1 hour to 5 minutes. New points must be invented by filling
+\item Why do it?
+\begin{itemize}
+\item Two sensors with different steps must share one clock before you compare them
+\item A plot of a month does not need every second
+\item Averaging removes noise
+\end{itemize}
+\item Going up adds rows, not knowledge
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Six Readings Become Two}
+\begin{itemize}
+\item By hand: $(40 + 41 + 45)/3 = 42$ and $(43 + 44 + 48)/3 = 45$
+\item Each new point carries the time at which its bin \emph{starts}: 09:00 stands for 09:00, 09:05 and 09:10
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> t = pd.date_range('2027-01-04 09:00', periods=6, freq='5min')
+>>> s = pd.Series([40, 41, 45, 43, 44, 48], index=t)
+>>> print(s.resample('15min').mean())
+2027-01-04 09:00:00    42.0
+2027-01-04 09:15:00    45.0
+Freq: 15min, dtype: float64
+>>> print(s.resample('15min').max().tolist())
+[45, 48]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Summary for Which Signal?}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{llp{0.42\linewidth}}
+\toprule
+Signal & Summary & Reason \\
+\midrule
+Temperature & mean & typical level, noise goes down \\
+Temperature against a limit & max & a short peak must not vanish \\
+Parts picked per minute & sum & counts add up \\
+Battery level & last & the newest state is what matters \\
+Closest obstacle distance & min & the nearest one is the danger \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item The mean of 40, 41 and 45 is 42. If the limit is 44, the mean hides the alarm
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Robot Week at Three Time Steps}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_prep_resample.png}
+\end{center}
+\begin{itemize}
+\item Every 5 minutes: noise and daily cycle
+\item Hourly mean: a clean daily cycle
+\item Daily mean: the cycle is gone and the slow rise stands alone
+\item Same data, three stories. Choose the step that fits your question
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Average, Do Not Just Skip}
+\begin{itemize}
+\item To get hourly values you could keep every twelfth reading, or average all twelve. Both give one point an hour
+\item The simulation knows the true temperature, so we can measure how far off each is
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lr}
+\toprule
+Method & Typical error (standard deviation) \\
+\midrule
+Keep one reading in 12 & 0.79$^\circ$C \\
+Mean of 12 readings & 0.26$^\circ$C \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Averaging $n$ independent errors shrinks them by about $\sqrt{n}$. Here $0.8/\sqrt{12} = 0.23$, close to what we measured
+\item Four times as many readings halve the noise
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Hole Leaves a Mark}
+\begin{itemize}
+\item On Wednesday the logger missed 10:00 to 10:45. Only 10:50 and 10:55 are left in that hour, and it is getting warmer
+\item The simulation knows the lost readings: the true mean of the hour was 44.0$^\circ$C
+\end{itemize}
+\begin{lstlisting}
+# temp is the robot's motor temperature Series with its time index
+>>> hour = '2027-01-06 10'
+>>> print(temp[hour].tolist())                      # all that is left
+[45.5, 45.5]
+>>> print(temp.resample('1h').mean()[hour + ':00'])
+45.5
+>>> filled = temp.asfreq('5min').interpolate()
+>>> print(filled.resample('1h').mean().round(1)[hour + ':00'])
+45.2
+# Filling helps a little. Its line starts and ends at noisy readings
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Moving Average: A Sliding Window}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Step & 1 & 2 & 3 & 4 & 5 & 6 \\
+\midrule
+Reading & 40 & 41 & 45 & 43 & 44 & 48 \\
+Average of the last 3 & & & 42 & 43 & 44 & 45 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Step 3: $(40 + 41 + 45)/3 = 42$. Step 4: drop 40, take in 43: $(41 + 45 + 43)/3 = 43$
+\item Resampling gives fewer points; a moving average keeps almost all of them
+\item The first two have no full window, so they stay empty
+\item The readings jump about: $+1, +4, -2, +1, +4$. The averages climb by 1 each time
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Moving Average in Pandas}
+\begin{itemize}
+\item \texttt{rolling(3)} takes a window of 3 readings; \texttt{rolling('15min')} takes 15 minutes of readings, however many there are
+\item A window in minutes is safer when rows may be missing
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> t = pd.date_range('2027-01-04 09:00', periods=6, freq='5min')
+>>> s = pd.Series([40, 41, 45, 43, 44, 48], index=t)
+>>> print(s.rolling(3).mean().tolist())
+[nan, nan, 42.0, 43.0, 44.0, 45.0]
+>>> print(s.rolling(3, center=True).mean().tolist())
+[nan, 42.0, 43.0, 44.0, 45.0, nan]
+>>> print(s.rolling('15min').mean().round(1).tolist())
+[40.0, 40.5, 42.0, 43.0, 44.0, 45.0]
+# With a time window, the first averages use the readings there are
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Wide Should the Window Be?}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_prep_windows.png}
+\end{center}
+\begin{itemize}
+\item Grey: readings. Black: moving average, looking back
+\item 15 minutes: still rough. 2 hours: smooth, and a little late
+\item 24 hours: one full daily cycle, so the cycle cancels and only the trend is left
+\item Rule: longer than the noise, shorter than what you want to see. To remove a season, take exactly one period
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Looking Back Makes You Late}
+\begin{center}
+\includegraphics[width=0.85\linewidth]{dscoep_ts_prep_delay.png}
+\end{center}
+\begin{itemize}
+\item The temperature jumps from 20 to 30 at reading 7. The average of the last 5 gets there at reading 11
+\item On average it is $(5-1)/2 = 2$ readings late. A centred window is not late, but it needs 2 readings from the future
+\item Live control must look back. For a report after the fact, use the centred one
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Spike Spoils the Mean, Not the Median}
+\begin{itemize}
+\item A bad echo makes a distance sensor say 400 once, while the wall is at 50 cm
+\item Mean of 50, 400, 51: 167. Median: sort them, 50, 51, 400, and take the middle, 51
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> d = pd.Series([51, 50, 400, 51, 50, 49])          # cm
+>>> print(d.rolling(3).mean().round(0).tolist())
+[nan, nan, 167.0, 167.0, 167.0, 50.0]
+>>> print(d.rolling(3).median().tolist())
+[nan, nan, 51.0, 51.0, 51.0, 50.0]
+# The mean is wrong three times; the median ignores a single spike
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Exponential Smoothing: Fresh Readings Count More}
+\begin{itemize}
+\item A moving average treats the oldest reading in the window like the newest, then drops it at once
+\item \textbf{Exponential smoothing} lets old readings fade slowly:
+\end{itemize}
+\[ s_t = \alpha\, y_t + (1 - \alpha)\, s_{t-1}, \qquad 0 < \alpha \le 1, \qquad s_1 = y_1 \]
+\begin{itemize}
+\item In words: new smooth value = a share $\alpha$ of the new reading plus the rest of the old smooth value
+\item With $\alpha = 0.5$ the newest reading has weight 0.5, then 0.25, 0.125, 0.0625, \ldots
+\item It stores a single number, so it fits on the smallest controller
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Exponential Smoothing by Hand}
+\begin{itemize}
+\item Take $\alpha = 0.5$ and the readings 40, 44, 42, 50
+\item $s_1 = 40$
+\item $s_2 = 0.5 \times 44 + 0.5 \times 40 = 42$
+\item $s_3 = 0.5 \times 42 + 0.5 \times 42 = 42$
+\item $s_4 = 0.5 \times 50 + 0.5 \times 42 = 46$
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> y = pd.Series([40, 44, 42, 50])
+>>> print(y.ewm(alpha=0.5, adjust=False).mean().tolist())
+[40.0, 42.0, 42.0, 46.0]
+>>> print(y.ewm(alpha=0.1, adjust=False).mean().round(2).tolist())
+[40.0, 40.4, 40.56, 41.5]
+# adjust=False gives exactly the formula above
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choosing Alpha}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_prep_ewm.png}
+\end{center}
+\begin{itemize}
+\item Large $\alpha$: quick to react, still rough
+\item Small $\alpha$: smooth, but far behind while the motor warms up
+\item There is no free lunch: less noise always costs delay
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Smoothing}
+\begin{block}{Think About It}
+A robot must brake when an obstacle is close. The distance sensor gives 10 readings a second, with an occasional single wild value. Which filter suits best?
+\begin{enumerate}
+  \item[A.] A moving average over the last 50 readings.
+  \item[B.] A centred moving average over 5 readings.
+  \item[C.] The median of the last 3 readings.
+  \item[D.] No filter: brake at every wild value.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Smoothing}
+\begin{block}{Answer}
+\textbf{Correct: C.} It ignores a single wild value and is late by only about one reading, 0.1 s. A window of 50 readings covers 5 s and is about 2.5 s late, far too slow for braking. A centred window needs readings from the future.
+\end{block}
+\end{frame}
