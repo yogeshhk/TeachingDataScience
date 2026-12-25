@@ -34,7 +34,6 @@ Critical only, in order. Light cleanup, no major restructuring and no history re
 - [ ] Rebuild the other decks that include the changed topic files at their next delivery (41 driver families).
 - [ ] `gpt-4o` and `gpt-4.1` shut down on 2027-01-14: none is left in live code; recheck notebook outputs only if re-run.
 - [ ] `LaTeX/create_seminar_drivers_fixed.sh` has no short name for the last MLCoEP session.
-- [ ] Author decides: what stays public in `Admin/`.
 
 Standing rule, applied when a deck is next delivered or rebuilt: decks are in theme colour, but the content must not
 rely on colour, because cheat sheets stay black and white (rule in the GitHub-level CLAUDE.md; search the deck for
