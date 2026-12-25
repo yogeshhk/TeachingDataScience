@@ -17,9 +17,10 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 - [ ] Author: review the Python and NLP decks (PDFs in ToPrint). Several run well past 60 slides; the presenter skips.
 - [ ] Decide: replace the Boston house price data in `ml_evaluation_sklearn` (removed from scikit-learn over an ethical
   problem in one column). Suggested: `fetch_california_housing`; the printed outputs on the slides change with it.
-- [ ] Content slips seen in the Python and NLP decks, not changed: `Y` used where `y` is defined and 230/250 given as 0.94
-  in `ml_evaluation_sklearn`; the `polydiv` remainder in `python_intro_numpy`; wrong picture on the first double
-  pendulum slide (`python_intro_scipy`) and on Mercator Grids (`python_plotting`, which also uses the retired Basemap).
+- [x] Content slips in the Python and NLP decks fixed and the four affected DSCoEP decks rebuilt (2026-12-25).
+- [ ] Decide: replace the retired Basemap code in `python_plotting` (the Mercator slide now shows a drawn graticule).
+- [ ] Two more slips seen, not changed: "looking only at the positives" should say negatives ("Why Plot (1 - Specificity)?",
+  `ml_evaluation_sklearn`); doubled quotes in the `gender_features` listing (`nlp_classification_nltk`).
 - [ ] Author: send the approval mail for replacing the unit (draft is outside the repo), with the syllabus PDF.
 - [ ] Review the draft session plan, `Admin/Course_DS_CoEP_plan.md`.
 - [ ] Author: review the drafted time series decks (PDFs in ToPrint).
