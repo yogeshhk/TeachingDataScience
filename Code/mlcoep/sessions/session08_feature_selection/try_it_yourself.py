@@ -22,6 +22,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score
 from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.pipeline import make_pipeline
 
 DATA_PATH = os.path.join(
     os.path.dirname(__file__), "..", "..", "datasets",
@@ -44,26 +45,31 @@ df = pd.read_csv(DATA_PATH, sep=r'\s+', header=None,
                   names=feature_names + fault_names)
 
 
-def greedy_forward(Xs, y, kfold, n_rounds, clf_factory):
+def cv_score(clf, X, y, kfold):
+    # the scaler is refitted inside every training fold
+    return cross_val_score(make_pipeline(StandardScaler(), clf), X, y, cv=kfold).mean()
+
+
+def greedy_forward(X, y, kfold, n_rounds, clf_factory):
     selected, remaining = [], list(range(len(feature_names)))
     for _ in range(n_rounds):
-        scores = [(f, cross_val_score(clf_factory(),
-                   Xs[:, selected + [f]], y, cv=kfold).mean()) for f in remaining]
+        scores = [(f, cv_score(clf_factory(), X[:, selected + [f]], y, kfold))
+                  for f in remaining]
         best_f, _ = max(scores, key=lambda t: t[1])
         selected.append(best_f)
         remaining.remove(best_f)
     return selected
 
 
-def greedy_backward(Xs, y, kfold, clf_factory):
+def greedy_backward(X, y, kfold, clf_factory):
     selected = list(range(len(feature_names)))
-    current_score = cross_val_score(clf_factory(), Xs[:, selected], y, cv=kfold).mean()
+    current_score = cv_score(clf_factory(), X[:, selected], y, kfold)
     removed_order = []
     while len(selected) > 1:
         best_drop, best_score_after = None, -1
         for f in selected:
             candidate = [c for c in selected if c != f]
-            s = cross_val_score(clf_factory(), Xs[:, candidate], y, cv=kfold).mean()
+            s = cv_score(clf_factory(), X[:, candidate], y, kfold)
             if s > best_score_after:
                 best_score_after, best_drop = s, f
         if best_score_after >= current_score:
@@ -85,12 +91,12 @@ def run_for_target(target_col):
     scaler = StandardScaler().fit(X_train)
     X_train_s = scaler.transform(X_train)
     X_test_s = scaler.transform(X_test)
-    Xs = StandardScaler().fit_transform(X)
-    return X, y, X_train_s, X_test_s, y_train, y_test, Xs
+    return X_train, X_train_s, X_test_s, y_train, y_test
 
 
 if __name__ == "__main__":
-    X, y, X_train_s, X_test_s, y_train, y_test, Xs = run_for_target('K_Scatch')
+    # Selection in every exercise uses the training rows only.
+    X_train, X_train_s, X_test_s, y_train, y_test = run_for_target('K_Scatch')
     kfold = KFold(n_splits=5, shuffle=True, random_state=7)
 
     # --- Exercise 1: k=10 -> k=5 ---
@@ -107,11 +113,11 @@ if __name__ == "__main__":
     # --- Exercise 2: Greedy Backward Elimination on all 27 features ---
     print("Exercise 2: Greedy Backward Elimination (K_Scatch, LogisticRegression)")
     selected_bwd, removed_order = greedy_backward(
-        Xs, y, kfold, lambda: LogisticRegression(max_iter=5000))
+        X_train, y_train, kfold, lambda: LogisticRegression(max_iter=5000))
     print("  Removed in order:", [(feature_names[f], round(s, 3)) for f, s in removed_order])
     print("  Remaining", len(selected_bwd), "features:", [feature_names[i] for i in selected_bwd])
     forward_6 = {'Log_X_Index', 'Steel_Plate_Thickness', 'Pixels_Areas',
-                 'Square_Index', 'X_Minimum', 'Orientation_Index'}
+                 'Square_Index', 'Edges_Index', 'Empty_Index'}
     backward_set = {feature_names[i] for i in selected_bwd}
     print("  Same as forward-selected 6?", backward_set == forward_6,
           "  (backward kept", len(backward_set), "features)")
@@ -120,7 +126,7 @@ if __name__ == "__main__":
     # --- Exercise 3: swap classifier ---
     print("Exercise 3: Greedy Forward Selection with RandomForestClassifier")
     selected_rf = greedy_forward(
-        Xs, y, kfold, 6, lambda: RandomForestClassifier(n_estimators=100, random_state=7))
+        X_train, y_train, kfold, 6, lambda: RandomForestClassifier(n_estimators=100, random_state=7))
     rf_cols = [feature_names[i] for i in selected_rf]
     print("  RandomForest selected (in order):", rf_cols)
     print("  Same as LogisticRegression's 6?", set(rf_cols) == forward_6)
@@ -128,14 +134,14 @@ if __name__ == "__main__":
 
     # --- Exercise 4: different target (Bumps) ---
     print("Exercise 4: Greedy Forward Selection on target=Bumps")
-    Xb, yb, _, _, _, _, Xsb = run_for_target('Bumps')
-    print("  Bumps class balance:", pd.Series(yb).value_counts().to_dict())
+    Xb, _, _, yb, _ = run_for_target('Bumps')
+    print("  Bumps class balance (training rows):", pd.Series(yb).value_counts().to_dict())
     selected_bumps = greedy_forward(
-        Xsb, yb, kfold, 6, lambda: LogisticRegression(max_iter=5000))
+        Xb, yb, kfold, 6, lambda: LogisticRegression(max_iter=5000))
     bumps_cols = [feature_names[i] for i in selected_bumps]
     print("  Bumps selected (in order):", bumps_cols)
     print("  Same as K_Scatch's 6?", set(bumps_cols) == forward_6)
     baseline = 1 - pd.Series(yb).mean()
-    final_score = cross_val_score(LogisticRegression(max_iter=5000),
-                                   Xsb[:, selected_bumps], yb, cv=kfold).mean()
+    final_score = cv_score(LogisticRegression(max_iter=5000),
+                           Xb[:, selected_bumps], yb, kfold)
     print(f"  Majority-class baseline: {baseline:.3f}   Final 6-feature CV accuracy: {final_score:.3f}")

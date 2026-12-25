@@ -162,10 +162,11 @@ Every "AI for X" seminar is a core plus a domain part. A new one needs only its 
 - **CareerInDataScience**: Full and Short variants sharing topic files via the comment-sync pattern.
 - **MLCoEP** ("AI-ML for Mechanical Engineers", CoEP course): independent sessions, each
   `seminar_mlcoep_session_<N>_content.tex` with its own driver pair
-  `Main_Seminar_MLCoEP_Session_<N>_<ShortName>_{Presentation,CheatSheet}.tex`. Drivers live in
-  `LaTeX/_retired/mlcoep_session_drivers/` and remain the active verification workflow: copy the
-  pair to `LaTeX/` root, compile, verify, copy the PDFs as the compiled output policy above says,
-  then re-retire. Optional cuts are `%`-commented with an "Optional" marker; restore by uncommenting.
+  `Main_Seminar_MLCoEP_Session_<N>_<ShortName>_{Presentation,CheatSheet}.tex`. The per-session drivers
+  are not in the repo at present (the old `LaTeX/_retired/mlcoep_session_drivers/` folder is gone);
+  `LaTeX/create_seminar_drivers_fixed.sh` holds the driver templates and the session short names. A
+  driver pair belongs in `LaTeX/` root only while compiling: compile, verify, copy the PDFs as the
+  compiled output policy above says, then remove the pair. Optional cuts are `%`-commented with an "Optional" marker; restore by uncommenting.
   Offline data and scripts are in `Code/mlcoep/`. `ml_pca`, `ml_kmeans` and `ml_production` are
   shared with the generic seminar decks, so edits there affect both.
   `course_mlcoep_content.tex` chains all sessions into one combined driver (very slow, never verified);

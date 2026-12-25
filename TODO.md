@@ -16,13 +16,10 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 - [ ] Author: review the Python and NLP decks (PDFs in ToPrint). Several run well past 60 slides; the presenter skips.
 - [ ] Author: send the approval mail for replacing the unit (draft is outside the repo), with the syllabus PDF.
 - [ ] Review the draft session plan, `Admin/Course_DS_CoEP_plan.md`.
-- [ ] Deck review, flow slips and judgement calls still open (list in `DSCoEP_review.md` beside the repos): MLCoEP
-  pointers in the pipeline exercise, "Next, we walk one dataset" in data preparation, a few stale cross-references,
-  duplicate frames, typos, deck lengths, frame order in model evaluation.
+- [ ] Deck review, judgement calls still open (list in `DSCoEP_review.md` beside the repos): deck lengths, frame
+  order in model evaluation, and the other points under its judgement calls.
 - [ ] Not run for lack of data or packages: `ne_chunk` (`maxent_ne_chunker_tab`), `help.upenn_tagset`
   (`tagsets_json`), Brown corpus listings, and the Bokeh demos (`bokeh`, `bokeh_sampledata` not in `genai`).
-- [ ] `Code/mlcoep/sessions/session08_feature_selection/try_it_yourself.py` still selects features on all rows
-  (same leak as the one fixed in the pipeline script).
 - [ ] Author: review the drafted time series decks (PDFs in ToPrint).
 - [ ] Check with the co-teacher: the replaced topic held the cloud-database and large-data-volume course outcomes, so
   decide whether either of them covers these or they are dropped.
@@ -30,10 +27,13 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 
 ## Open
 Critical only, in order. Light cleanup, no major restructuring and no history rewrite (it would break the forks).
-- [ ] Look over the notebooks whose model names were replaced on 2026-12-25: they have not been run (no live API calls).
+- [ ] Notebooks with replaced model names (checked statically, not run): `temperature=0` without
+  `reasoning_effort="none"` remains in cells whose saved output an edit would clear (`pe-chatgpt-adversarial`, the second
+  call in `pe-chatgpt-intro`) and in some LangChain and LlamaIndex constructors; add it when they are next run.
 - [ ] Rebuild the other decks that include the changed topic files at their next delivery (41 driver families).
 - [ ] `gpt-4o` and `gpt-4.1` shut down on 2027-01-14: none is left in live code; recheck notebook outputs only if re-run.
-- [ ] `AUTHORING.md` points to MLCoEP session drivers in `LaTeX/_retired/`, which is missing: restore them or fix the text.
+- [ ] The MLCoEP per-session drivers are not in the repo, and `coep-session-pipeline.md` (under
+  `Code/coding-agents/claudecode/dot_claude/commands/` and the live skill) still points to `LaTeX/_retired/`.
 - [ ] Author decides: remove the unused CIFAR-10 copy in `Code/ml/data`; what stays public in `Admin/`.
 
 Standing rule, applied when a deck is next delivered or rebuilt: decks are in theme colour, but the content must not
