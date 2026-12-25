@@ -373,7 +373,7 @@ Its AUC is 0.5, the diagonal, same as random guessing. That model hands every pa
 \begin{column}[T]{0.5\linewidth}
 \begin{itemize}
 \item Specificity is the True Negative Rate.
-\item (1 - Specificity) is therefore the False Positive Rate (FPR): the mirror image, looking only at the positives.
+\item (1 - Specificity) is therefore the False Positive Rate (FPR): the mirror image, looking only at the negatives.
 \item Raising the threshold lowers both TPR and FPR together. Lowering it raises both together.
 \item That is why the ROC curve plots TPR against (1 - Specificity), not Specificity itself: the two move together as the threshold sweeps.
 \end{itemize}
@@ -587,7 +587,7 @@ print(matrix)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}[fragile]\frametitle{Classification Report}
-You can see good precision and recall for the algorithm.
+Read each class separately: recall for the diabetic class (1.0) is only 0.63, so 34 of 92 cases are missed.
 \begin{lstlisting}
 from sklearn.metrics import classification_report
 
@@ -613,7 +613,7 @@ print(report)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}[fragile]\frametitle{}
 \begin{center}
-{\Large Regression Model Evaluation for Boston House Price Dataset}
+{\Large Regression Model Evaluation for California Housing Dataset}
 
 {\tiny (Ref: Metrics To Evaluate Machine Learning Algorithms in Python - Jason Brownlee)}
 \end{center}
@@ -621,16 +621,19 @@ print(report)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}[fragile]\frametitle{Read Data}
-Import Boston House Price dataset and split into Features (X) and target (Y)
+Load the California Housing dataset (20,640 districts) as Features (X) and target (Y)
 \begin{lstlisting}
-import pandas
+from sklearn.datasets import fetch_california_housing
 
-url = "https://raw.githubusercontent.com/jbrownlee/Datasets/master/housing.data"
-names = ['CRIM', 'ZN', 'INDUS', 'CHAS', 'NOX', 'RM', 'AGE', 'DIS', 'RAD', 'TAX', 'PTRATIO', 'B', 'LSTAT', 'MEDV']
-dataframe = pandas.read_csv(url, sep='\s+', names=names)
-array = dataframe.values
-X = array[:,0:13]
-Y = array[:,13]
+housing = fetch_california_housing()  # downloaded on first use
+X = housing.data    # 8 features
+Y = housing.target  # median house value, in units of $100,000
+
+print(housing.feature_names)
+
+# Output:
+# ['MedInc', 'HouseAge', 'AveRooms', 'AveBedrms',
+#  'Population', 'AveOccup', 'Latitude', 'Longitude']
 \end{lstlisting}
 \end{frame}
 
@@ -658,7 +661,8 @@ results = model_selection.cross_val_score(model, X, Y, cv=kfold, scoring=scoring
 print("MAE: %.3f (%.3f)" % (results.mean(), results.std()))
 
 # Output:
-# MAE: -3.387 (0.667)
+# MAE: -0.532 (0.013)
+# Units of $100,000: off by about $53,000 on average
 \end{lstlisting}
 \end{frame}
 
@@ -685,7 +689,8 @@ results = model_selection.cross_val_score(model, X, Y, cv=kfold, scoring=scoring
 print("MSE: %.3f (%.3f)" % (results.mean(), results.std()))
 
 # Output:
-# MSE: -23.747 (11.143)
+# MSE: -0.527 (0.029)
+# RMSE = sqrt(0.527) = 0.726, about $73,000
 \end{lstlisting}
 \end{frame}
 
@@ -705,8 +710,8 @@ print("MSE: %.3f (%.3f)" % (results.mean(), results.std()))
 \begin{frame}[fragile]\frametitle{$R^2$ Metric}
 Unlike MAE and MSE above, \texttt{'r2'} is not negated by \texttt{cross\_val\_score()}: higher is
 already better, so this mean can be read directly. Note \texttt{shuffle=True} in the \texttt{KFold}
-below. This dataset is stored in a sorted order, so without shuffling the folds are unrepresentative,
-and the score collapses towards the negative-$R^2$ case from the previous slide.
+below. Without it the folds follow the order of the file, and the same code gives a lower mean and a
+wider spread: 0.511 (0.059).
 \begin{lstlisting}
 seed = 7
 kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
@@ -716,7 +721,7 @@ results = model_selection.cross_val_score(model, X, Y, cv=kfold, scoring=scoring
 print("R^2: %.3f (%.3f)" % (results.mean(), results.std()))
 
 # Output:
-# R^2: 0.718 (0.099)
+# R^2: 0.604 (0.012)
 \end{lstlisting}
 \end{frame}
 

@@ -16,6 +16,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.pipeline import make_pipeline
 
 DATA_PATH = os.path.join(
     os.path.dirname(__file__), "..", "..", "datasets",
@@ -91,13 +92,14 @@ print()
 # --- Step 8: Filter Result -- no code, slide-only comparison ---
 
 # --- Step 9: Try a Wrapper Instead ---
-Xs = StandardScaler().fit_transform(X)
+# Training rows only; the Pipeline refits the scaler inside every fold.
+pipe = make_pipeline(StandardScaler(), LogisticRegression(max_iter=5000))
 kfold = KFold(n_splits=5, shuffle=True, random_state=7)
 selected, remaining = [], list(range(27))
 
 for step in range(6):
-    scores = [(f, cross_val_score(LogisticRegression(max_iter=5000),
-               Xs[:, selected + [f]], y, cv=kfold).mean()) for f in remaining]
+    scores = [(f, cross_val_score(pipe, X_train[:, selected + [f]],
+               y_train, cv=kfold).mean()) for f in remaining]
     best_f, best_s = max(scores, key=lambda t: t[1])
     selected.append(best_f)
     remaining.remove(best_f)
@@ -107,9 +109,11 @@ print("Selected (in order):", [feature_names[i] for i in selected])
 print()
 
 # --- Step 10: Filter vs. Wrapper vs. Everything ---
-acc_all27 = cross_val_score(LogisticRegression(max_iter=5000), Xs, y, cv=kfold).mean()
-acc_filter10 = cross_val_score(LogisticRegression(max_iter=5000), Xs[:, idx], y, cv=kfold).mean()
-acc_wrapper6 = cross_val_score(LogisticRegression(max_iter=5000), Xs[:, selected], y, cv=kfold).mean()
+filter_pipe = make_pipeline(StandardScaler(), SelectKBest(score_func=f_classif, k=10),
+                            LogisticRegression(max_iter=5000))
+acc_all27 = cross_val_score(pipe, X_train, y_train, cv=kfold).mean()
+acc_filter10 = cross_val_score(filter_pipe, X_train, y_train, cv=kfold).mean()
+acc_wrapper6 = cross_val_score(pipe, X_train[:, selected], y_train, cv=kfold).mean()
 print("Step 10: Filter vs. Wrapper vs. Everything (5-fold CV accuracy)")
 print("All 27 features:            ", round(acc_all27, 3))
 print("Filter (top 10 by F-score): ", round(acc_filter10, 3))

@@ -66,7 +66,7 @@ each other.
 | **4** | Pandas | Hands-on data manipulation (machine sensor logs dataset) |
 | **5** | ML Intro | Classification/regression/clustering/ranking problem types, model selection |
 | **6** | ML Concepts | Bias/variance, cross-validation, precision/recall/F1, hyperparameter tuning intuition |
-| **7** | Sklearn Workflow | Estimator API, data prep + evaluation metrics with scikit-learn (Pima diabetes, Boston housing) |
+| **7** | Sklearn Workflow | Estimator API, data prep + evaluation metrics with scikit-learn (Pima diabetes, California housing) |
 | **8** | Feature Selection | Filter vs. wrapper selection, hyperparameter tuning, end-to-end hands-on pipeline (Steel Plates Faults) |
 | **9** | Linear Regression | Least squares, gradient descent, the advertising-budget worked example |
 | **10** | Logistic Regression | Classification, decision boundary, ROC/AUC |

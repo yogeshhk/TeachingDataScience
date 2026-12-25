@@ -144,22 +144,25 @@ print("Accuracy:", accuracy_score(y_test, pred_10))
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}[fragile]\frametitle{Step 9: Try a Wrapper Instead}
-Greedy Forward Selection, cross-validated, on all 27 features:
-\begin{lstlisting}
+Greedy Forward Selection, cross-validated, on the \emph{training} rows only:
+\begin{lstlisting}[basicstyle=\scriptsize\ttfamily]
 from sklearn.model_selection import cross_val_score, KFold
+from sklearn.pipeline import make_pipeline
 
-Xs = StandardScaler().fit_transform(X)
+# Pipeline: the scaler is refitted inside every training fold
+pipe = make_pipeline(StandardScaler(),
+                     LogisticRegression(max_iter=5000))
 kfold = KFold(n_splits=5, shuffle=True, random_state=7)
 selected, remaining = [], list(range(27))
 
 for step in range(6):
-    scores = [(f, cross_val_score(LogisticRegression(max_iter=5000),
-               Xs[:, selected + [f]], y, cv=kfold).mean()) for f in remaining]
+    scores = [(f, cross_val_score(pipe, X_train[:, selected + [f]],
+               y_train, cv=kfold).mean()) for f in remaining]
     best_f, best_s = max(scores, key=lambda t: t[1])
     selected.append(best_f); remaining.remove(best_f)
 
 # Output: 6 rounds -> Log_X_Index, Steel_Plate_Thickness, Pixels_Areas,
-#         Square_Index, X_Minimum, Orientation_Index
+#         Square_Index, Edges_Index, Empty_Index
 \end{lstlisting}
 \end{frame}
 
@@ -169,15 +172,15 @@ for step in range(6):
 \small
 \adjustbox{max width=\linewidth}{%
 \begin{tabular}{lcc}
-\textbf{Feature set} & \textbf{\# Features} & \textbf{5-fold CV Accuracy} \\ \hline
-All features & 27 & 0.975 \\
-Filter (top by F-score) & 10 & 0.949 \\
+\textbf{Feature set} & \textbf{\# Features} & \textbf{5-fold CV Accuracy (train rows)} \\ \hline
+All features & 27 & 0.973 \\
+Filter (top by F-score) & 10 & 0.946 \\
 Wrapper (greedy forward) & 6 & 0.963 \\
 \end{tabular}%
 }
 \end{center}
 \begin{block}{Intuition}
-6 wrapper-chosen features close most of the gap to all 27 (0.963 vs.\ 0.975) while clearly beating the 10-feature filter (0.963 vs.\ 0.949): fewer, better-combined features can rival throwing everything at the model. The filter's top 10, chosen one at a time, missed a combination the wrapper found.
+6 wrapper-chosen features close most of the gap to all 27 (0.963 vs.\ 0.973) while beating the 10-feature filter (0.963 vs.\ 0.946, filter refitted per fold). The filter's top 10, chosen one at a time, missed a combination the wrapper found.
 \end{block}
 \end{frame}
 
@@ -187,7 +190,7 @@ Wrapper (greedy forward) & 6 & 0.963 \\
 from sklearn.metrics import confusion_matrix, classification_report
 
 wrapper_cols = ['Log_X_Index', 'Steel_Plate_Thickness', 'Pixels_Areas',
-                 'Square_Index', 'X_Minimum', 'Orientation_Index']
+                 'Square_Index', 'Edges_Index', 'Empty_Index']
 idx6 = [feature_names.index(f) for f in wrapper_cols]
 
 model_6 = LogisticRegression(max_iter=5000)
@@ -195,14 +198,14 @@ model_6.fit(X_train_s[:, idx6], y_train)
 pred_6 = model_6.predict(X_test_s[:, idx6])
 print(confusion_matrix(y_test, pred_6))
 
-# Output: [[384   4]
+# Output: [[383   5]
 #          [ 16  82]]
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}[fragile]\frametitle{Step 11: Classification Report}
-6 features, 96\% test accuracy, beating both the 10-feature filter model and coming close to the full 27-feature model, on cross validation too, not just this one split.
+6 features, 96\% test accuracy: above the 10-feature filter model and close to the full 27-feature model, in cross validation too.
 \begin{lstlisting}
 print(classification_report(y_test, pred_6,
                              target_names=['no_k_scatch', 'k_scatch']))
@@ -210,14 +213,14 @@ print(classification_report(y_test, pred_6,
 # Output:
 #               precision  recall  f1-score  support
 #  no_k_scatch       0.96    0.99      0.97      388
-#     k_scatch       0.95    0.84      0.89       98
+#     k_scatch       0.94    0.84      0.89       98
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}[fragile]\frametitle{Quick Check: The Pipeline}
 \begin{block}{Think About It}
-Step 6 fits \texttt{SelectKBest} on \texttt{X\_train\_s} (the scaled training set), not the full scaled dataset. Step 9's greedy forward selection, however, scores each candidate using cross validation on \emph{all} of \texttt{X} (via \texttt{Xs}, not \texttt{X\_train\_s}). Is Step 9 leaking test information in a way Step 6 avoids?
+Suppose Step 9 had scaled \emph{all} of \texttt{X} and run its cross validation on all of \texttt{X} and \texttt{y}. Each fold is still held out while it is scored. Would that leak test information?
 \end{block}
 \end{frame}
 
@@ -225,10 +228,11 @@ Step 6 fits \texttt{SelectKBest} on \texttt{X\_train\_s} (the scaled training se
 \begin{frame}[fragile]\frametitle{Quick Check: The Pipeline}
 \begin{block}{Answer}
 \begin{itemize}
-\item No, both are safe, but for different reasons.
-\item Step 6 never touches \texttt{X\_test\_s} at all.
-\item Step 9 uses every row of \texttt{X}, including future test rows, but cross validation holds out a fold at a time: no fold's held-out data influences its own score.
-\item Step 9's real safety net: \texttt{X\_test\_s} from Step 3 was never part of its cross validation either, so Step 11's evaluation is still a fair, unseen check on the wrapper-selected features.
+\item Yes, it leaks.
+\item All of \texttt{X} includes the Step 3 test rows, so they would help choose the features.
+\item Step 11 then scores on rows that already influenced the model: no longer an unseen check.
+\item Holding out folds does not help: every test row still takes part in the selection.
+\item Fix: split first, then scale and select on \texttt{X\_train} only, inside a \texttt{Pipeline}.
 \end{itemize}
 \end{block}
 \end{frame}

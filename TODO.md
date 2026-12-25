@@ -14,13 +14,15 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 - Decided (author, 2026-12-25): **time series and sensor data** replaces the MapReduce-led topic. It helps students in
   their projects and the author has worked in the domain.
 - [ ] Author: review the Python and NLP decks (PDFs in ToPrint). Several run well past 60 slides; the presenter skips.
-- [ ] Decide: replace the Boston house price data in `ml_evaluation_sklearn` (removed from scikit-learn over an ethical
-  problem in one column). Suggested: `fetch_california_housing`; the printed outputs on the slides change with it.
-- [ ] Decide: replace the retired Basemap code in `python_plotting` (the Mercator slide now shows a drawn graticule).
-- [ ] Two more slips seen, not changed: "looking only at the positives" should say negatives ("Why Plot (1 - Specificity)?",
-  `ml_evaluation_sklearn`); doubled quotes in the `gender_features` listing (`nlp_classification_nltk`).
 - [ ] Author: send the approval mail for replacing the unit (draft is outside the repo), with the syllabus PDF.
 - [ ] Review the draft session plan, `Admin/Course_DS_CoEP_plan.md`.
+- [ ] Deck review, flow slips and judgement calls still open (list in `DSCoEP_review.md` beside the repos): MLCoEP
+  pointers in the pipeline exercise, "Next, we walk one dataset" in data preparation, a few stale cross-references,
+  duplicate frames, typos, deck lengths, frame order in model evaluation.
+- [ ] Not run for lack of data or packages: `ne_chunk` (`maxent_ne_chunker_tab`), `help.upenn_tagset`
+  (`tagsets_json`), Brown corpus listings, and the Bokeh demos (`bokeh`, `bokeh_sampledata` not in `genai`).
+- [ ] `Code/mlcoep/sessions/session08_feature_selection/try_it_yourself.py` still selects features on all rows
+  (same leak as the one fixed in the pipeline script).
 - [ ] Author: review the drafted time series decks (PDFs in ToPrint).
 - [ ] Check with the co-teacher: the replaced topic held the cloud-database and large-data-volume course outcomes, so
   decide whether either of them covers these or they are dropped.
@@ -29,8 +31,6 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 ## Open
 Critical only, in order. Light cleanup, no major restructuring and no history rewrite (it would break the forks).
 - [ ] Look over the notebooks whose model names were replaced on 2026-12-25: they have not been run (no live API calls).
-- [ ] Decide: rewrite or unhook `llm_finetuning_openai`. OpenAI self-serve fine-tuning is closed, so
-  `Code/fine-tuning/llm_Tutorial_RAG_and_fine_tuneing_Kimothi.ipynb` (old SDK too) has the same question.
 - [ ] Rebuild the other decks that include the changed topic files at their next delivery (41 driver families).
 - [ ] `gpt-4o` and `gpt-4.1` shut down on 2027-01-14: none is left in live code; recheck notebook outputs only if re-run.
 - [ ] `AUTHORING.md` points to MLCoEP session drivers in `LaTeX/_retired/`, which is missing: restore them or fix the text.

@@ -250,15 +250,8 @@ Sensitive to the presence of Outliers in a data-set.
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Sklearn Normalization}
-% Normalization: To transform data the [0,1] range. Done by removing min value from all and then dividing by length (max-min).
-	\begin{itemize}
-	\item Use function sklearn.preprocessing.normalize()
-	\item  X: Data to be normalized
-	\item norm: which norm to use: l1 (sum of elements gives 1) or l2 (sqrt the sum of the squares of the elements gives one)
-	\item axis: whether to normalize by row or column
-	\item In practice, prefer the class-based \texttt{Normalizer} (fit once, reuse via transform) from Scikit-Learn
-	\end{itemize}
+\begin{frame}[fragile]\frametitle{Sklearn Min-Max Scaling}
+Range normalization to [0,1]: subtract the column minimum, divide by (max - min).
 \begin{lstlisting}
 from sklearn import preprocessing
 import numpy as np
@@ -267,6 +260,25 @@ X = np.array([[ 1., -1.,  2.],
               [ 2.,  0.,  0.],
               [ 0.,  1., -1.]])
 
+scaler = preprocessing.MinMaxScaler()   # default range (0, 1)
+print(scaler.fit_transform(X).round(3))
+
+[[0.5   0.    1.   ]
+ [1.    0.5   0.333]
+ [0.    1.    0.   ]]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Sklearn Unit-Length Scaling}
+A different idea: rescale each \emph{row} to length 1, not each column to a range.
+	\begin{itemize}
+	\item Use sklearn.preprocessing.normalize(), or the class \texttt{Normalizer}
+	\item norm: l1 (absolute values sum to 1) or l2 (squares sum to 1)
+	\item axis: whether to normalize by row or column
+	\end{itemize}
+\begin{lstlisting}[basicstyle=\scriptsize\ttfamily]
+# same X as on the previous slide
 X_normalized = preprocessing.normalize(X, norm='l2')
 print(X_normalized)
 
@@ -461,8 +473,7 @@ Same bin sizes, uneven range widths: the opposite trade-off from equal-width.
 df.sample(frac=0.2, random_state=42)
 
 # Stratified sample, keeps each class's proportion intact
-df.groupby('Churn', group_keys=False).apply(
-    lambda g: g.sample(frac=0.2, random_state=42))
+df.groupby('Churn').sample(frac=0.2, random_state=42)
 \end{lstlisting}
 \end{frame}
 
@@ -672,16 +683,14 @@ pd.get_dummies(df["city"])
 \begin{frame}[fragile]\frametitle{Encoding}
 Convert Categorical Data Into OneHot Using Scikit
 \begin{lstlisting}
-integerized_data = preprocessing.LabelEncoder().fit_transform(df["city"])
+# takes strings directly; LabelEncoder is meant for the target y
+preprocessing.OneHotEncoder().fit_transform(df[["city"]]).toarray()
 
-preprocessing.OneHotEncoder().fit_transform(
-    integerized_data.reshape(-1,1)).toarray()
-
-array([[ 0.,  0.,  0.,  0.,  1.],
-       [ 1.,  0.,  0.,  0.,  0.],
-       [ 0.,  0.,  0.,  1.,  0.],
-       [ 0.,  0.,  1.,  0.,  0.],
-       [ 0.,  1.,  0.,  0.,  0.]])
+array([[0., 0., 0., 0., 1.],
+       [1., 0., 0., 0., 0.],
+       [0., 0., 0., 1., 0.],
+       [0., 0., 1., 0., 0.],
+       [0., 1., 0., 0., 0.]])
 \end{lstlisting}
 \end{frame}
 
@@ -780,7 +789,7 @@ What is interesting in this data?
 \item values close to 1 indicate a very strong positive correlation
 \item values around 0 indicate no correlation
 \end{itemize}
-\item Features that have no correlation are said to be independent.
+\item No correlation means no \emph{linear} link: the features may still be dependent.
 \item Calculating correlation between the HEIGHT feature and the WEIGHT and AGE features from the basketball players dataset.
 \end{itemize}
 % \begin{block}{Intuition}

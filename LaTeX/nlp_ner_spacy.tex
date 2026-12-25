@@ -82,23 +82,20 @@ Output: `Nationalities religious or political groups'
 \includegraphics[width=0.8\linewidth,keepaspectratio]{spacy6}
 \end{center}
 
-\begin{lstlisting}
-text = 'Apple is looking for buying a U.K. startup. Government has given permission.'
+\begin{lstlisting}[basicstyle=\scriptsize\ttfamily]
+from spacy import displacy
 
+text = 'Apple is looking for buying a U.K. startup for $1 billion.'
 doc = nlp(text)
-print(doc)
-
->> Apple is looking for buying a U.K. startup for $1 billion
-
-for token in doc:
-    print(token.text, token.label_)
+for ent in doc.ents:      # labels belong to entities, not tokens
+    print(ent.text, ent.label_)
 
 Apple ORG
 U.K. GPE
 $1 billion MONEY
 
 doc = nlp('Apple is looking for buying a UK startup for $1 billion in 2020')
-displacy.render(doc, style = 'ent')
+displacy.render(doc, style='ent')
 \end{lstlisting}
 
 
@@ -175,7 +172,7 @@ for ent in ____.____:
   \begin{itemize}
   \item The feature extraction works almost identical as the one implemented in the Training a Part-Of-Speech Tagger, except need to add many features.
   \item Since the previous IOB tag is a very good indicator of what the current IOB tag is going to be, we have included the previous IOB tag as a feature.
-  \item spaCy Provides Gold Parse method
+  \item spaCy 3 wraps each annotated sentence in an \lstinline|Example| object
   \item CRF++ can be used to generate custom NER tags.
   \end{itemize}
 \end{frame}
@@ -231,17 +228,18 @@ TRAIN_DATA = [
 
 \begin{lstlisting}
 
-nlp = spacy.load(model)  
-ner = nlp.create_pipe('ner')
-nlp.add_pipe(ner, last=True)
+import random, spacy
+from spacy.training import Example
+
+nlp = spacy.blank('en')        # empty English pipeline
+ner = nlp.add_pipe('ner')      # add by name in spaCy 3
 
 for _, annotations in TRAIN_DATA:
     for ent in annotations.get('entities'):
         ner.add_label(ent[2])
-				
-# Disable pipeline components you dont need to change
-pipe_exceptions = ["ner", "trf_wordpiecer", "trf_tok2vec"]
-unaffected_pipes = [pipe for pipe in nlp.pipe_names if pipe not in pipe_exceptions]
+
+examples = [Example.from_dict(nlp.make_doc(text), ann)
+            for text, ann in TRAIN_DATA]
 
 \end{lstlisting}
 
@@ -254,21 +252,15 @@ unaffected_pipes = [pipe for pipe in nlp.pipe_names if pipe not in pipe_exceptio
 {\tiny (Ref: Training Custom NER - Nishanth N)}
 
 \begin{lstlisting}
-# Disable pipeline components you dont need to change
-other_pipes = [pipe for pipe in nlp.pipe_names if pipe != 'ner']
-with nlp.disable_pipes(*other_pipes):  # only train NER
-    optimizer = nlp.begin_training()
-    for itn in range(n_iter):
-        random.shuffle(TRAIN_DATA)
-        losses = {}
-        for text, annotations in tqdm(TRAIN_DATA):
-            nlp.update(
-                [text],  
-                [annotations],  
-                drop=0.5,  
-                sgd=optimizer,
-                losses=losses)
-        print(losses)
+optimizer = nlp.initialize(lambda: examples)
+n_iter = 30
+for itn in range(n_iter):
+    random.shuffle(examples)
+    losses = {}
+    for example in examples:
+        nlp.update([example], drop=0.5,
+                   sgd=optimizer, losses=losses)
+    print(losses)
 \end{lstlisting}
 
 
