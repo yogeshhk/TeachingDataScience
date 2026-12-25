@@ -32,7 +32,7 @@ Step-by-step progression from simple graphs to production agent patterns:
 | `codebasics_6_memory.ipynb` | Persistent memory across turns |
 | `codebasics_7_langsmith_tracing.ipynb` | Observability with LangSmith |
 | `codebasics_8_HITL.py` | Human-in-the-loop interrupts |
-| `jamesbriggs_01_gpt_4o_research_agent.ipynb` | GPT-4o powered research agent |
+| `jamesbriggs_01_gpt_4o_research_agent.ipynb` | Research agent on an OpenAI model |
 | `agentcon_workflow_automation.py` | AgentCon workflow demo |
 | `keerti_youtube_introduction.py` | Introductory graph script |
 

@@ -1,0 +1,204 @@
+% Time series: distance between two sequences, z-normalisation.
+% Figures and numbers: Code/dscoep/timeseries/pattern_similarity.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large How Alike Are Two Signals?}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Robot Arm Picks Parts}
+\begin{center}
+\includegraphics[width=0.94\linewidth]{dscoep_ts_ps_arm.png}
+\end{center}
+\begin{itemize}
+\item Current of the gripper motor, 20 readings a second, 24 picks in a row (simulated)
+\item Each pick has the same shape: a peak when the gripper closes, a level while it holds, a small peak when it opens
+\item In one pick the part slipped. Can you find it?
+\item Nobody labelled anything, and every value is within the usual limits. The \emph{shape} is odd, not the height
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Four Questions, One Tool}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{ll}
+\toprule
+Question & Name \\
+\midrule
+Where else does this shape occur? & search by example \\
+Which shape keeps coming back? & motif \\
+Which stretch is like no other? & discord \\
+Which known example does this one resemble? & classification by nearest neighbour \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item All four need one thing: a number that says how different two pieces of signal are
+\item That number is a \textbf{distance}: 0 means the same, large means different
+\item With a good distance, the rest is only ``find the smallest'' or ``find the largest''
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Euclidean Distance by Hand}
+\begin{itemize}
+\item Compare reading by reading: subtract, square, add up, take the root
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrrl}
+\toprule
+$a$ & 1 & 3 & 4 & 1 & \\
+$b$ & 1 & 2 & 4 & 3 & \\
+\midrule
+Difference & 0 & 1 & 0 & $-2$ & \\
+Squared & 0 & 1 & 0 & 4 & sum 5, distance $\sqrt{5} = 2.24$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item The same formula as for two points on a map, only with as many directions as readings
+\item Both pieces must have the same length
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> a, b = np.array([1, 3, 4, 1]), np.array([1, 2, 4, 3])
+>>> print(np.linalg.norm(a - b).round(2))
+2.24
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Two Things That Fool It}
+\begin{center}
+\includegraphics[width=0.94\linewidth]{dscoep_ts_ps_pointwise.png}
+\end{center}
+\begin{itemize}
+\item Solid and dashed are the same pick. The grey bars show what the Euclidean distance adds up
+\item Left: another sensor with another zero point and gain. The distance is 3.13, though the shape is identical
+\item Right: the same pick, 6 readings later. The distance is even larger, 4.79
+\item Two problems, two cures: \textbf{normalise} for level and gain, \textbf{warp} for time
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Cure for Level and Gain: z-Normalise}
+\begin{itemize}
+\item From each piece, subtract its own mean, then divide by its own standard deviation
+\item What is left has mean 0 and standard deviation 1: only the shape
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{Readings} & Mean & Std \\
+\midrule
+$a$ & 1 & 3 & 3 & 1 & 2 & 1 \\
+$b$ & 10 & 30 & 30 & 10 & 20 & 10 \\
+\midrule
+$a$ normalised & $-1$ & 1 & 1 & $-1$ & 0 & 1 \\
+$b$ normalised & $-1$ & 1 & 1 & $-1$ & 0 & 1 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Before: the distance is large. After: 0
+\item Normalise each \emph{piece} by itself, not the whole recording at once
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Two Arms, One Shape}
+\begin{center}
+\includegraphics[width=0.94\linewidth]{dscoep_ts_ps_znorm.png}
+\end{center}
+\begin{lstlisting}
+>>> import numpy as np
+>>> def znorm(y):
+...     return (y - y.mean()) / y.std()
+>>> a, b = np.array([1, 3, 3, 1]), np.array([10, 30, 30, 10])
+>>> print(np.linalg.norm(a - b).round(1), 'before')
+40.2 before
+>>> print(np.linalg.norm(znorm(a) - znorm(b)).round(1), 'after')
+0.0 after
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{When Not to Normalise}
+\begin{itemize}
+\item If the \textbf{level is the message}: a motor at 80 degrees and one at 30 degrees can have the same shape. One of them needs help
+\item If a piece is \textbf{flat}: nothing but noise is divided by a tiny standard deviation. The noise is blown up to full size
+\item Cure: skip windows whose standard deviation is below a limit you choose
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> def znorm(y):
+...     return (y - y.mean()) / y.std()
+>>> idle = np.array([0.30, 0.31, 0.29, 0.30, 0.31])    # arm at rest
+>>> print(znorm(idle).round(1))
+[-0.3  1.1 -1.6 -0.3  1.1]
+# A 0.01 A flicker now looks as big as a real pick
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Search by Example}
+\begin{center}
+\includegraphics[width=0.88\linewidth]{dscoep_ts_ps_query.png}
+\end{center}
+\begin{itemize}
+\item Take one good pick, slide it along the recording, and compute the z-normalised distance at each place
+\item Every deep dip is a pick. Counting dips counts parts
+\item The dip near 73 s is less deep: 4.6, where all others reach 1.1 or less. That pick starts well, then goes wrong
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Counting Picks in Code}
+\begin{itemize}
+\item 80 readings are 4 s, about one pick
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> import pandas as pd
+>>> from numpy.lib.stride_tricks import sliding_window_view
+>>> from scipy.signal import find_peaks
+>>> y = pd.read_csv('robot_arm_current.csv')['current'].to_numpy()
+>>> w = sliding_window_view(y, 80)                      # every window
+>>> z = (w - w.mean(axis=1, keepdims=True)) / w.std(axis=1, keepdims=True)
+>>> d = np.linalg.norm(z - z[0], axis=1)                # distance to pick 1
+>>> dips, _ = find_peaks(-d, height=-6, distance=40)    # below 6
+>>> print(1 + len(dips), 'picks')                       # 1: the example
+24 picks
+>>> worst = dips[d[dips].argmax()]
+>>> print('least alike at', worst / 20, 's, distance', d[worst].round(1))
+least alike at 72.65 s, distance 4.6
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Distance}
+\begin{block}{Think About It}
+Two accelerometers record the same bump. One was mounted upside down, so its readings are the other's times $-1$. You z-normalise both. What is the distance between them?
+\begin{enumerate}
+  \item[A.] Zero, because normalising removes the gain.
+  \item[B.] Large, because normalising does not remove a change of sign.
+  \item[C.] It cannot be computed.
+  \item[D.] Zero, because both have the same mean.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Distance}
+\begin{block}{Answer}
+\textbf{Correct: B.} The standard deviation is never negative, so dividing by it keeps the sign. $-1, 1, 1, -1$ against $1, -1, -1, 1$ gives $\sqrt{4 + 4 + 4 + 4} = 4$, the largest value possible for four readings. Correct the mounting first.
+\end{block}
+\end{frame}

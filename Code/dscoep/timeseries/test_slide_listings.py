@@ -4,7 +4,6 @@ printed on the slide is the output Python gives.
 
 A listing with >>> lines is typed in line by line and its output compared. Any other listing is run as a script.
 A comment at the top of a listing may name a ready-made variable (see CONTEXT); only then is it supplied.
-Listings that need data which is not in the repo are skipped until the data is there.
 
 Run: conda activate genai && python -m pytest test_slide_listings.py -v
 """
@@ -109,8 +108,6 @@ def listings():
 def test_listing(code, tmp_path):
     needed = re.findall(r"read_csv\('([\w.]+)'", code)
     for name in needed:
-        if not (DATA_DIR / name).is_file():
-            pytest.skip(f"{name} is not here; see the script that makes it")
         (tmp_path / name).write_bytes((DATA_DIR / name).read_bytes())
     shown = [line.rstrip() for line in code.rstrip("\n").split("\n") if line.strip()]
     assert [line for line in run_listing(code, tmp_path).split("\n") if line.strip()] == shown

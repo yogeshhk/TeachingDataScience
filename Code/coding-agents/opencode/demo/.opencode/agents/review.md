@@ -3,7 +3,7 @@ description: >
   Code reviewer. Performs a thorough code review covering
   correctness, security, performance, style, and test
   coverage. Read-only:  cannot modify any files.
-model: anthropic/claude-sonnet-4-5
+model: anthropic/claude-sonnet-5-6
 mode: subagent
 tools:
   read: true

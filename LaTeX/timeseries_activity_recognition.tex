@@ -1,0 +1,282 @@
+% Time series: human activity recognition from simulated phone acceleration, split by person.
+% Simulated data, figures and numbers: Code/dscoep/timeseries/window_features.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Human Activity Recognition}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Is This Person Doing?}
+\begin{itemize}
+\item Your phone counts steps, a watch notices a fall, a robot beside a worker should know whether they walk or stand
+\item Six activities: walking, walking upstairs, walking downstairs, sitting, standing, lying. A phone at the waist records the acceleration
+\item 20 people, one minute of each activity, 50 readings a second on three axes
+\item Windows of 128 readings (2.56 s) with half overlap: 45 per minute, $20 \times 6 \times 45 = 5400$ in all
+\end{itemize}
+\begin{block}{Simulated Data}
+These people are invented by a program. So we know exactly how they differ, and can check what the classifier makes of it. The scores tell you how to \emph{test} a classifier, not how good one is on real people.
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How the People Were Made}
+\begin{itemize}
+\item Each person gets six habits, drawn once from a bell curve and kept for all activities
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrr}
+\toprule
+Habit & Average & Standard deviation \\
+\midrule
+Steps per second on the flat & 1.9 & 0.15 \\
+Strength of the steps & 1.0 & 0.20 \\
+Hard landing: share of a second, faster wave & 0.4 & 0.12 \\
+Phone tilted forwards & 0$^\circ$ & 8$^\circ$ \\
+Phone tilted sideways & 0$^\circ$ & 8$^\circ$ \\
+Leaning back when sitting & 12$^\circ$ & 8$^\circ$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Upstairs is 10\% slower than walking and lands softer. Downstairs is 5\% faster and 40\% stronger, and lands harder
+\item On top: sensor noise, and a slow drift within each minute
+\item We chose these values by judgement, before looking at any score. They were not measured
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Six Windows of One Person}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{dscoep_ts_wf_activity_signals.png}
+\end{center}
+\begin{itemize}
+\item Upper row: moving. You can count the steps, and downstairs hits hardest
+\item Lower row: at rest. Only the direction of gravity differs, and sitting and standing are close
+\item Before you read on: which pairs will a program mix up?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Twelve Features per Window}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Column & Feature & Tells \\
+\midrule
+\texttt{mean\_x}, \texttt{mean\_y}, \texttt{mean\_z} & mean of each axis & how the body is tilted \\
+\texttt{std\_x}, \texttt{std\_y}, \texttt{std\_z} & spread of each axis & movement in each direction \\
+\texttt{size\_mean}, \texttt{size\_std}, \texttt{size\_range} & of the vector size & how strongly, in any direction \\
+\texttt{peak\_hz} & strongest frequency & steps per second \\
+\texttt{power\_low}, \texttt{power\_high} & power up to and above 3 Hz & smooth or hard steps \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item 128 readings on 3 axes are 384 numbers. We keep 12, each with a meaning
+\item The file \texttt{activity\_features.csv} holds one row per window: these features, \texttt{person} and \texttt{activity}
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Look at the Features First}
+\begin{center}
+\includegraphics[width=0.94\linewidth]{dscoep_ts_wf_activity_features.png}
+\end{center}
+\begin{itemize}
+\item Each box holds the middle half of the windows; the thick line is the median
+\item Left: moving and resting lie far apart. One threshold would do
+\item Right: lying is a class of its own, because gravity pulls along another axis
+\item Sitting and standing look alike in both. That will be the hard part
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A First Classifier: Random Split}
+\begin{itemize}
+\item A random forest: many small decision trees that vote. It needs no scaling and has few settings
+\item We shuffle all windows and hide 30\% of them, as usual
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> from sklearn.ensemble import RandomForestClassifier
+>>> from sklearn.model_selection import train_test_split
+>>> df = pd.read_csv('activity_features.csv')
+>>> X, y = df.drop(columns=['person', 'activity']), df['activity']
+>>> X_train, X_test, y_train, y_test = train_test_split(
+...     X, y, test_size=0.3, random_state=0)
+>>> forest = RandomForestClassifier(100, random_state=0)
+>>> print(round(forest.fit(X_train, y_train).score(X_test, y_test), 3))
+0.911
+# Excellent! Always guessing the most common activity gives 0.17. But ...
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Test Was Too Easy}
+\begin{center}
+\adjustbox{max width=0.95\linewidth}{%
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[anchor=east] at (-0.2,1.2) {Random split};
+\foreach \i/\t in {0/1,1/0,2/0,3/1,4/0,5/0,6/1,7/0,8/0,9/0,10/1,11/0} {
+  \ifnum\t=1 \draw (\i*0.8,0.9) rectangle ++(0.7,0.6) node[midway] {T}; \else \draw[fill=black!20] (\i*0.8,0.9) rectangle ++(0.7,0.6); \fi}
+\node[anchor=east] at (-0.2,0) {Split by person};
+\foreach \i/\t in {0/0,1/0,2/0,3/0,4/0,5/0,6/0,7/0,8/1,9/1,10/1,11/1} {
+  \ifnum\t=1 \draw (\i*0.8,-0.3) rectangle ++(0.7,0.6) node[midway] {T}; \else \draw[fill=black!20] (\i*0.8,-0.3) rectangle ++(0.7,0.6); \fi}
+\foreach \p/\x in {Asha/1.55,Ben/4.75,Chitra/7.95} \node at (\x,1.9) {\p};
+\draw[dashed] (3.15,-0.5) -- (3.15,2.1);
+\draw[dashed] (6.35,-0.5) -- (6.35,2.1);
+\node[anchor=west] at (0,-0.9) {grey: training \qquad T: test};
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item Random split: every person is in both parts. The model has already seen \emph{how Asha walks}
+\item Besides, windows overlap by half. A test window can share readings with its neighbour in the training part
+\item The real question is about people it has never met: whoever buys the phone tomorrow
+\item So keep all windows of one person on the same side: \textbf{split by person}
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Split by Person}
+\begin{itemize}
+\item \texttt{GroupShuffleSplit} draws whole groups. Here a group is a person
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> from sklearn.ensemble import RandomForestClassifier
+>>> from sklearn.model_selection import GroupShuffleSplit
+>>> df = pd.read_csv('activity_features.csv')
+>>> X, y = df.drop(columns=['person', 'activity']), df['activity']
+>>> split = GroupShuffleSplit(1, test_size=0.3, random_state=0)
+>>> train, test = next(split.split(X, y, groups=df['person']))
+>>> a, b = set(df['person'].iloc[train]), set(df['person'].iloc[test])
+>>> print(len(a), 'people to learn from,', len(b), 'to test, shared:', a & b)
+14 people to learn from, 6 to test, shared: set()
+>>> forest = RandomForestClassifier(100, random_state=0)
+>>> forest = forest.fit(X.iloc[train], y.iloc[train])
+>>> print(round(forest.score(X.iloc[test], y.iloc[test]), 3))
+0.724
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Honest Score Is Lower}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrr}
+\toprule
+Correct, five-fold test & Random split & Split by person & Lost \\
+\midrule
+One small decision tree (depth 4) & 80.9\% & 74.3\% & 6.6 \\
+Three nearest neighbours & 84.0\% & 70.3\% & 13.7 \\
+Random forest & 91.6\% & \textbf{75.5\%} & 16.1 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Five folds: each window is tested once, by a model that did not train on it. Simulated people
+\item Guessing would give $1/6 = 16.7\%$, as all six activities are equally frequent
+\item The forest and the nearest neighbours remember single people, so they lose a lot. The small tree cannot, and loses less
+\item Nothing about the model has changed. Only the question has become honest
+\item For new people, report 75.5\%, not 91.6\%
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Where Does the Gap Come From?}
+\begin{itemize}
+\item With simulated people we can do what is impossible with real ones: give everybody the \emph{same} average habits, and test again
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrr}
+\toprule
+Random forest, five-fold test & Random split & Split by person \\
+\midrule
+20 people with habits of their own & 91.6\% & 75.5\% \\
+20 people with the same habits & 96.6\% & 96.6\% \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item No differences between people, no gap. So here the whole gap comes from the habits, not from the overlap
+\item The wider the habits are spread, the larger the gap. Real people differ in their own way, so their gap can be smaller or larger than ours
+\item On real data you cannot switch the habits off. You can only split by person
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Where Does It Go Wrong?}
+\begin{center}
+\includegraphics[width=0.56\linewidth]{dscoep_ts_wf_confusion.png}
+\end{center}
+\begin{itemize}
+\item Confusion matrix in percent, split by person. Each row is one actual activity
+\item Two islands: moving is never taken for resting, and lying is always right
+\item Mistakes stay among neighbours: the three ways of walking, and sitting against standing
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Not Everyone Is Average}
+\begin{center}
+\includegraphics[width=0.85\linewidth]{dscoep_ts_wf_people.png}
+\end{center}
+\begin{itemize}
+\item One bar for each person, tested by a model that has never met them. Dashed: the mean
+\item Best person 94\%, worst person 51\%. The average hides both
+\item All were made by the same recipe. Still, the habits of some are harder to guess from the others
+\item Collect data from \emph{many people}, not many hours from a few. A group that is missing in training will be served badly
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Features Did the Work?}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lr}
+\toprule
+Features given to the random forest & Correct, split by person \\
+\midrule
+All twelve & 75.5\% \\
+Without the three frequency features & 70.8\% \\
+Without the three axis means & 63.1\% \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Frequency helps to tell the three ways of walking apart
+\item The axis means hold the direction of gravity, the main clue for sitting, standing and lying
+\item The price: these means depend on how the phone is worn. Move it from the waist to a shirt pocket, and they mislead
+\item Leave features out and test again. It is the simplest way to learn what matters
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Splitting}
+\begin{block}{Think About It}
+You want to detect worn bearings. You recorded 10 machines for one hour each, cut 18\,000 windows, and will sell the detector to factories with other machines. How do you split?
+\begin{enumerate}
+  \item[A.] Shuffle all windows, 70 to 30.
+  \item[B.] Train on the first 40 minutes of each machine, test on the rest.
+  \item[C.] Train on 7 machines, test on the other 3, and rotate.
+  \item[D.] No split: 18\,000 windows are enough.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Splitting}
+\begin{block}{Answer}
+\textbf{Correct: C.} The detector will meet machines it has never seen, so test it on such machines. B is the right split for another question: the same machines, later in time. Whatever will be new in real use must be new in the test. And 18\,000 windows from 10 machines are, in this respect, only 10 examples.
+\end{block}
+\end{frame}

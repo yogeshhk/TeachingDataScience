@@ -1,0 +1,128 @@
+% Time series: SAX, a signal written as a word.
+% Figures and numbers: Code/dscoep/timeseries/pattern_similarity.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Signals as Words}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Eighty Readings, Eight Letters}
+\begin{center}
+\includegraphics[width=0.74\linewidth]{dscoep_ts_ps_sax.png}
+\end{center}
+\begin{itemize}
+\item \textbf{SAX} (Symbolic Aggregate Approximation) turns a piece of signal into a short word
+\item This pick reads \texttt{addccbba}: low, high, high, middle, middle, middle, middle, low
+\item Words can be counted, sorted and looked up in a dictionary. That is fast, even for millions of pieces
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Three Steps}
+\begin{enumerate}
+\item \textbf{z-normalise} the piece, so that only the shape counts
+\item Cut it into equal parts and take the \textbf{mean} of each part
+\item Replace each mean by a \textbf{letter}, according to the band it falls in
+\end{enumerate}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lllll}
+\toprule
+Letter & a & b & c & d \\
+\midrule
+Band & below $-0.67$ & $-0.67$ to 0 & 0 to 0.67 & above 0.67 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Where do $-0.67$, 0 and 0.67 come from? They cut the bell curve into four parts of 25\% each. So all letters are about equally likely
+\item For three letters the cuts are $-0.43$ and 0.43
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{SAX by Hand}
+\begin{itemize}
+\item Eight readings, four parts, four letters. The readings: 2, 2, 6, 8, 5, 5, 3, 1
+\item Mean $32/8 = 4$. Squared differences: $4, 4, 4, 16, 1, 1, 1, 9$, sum 40. Standard deviation $\sqrt{40/8} = 2.24$
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrr}
+\toprule
+Part & 2, 2 & 6, 8 & 5, 5 & 3, 1 \\
+\midrule
+Mean & 2 & 7 & 5 & 2 \\
+Normalised: $(\text{mean} - 4)/2.24$ & $-0.89$ & 1.34 & 0.45 & $-0.89$ \\
+Letter & a & d & c & a \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item The word is \texttt{adca}
+\item Double all readings, or add 100: the word stays the same
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{SAX in Four Lines}
+\begin{itemize}
+\item \texttt{norm.ppf} gives the cuts of the bell curve; \texttt{searchsorted} finds the band
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from scipy.stats import norm
+>>> def sax(y, parts, letters='abcd'):
+...     z = (y - np.mean(y)) / np.std(y)
+...     means = z.reshape(parts, -1).mean(axis=1)
+...     cuts = norm.ppf(np.arange(1, len(letters)) / len(letters))
+...     return ''.join(letters[k] for k in np.searchsorted(cuts, means))
+>>> y = np.array([2, 2, 6, 8, 5, 5, 3, 1])
+>>> print(sax(y, 4), sax(2 * y + 100, 4), sax(y, 4, 'abc'))
+adca adca acca
+>>> print(norm.ppf([0.25, 0.5, 0.75]).round(2))
+[-0.67  0.    0.67]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Odd Word Out}
+\begin{itemize}
+\item Write each of the 24 picks as a word of eight letters, then count
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrl}
+\toprule
+Word & Count & \\
+\midrule
+\texttt{adcccbba} & 18 & a normal pick \\
+\texttt{addccbba} & 4 & a normal pick, one letter different \\
+\texttt{addcccba} & 1 & a normal pick, two letters different \\
+\texttt{addbcacb} & 1 & the slip \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item No distances, only counting. But note: \emph{two} words are rare, and one of them is harmless
+\item A mean of 0.66 gives c, a mean of 0.68 gives d. A little noise can change a letter
+\item So use rare words as candidates, then look at the signals themselves
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choosing Parts and Letters}
+\begin{itemize}
+\item More \textbf{parts}: finer in time. More \textbf{letters}: finer in height
+\item Too coarse: different shapes get the same word. Too fine: every pick gets a word of its own, and counting is useless
+\item Possible words with four letters and eight parts: $4^8 = 65\,536$. With ten letters: $10^8$, a hundred million
+\item Start with 4 letters and about 8 parts, look at the counts, then adjust
+\item Good for: a first look at huge archives, indexing, and methods made for text
+\item Not good for: small, exact differences. The means have smoothed them away
+\end{itemize}
+\end{frame}

@@ -1,0 +1,141 @@
+% Time series: features from the readings of a window (time features).
+% Figures and numbers: Code/dscoep/timeseries/window_features.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Window Features}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Features by Hand}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrl}
+\toprule
+ & Window P & Window Q & Tells \\
+\midrule
+Readings & 0.9, 1.1, 1.1, 0.9 & 0.6, 1.4, 0.6, 1.4 & \\
+\midrule
+Mean & 1.0 & 1.0 & level, or how the sensor is held \\
+Standard deviation & 0.10 & 0.40 & how strongly it moves \\
+Range (largest minus smallest) & 0.2 & 0.8 & the biggest swing \\
+RMS & 1.00 & 1.08 & overall strength, level included \\
+Crossings of the mean & 2 & 3 & how quickly it swings \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Same mean, very different motion. One feature is seldom enough
+\item Standard deviation of Q: every reading is 0.4 away from the mean, so it is 0.4
+\item RMS, root mean square: square, average, take the root. For Q: $\sqrt{(0.36 + 1.96 + 0.36 + 1.96)/4} = \sqrt{1.16} = 1.08$
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Same Features in Code}
+\begin{itemize}
+\item One row per window. \texttt{axis=1} means: calculate along the row
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> w = np.array([[0.9, 1.1, 1.1, 0.9],
+...               [0.6, 1.4, 0.6, 1.4]])
+>>> mean = w.mean(axis=1, keepdims=True)
+>>> print('std  ', w.std(axis=1).round(2))
+std   [0.1 0.4]
+>>> print('range', np.ptp(w, axis=1).round(2))
+range [0.2 0.8]
+>>> print('rms  ', np.sqrt((w ** 2).mean(axis=1)).round(2))
+rms   [1.   1.08]
+>>> above = w > mean                       # above the mean, or not?
+>>> print('crossings', (above[:, 1:] != above[:, :-1]).sum(axis=1))
+crossings [2 3]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Feature Table for the Robot}
+\begin{itemize}
+\item One minute at 100 readings a second, cut into 30 windows of 2 s
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> import pandas as pd
+>>> df = pd.read_csv('robot_vibration.csv')
+>>> w = df['acc'].to_numpy().reshape(-1, 200)          # 30 rows of 200
+>>> table = pd.DataFrame({'std': w.std(axis=1),
+...                       'range': np.ptp(w, axis=1),
+...                       'state': df['state'].to_numpy()[::200]})
+>>> print(table.iloc[[0, 10, 20]].round(3).to_string())
+      std  range        state
+0   0.019  0.102       parked
+10  0.115  0.438      driving
+20  0.109  0.401  loose wheel
+>>> print(table.groupby('state').mean().round(3).to_string())
+               std  range
+state
+driving      0.113  0.465
+loose wheel  0.113  0.463
+parked       0.020  0.106
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Good for One Question, Useless for Another}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{dscoep_ts_wf_robot_features.png}
+\end{center}
+\begin{itemize}
+\item Left: the standard deviation tells parked from moving at a glance. But driving and loose wheel look the same: both shake equally \emph{strongly}
+\item Right: a second feature, the strongest frequency, pulls them apart: they do not shake equally \emph{fast}
+\item Parked windows have no real frequency, only noise. So their points are scattered from bottom to top
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Three Axes and Gravity}
+\begin{itemize}
+\item A phone or robot IMU measures acceleration along x, y and z. At rest it still shows 1 g in total: gravity
+\item The \textbf{mean} of each axis tells which way is down, that is, how the device is held
+\item The \textbf{size} of the vector does not care about the direction: $\sqrt{x^2 + y^2 + z^2}$
+\item By hand: $x = 0.6$, $y = 0$, $z = 0.8$ gives $\sqrt{0.36 + 0.64} = 1.0$ g. The device rests, but it is tilted
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> acc = np.array([[0.6, 0.0, 0.8],       # at rest, tilted
+...                 [1.0, 0.0, 0.0],       # at rest, upright
+...                 [0.9, 0.5, 1.1]])      # moving
+>>> print(np.sqrt((acc ** 2).sum(axis=1)).round(2))
+[1.   1.   1.51]
+# Use both: size to be independent of the pocket, means to know the posture
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choosing Features}
+\begin{itemize}
+\item Start from the question, not from the library: what \emph{would you} look at in the plot?
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{ll}
+\toprule
+What you see & Feature \\
+\midrule
+It is higher & mean, median \\
+It shakes more & standard deviation, range, RMS \\
+It has single hard knocks & largest value divided by RMS (crest factor) \\
+It climbs or falls & slope of a straight line through the window \\
+It shakes faster & crossings of the mean, strongest frequency \\
+Two axes move together & correlation between the axes \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Five to fifteen features you understand beat five hundred you do not
+\item Plot each feature against the label before you train anything
+\end{itemize}
+\end{frame}

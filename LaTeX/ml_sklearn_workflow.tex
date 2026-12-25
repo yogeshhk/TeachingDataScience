@@ -1,0 +1,248 @@
+% Scikit-Learn workflow on mixed columns. Numbers come from Code/dscoep/python/ml_sklearn_workflow.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Hands-On: Will the Gripper Hold?}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Problem}
+\begin{itemize}
+\item A robot arm picks up an object with a two-finger gripper.
+\item Before lifting, predict: will the grasp hold, or will the object slip?
+\item Inputs: mass, width, grip force and surface type.
+\item Output: \texttt{held}, 1 or 0. This is binary classification.
+\item The table mixes numbers and a category, as real data usually does.
+\item The data is synthetic, generated with a fixed random seed.
+\end{itemize}
+\begin{block}{Intuition}
+Physics says the grasp holds when friction on both fingers beats the weight: $2 \mu F > m g$. The model never sees $\mu$ or this formula. It has to learn the pattern from examples.
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Make the Data}
+\begin{lstlisting}[basicstyle=\scriptsize\ttfamily]
+import numpy as np
+import pandas as pd
+
+def make_grasps(n=600, seed=42):
+    rng = np.random.default_rng(seed)
+    mass = rng.uniform(50, 2000, n).round()
+    width = rng.uniform(20, 80, n).round()
+    force = rng.uniform(2, 40, n).round(1)
+    surface = rng.choice(["rubber", "plastic", "metal"], n)
+    mu = pd.Series(surface).map(
+        {"rubber": 0.9, "plastic": 0.5, "metal": 0.3}).to_numpy()
+    margin = 2 * mu * force - (mass / 1000) * 9.81
+    margin += rng.normal(0, 2.0, n)   # sensor and placement noise
+    return pd.DataFrame({"mass_g": mass, "width_mm": width,
+        "force_n": force, "surface": surface,
+        "held": (margin > 0).astype(int)})
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Look Before Modelling}
+\begin{lstlisting}
+df = make_grasps()
+print(df.head())
+print(df.shape, df["held"].value_counts().to_dict())
+
+# Output:
+#    mass_g  width_mm  force_n  surface  held
+# 0  1559.0      49.0     23.5  plastic     1
+# 1   906.0      66.0     22.9  plastic     1
+# 2  1724.0      74.0     33.5   rubber     1
+# 3  1410.0      63.0     29.0  plastic     1
+# 4   234.0      78.0      3.0    metal     0
+# (600, 5) {1: 468, 0: 132}
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Split First}
+\begin{itemize}
+\item Most grasps hold, so a model that always says \texttt{1} already looks good.
+\item \texttt{stratify=y} keeps the same class balance in both parts.
+\item The test rows stay untouched until the end.
+\end{itemize}
+\begin{lstlisting}
+from sklearn.model_selection import train_test_split
+
+X = df[["mass_g", "width_mm", "force_n", "surface"]]
+y = df["held"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y)
+
+# X_train: (450, 4)   X_test: (150, 4)
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Different Columns, Different Preparation}
+\begin{itemize}
+\item Numbers need scaling. Text categories need one-hot encoding.
+\item \texttt{ColumnTransformer} applies each step to its own columns.
+\end{itemize}
+\begin{lstlisting}
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+prep = ColumnTransformer([
+    ("num", StandardScaler(), ["mass_g", "width_mm", "force_n"]),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), ["surface"]),
+])
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Compare Several Models in One Loop}
+Every model has the same \texttt{fit} and \texttt{predict}, so a loop is enough.
+\begin{lstlisting}[basicstyle=\scriptsize\ttfamily]
+from sklearn.dummy import DummyClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import Pipeline
+
+models = {
+    "majority": DummyClassifier(strategy="most_frequent"),
+    "logistic": LogisticRegression(max_iter=1000),
+    "knn": KNeighborsClassifier(),
+    "forest": RandomForestClassifier(random_state=42),
+}
+for name, model in models.items():
+    pipe = Pipeline([("prep", prep), ("model", model)])
+    scores = cross_val_score(pipe, X_train, y_train, cv=5)
+    print(f"{name:9s} {scores.mean():.3f} +/- {scores.std():.3f}")
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Reading the Comparison}
+\begin{center}
+\begin{tabular}{lcc}
+\textbf{Model} & \textbf{Mean accuracy} & \textbf{Std. dev.} \\ \hline
+Always predict the majority & 0.780 & 0.004 \\
+Logistic regression & 0.938 & 0.018 \\
+k nearest neighbours & 0.947 & 0.015 \\
+Random forest & 0.944 & 0.023 \\
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item Start every comparison with a baseline that learns nothing.
+\item All three real models are far above it.
+\item Their gaps are smaller than the spread across folds, so there is no clear winner.
+\item When scores tie, prefer the simpler or faster model.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Tune a Setting with Grid Search}
+A hyperparameter is chosen by you, not learned. \texttt{GridSearchCV} tries each value with cross validation.
+\begin{lstlisting}
+from sklearn.model_selection import GridSearchCV
+
+pipe = Pipeline([("prep", prep),
+                 ("model", KNeighborsClassifier())])
+grid = GridSearchCV(
+    pipe, {"model__n_neighbors": [1, 5, 15, 45]}, cv=5)
+grid.fit(X_train, y_train)
+
+print(grid.best_params_, round(grid.best_score_, 3))
+# Output: {'model__n_neighbors': 5} 0.947
+
+# step name, two underscores, parameter name
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Too Few or Too Many Neighbours}
+\begin{center}
+\begin{tabular}{lcccc}
+\textbf{Neighbours} & 1 & 5 & 15 & 45 \\ \hline
+\textbf{CV accuracy} & 0.918 & 0.947 & 0.936 & 0.907 \\
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item With a single neighbour the model copies the noise in the training rows.
+\item With very many neighbours it blurs the boundary between hold and slip.
+\item The best value sits in between.
+\end{itemize}
+\begin{lstlisting}
+print(round(grid.score(X_test, y_test), 3))
+# Output: 0.953   (test rows, used once, at the end)
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Inputs Mattered?}
+Permutation importance shuffles one column and measures how much the accuracy drops.
+\begin{lstlisting}
+from sklearn.inspection import permutation_importance
+
+best = grid.best_estimator_
+imp = permutation_importance(best, X_test, y_test,
+                             n_repeats=20, random_state=42)
+for name, value in zip(X_test.columns, imp.importances_mean):
+    print(f"{name:9s} {value:.3f}")
+
+# Output:
+# mass_g    0.118
+# width_mm  0.018
+# force_n   0.169
+# surface   0.106
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Save the Whole Pipeline}
+\begin{itemize}
+\item Save preparation and model together, so the robot prepares new data the same way.
+\item Load such files only from sources you trust: loading can run code.
+\end{itemize}
+\begin{lstlisting}[basicstyle=\scriptsize\ttfamily]
+import joblib
+
+joblib.dump(best, "grasp_model.joblib")
+loaded = joblib.load("grasp_model.joblib")
+
+new = pd.DataFrame([
+    {"mass_g": 800, "width_mm": 40, "force_n": 12.0, "surface": "rubber"},
+    {"mass_g": 800, "width_mm": 40, "force_n": 12.0, "surface": "metal"}])
+print(loaded.predict(new))   # Output: [1 0]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: The Gripper}
+\begin{block}{Think About It}
+Width has almost no effect on the accuracy. Does that agree with how the data was made? And would you expect the same from a real gripper?
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: The Gripper}
+\begin{block}{Answer}
+\begin{itemize}
+\item Yes: width never enters the formula that decides \texttt{held}, so it carries no signal.
+\item Its small non-zero score comes from chance in a finite sample.
+\item A real gripper may care: wide objects change the finger position and the force it can apply.
+\item A model can only tell you about the data it was given.
+\end{itemize}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Try It Yourself}
+\begin{itemize}
+\item Remove \texttt{surface} from the inputs. How far does the accuracy fall?
+\item Add a column \texttt{force\_n / mass\_g}. Does logistic regression improve?
+\item Raise the noise in \texttt{make\_grasps} and compare the models again.
+\item Tune the depth of the random forest with \texttt{GridSearchCV}.
+\end{itemize}
+\end{frame}

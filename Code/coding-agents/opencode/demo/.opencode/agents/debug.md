@@ -3,7 +3,7 @@ description: >
   Investigates bugs and runtime errors. Read-only:
   never modifies files. Uses bash to run tests and
   inspect state. Outputs a structured findings report.
-model: anthropic/claude-sonnet-4-5
+model: anthropic/claude-sonnet-5-6
 mode: subagent
 tools:
   bash: true

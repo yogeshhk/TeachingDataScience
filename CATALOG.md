@@ -16,6 +16,23 @@ related folder; it need not cover every slide.
 
 | Title | Length | Deck | Code |
 |---|---|---|---|
+| Anomaly Detection in Time Series (CoEP) | Seminar, 51 slides | [DSCoEP_TimeSeries_AnomalyDetection](LaTeX/Main_Seminar_DSCoEP_TimeSeries_AnomalyDetection_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_AnomalyDetection_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Data Munging (CoEP) | Seminar, 56 slides | [DSCoEP_Python_DataMunging](LaTeX/Main_Seminar_DSCoEP_Python_DataMunging_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_DataMunging_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Evaluating a Model (CoEP) | Seminar, 43 slides | [DSCoEP_Python_ModelEvaluation](LaTeX/Main_Seminar_DSCoEP_Python_ModelEvaluation_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_ModelEvaluation_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Features over Windows (CoEP) | Seminar, 46 slides | [DSCoEP_TimeSeries_WindowFeatures](LaTeX/Main_Seminar_DSCoEP_TimeSeries_WindowFeatures_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_WindowFeatures_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Forecasting Time Series (CoEP) | Seminar, 51 slides | [DSCoEP_TimeSeries_Forecasting](LaTeX/Main_Seminar_DSCoEP_TimeSeries_Forecasting_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_Forecasting_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Machine Learning in Python (CoEP) | Seminar, 54 slides | [DSCoEP_Python_MachineLearning](LaTeX/Main_Seminar_DSCoEP_Python_MachineLearning_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_MachineLearning_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| NLP: Classification and Clustering (CoEP) | Seminar, 60 slides | [DSCoEP_NLP_ClassificationClustering](LaTeX/Main_Seminar_DSCoEP_NLP_ClassificationClustering_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_ClassificationClustering_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| NLP: Introduction and Applications (CoEP) | Seminar, 77 slides | [DSCoEP_NLP_Introduction](LaTeX/Main_Seminar_DSCoEP_NLP_Introduction_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_Introduction_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| NLP: Language and Ambiguity (CoEP) | Seminar, 53 slides | [DSCoEP_NLP_LanguageAmbiguity](LaTeX/Main_Seminar_DSCoEP_NLP_LanguageAmbiguity_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_LanguageAmbiguity_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| NLP: Processing Text (CoEP) | Seminar, 60 slides | [DSCoEP_NLP_TextProcessing](LaTeX/Main_Seminar_DSCoEP_NLP_TextProcessing_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_TextProcessing_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| NLP: Tagging and Named Entities (CoEP) | Seminar, 80 slides | [DSCoEP_NLP_TaggingNER](LaTeX/Main_Seminar_DSCoEP_NLP_TaggingNER_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_TaggingNER_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| NLP: Text Representation (CoEP) | Seminar, 74 slides | [DSCoEP_NLP_TextRepresentation](LaTeX/Main_Seminar_DSCoEP_NLP_TextRepresentation_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_TextRepresentation_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| NumPy and SciPy (CoEP) | Seminar, 66 slides | [DSCoEP_Python_NumPySciPy](LaTeX/Main_Seminar_DSCoEP_Python_NumPySciPy_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_NumPySciPy_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Pandas (CoEP) | Seminar, 65 slides | [DSCoEP_Python_Pandas](LaTeX/Main_Seminar_DSCoEP_Python_Pandas_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_Pandas_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Patterns and Similarity (CoEP) | Seminar, 44 slides | [DSCoEP_TimeSeries_PatternSimilarity](LaTeX/Main_Seminar_DSCoEP_TimeSeries_PatternSimilarity_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_PatternSimilarity_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Plots: Static and Interactive (CoEP) | Seminar, 51 slides | [DSCoEP_Python_Plots](LaTeX/Main_Seminar_DSCoEP_Python_Plots_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_Plots_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Preparing and Exploring Time Series (CoEP) | Seminar, 61 slides | [DSCoEP_TimeSeries_PrepareExplore](LaTeX/Main_Seminar_DSCoEP_TimeSeries_PrepareExplore_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_PrepareExplore_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | Time Series and Sensor Data (CoEP) | Seminar, 60 slides | [DSCoEP_TimeSeries_SensorData](LaTeX/Main_Seminar_DSCoEP_TimeSeries_SensorData_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_SensorData_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 
 ## AI and Generative AI
@@ -172,8 +189,8 @@ related folder; it need not cover every slide.
 
 | Title | Length | Deck | Code |
 |---|---|---|---|
-| Zero-to-Hero: Python Programming (Basic to Advanced) | Course, 1026 slides | [Python](LaTeX/Main_Course_Python_Presentation.tex), [cheat sheet](LaTeX/Main_Course_Python_CheatSheet.tex) | [`python/`](Code/python/) |
-| Zero-to-Hero: Advanced Python Programming | Workshop, 580 slides | [Python_Advanced](LaTeX/Main_Workshop_Python_Advanced_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_Python_Advanced_CheatSheet.tex) | [`python/`](Code/python/) |
+| Zero-to-Hero: Python Programming (Basic to Advanced) | Course, 1027 slides | [Python](LaTeX/Main_Course_Python_Presentation.tex), [cheat sheet](LaTeX/Main_Course_Python_CheatSheet.tex) | [`python/`](Code/python/) |
+| Zero-to-Hero: Advanced Python Programming | Workshop, 581 slides | [Python_Advanced](LaTeX/Main_Workshop_Python_Advanced_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_Python_Advanced_CheatSheet.tex) | [`python/`](Code/python/) |
 | Zero-to-Hero: Python Programming | Workshop, 522 slides | [Python_Basic](LaTeX/Main_Workshop_Python_Basic_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_Python_Basic_CheatSheet.tex) | [`python/`](Code/python/) |
 | Let's Learn Python (LLP) | Seminar, 82 slides | [Python](LaTeX/Main_Seminar_Python_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python Overview | Seminar, 67 slides | [Python_Overview](LaTeX/Main_Seminar_Python_Overview_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Overview_CheatSheet.tex) | [`python/`](Code/python/) |
@@ -185,7 +202,7 @@ related folder; it need not cover every slide.
 | Python: File IO & Scientific Libraries | Seminar, 62 slides | [Python_Basic_IOLibraries](LaTeX/Main_Seminar_Python_Basic_IOLibraries_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Basic_IOLibraries_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: Functions & Exceptions | Seminar, 63 slides | [Python_Basic_Procedures](LaTeX/Main_Seminar_Python_Basic_Procedures_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Basic_Procedures_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: Introduction, Syntax & Data Types | Seminar, 124 slides | [Python_Basic_Intro](LaTeX/Main_Seminar_Python_Basic_Intro_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Basic_Intro_CheatSheet.tex) | [`python/`](Code/python/) |
-| Python: Numerical & Data Libraries | Seminar, 161 slides | [Python_Advanced_DataLibs](LaTeX/Main_Seminar_Python_Advanced_DataLibs_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Advanced_DataLibs_CheatSheet.tex) | [`python/`](Code/python/) |
+| Python: Numerical & Data Libraries | Seminar, 162 slides | [Python_Advanced_DataLibs](LaTeX/Main_Seminar_Python_Advanced_DataLibs_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Advanced_DataLibs_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: OOP Deep-Dive & Iteration | Seminar, 142 slides | [Python_Advanced_OOPIteration](LaTeX/Main_Seminar_Python_Advanced_OOPIteration_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Advanced_OOPIteration_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: Object-Oriented Programming | Seminar, 73 slides | [Python_Basic_OOP](LaTeX/Main_Seminar_Python_Basic_OOP_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Basic_OOP_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: Visualization | Seminar, 53 slides | [Python_Advanced_Visualization](LaTeX/Main_Seminar_Python_Advanced_Visualization_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Advanced_Visualization_CheatSheet.tex) | [`python/`](Code/python/) |

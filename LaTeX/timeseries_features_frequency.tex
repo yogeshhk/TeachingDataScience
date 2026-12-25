@@ -1,0 +1,146 @@
+% Time series: frequency features with SciPy.
+% Figures and numbers: Code/dscoep/timeseries/window_features.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Frequency Features}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Every Signal Is a Mix of Waves}
+\begin{center}
+\includegraphics[width=0.94\linewidth]{dscoep_ts_wf_sines.png}
+\end{center}
+\begin{itemize}
+\item Think of a chord on a keyboard: one sound, several notes. A trained ear hears the notes
+\item The \textbf{Fourier transform} is that ear. It says how much of each frequency is in the signal
+\item Its picture is the \textbf{spectrum}: frequency to the right, strength upwards
+\item On the left the sum looks messy; on the right two clean lines appear, at 2 and at 9 Hz
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Finding the Notes with SciPy}
+\begin{itemize}
+\item \texttt{rfft} computes the transform (a fast version, the FFT); \texttt{rfftfreq} gives the matching frequencies
+\item Multiply by $2/n$ to get back the height of each wave
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from scipy.fft import rfft, rfftfreq
+>>> fs, n = 100, 200                             # 100 Hz, 2 seconds
+>>> t = np.arange(n) / fs
+>>> y = np.sin(2 * np.pi * 2 * t) + 0.5 * np.sin(2 * np.pi * 9 * t)
+>>> height = 2 * np.abs(rfft(y)) / n
+>>> freq = rfftfreq(n, 1 / fs)
+>>> for i in np.flatnonzero(height > 0.1):
+...     print(freq[i], 'Hz, height', height[i].round(2))
+2.0 Hz, height 1.0
+9.0 Hz, height 0.5
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What a Window Can and Cannot See}
+\begin{itemize}
+\item \textbf{Finest step} between two frequencies: one divided by the length of the window in seconds
+\item \textbf{Highest} frequency: half the sampling rate
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{llll}
+\toprule
+Rate & Window & Finest step & Highest \\
+\midrule
+100 Hz & 2 s & $1/2 = 0.5$ Hz & 50 Hz \\
+100 Hz & 10 s & $1/10 = 0.1$ Hz & 50 Hz \\
+50 Hz & 2.56 s & $1/2.56 = 0.39$ Hz & 25 Hz \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item A longer window sees finer differences. A faster sensor sees higher frequencies
+\item Vibration faster than half the sampling rate does not vanish. It appears at a wrong, lower frequency (aliasing)
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Robot's Three Spectra}
+\begin{center}
+\includegraphics[width=0.94\linewidth]{dscoep_ts_wf_robot_spectrum.png}
+\end{center}
+\begin{itemize}
+\item Parked: nothing sticks out, only noise
+\item Driving: a line at 20 Hz, the hum of the motor
+\item Loose wheel: a line at 4 Hz, a slow wobble. If a wheel turns 4 times a second, that is where to look
+\item The machine's drawing tells you which part turns at which speed; the spectrum tells you which one complains
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Strongest Frequency as a Feature}
+\begin{itemize}
+\item Subtract the mean first. Otherwise the constant part, at 0 Hz, wins every time
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> import pandas as pd
+>>> from scipy.fft import rfft, rfftfreq
+>>> df = pd.read_csv('robot_vibration.csv')
+>>> w = df['acc'].to_numpy().reshape(-1, 200)          # 30 rows of 200
+>>> w = w - w.mean(axis=1, keepdims=True)
+>>> freq = rfftfreq(200, 1 / 100)
+>>> strongest = freq[np.abs(rfft(w, axis=1)).argmax(axis=1)]
+>>> print('parked     ', strongest[:10])
+parked      [34.   6.  16.  27.5 11.5 44.   7.  22.5 23.  33.5]
+>>> print('driving    ', strongest[10:20])
+driving     [20. 20. 20. 20. 20. 20. 20. 20. 20. 20.]
+>>> print('loose wheel', strongest[20:])
+loose wheel [4. 4. 4. 4. 4. 4. 4. 4. 4. 4.]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Power in a Band}
+\begin{itemize}
+\item The strongest frequency can jump about when noise is strong. Steadier: add up the power in a whole band
+\item \texttt{welch} cuts the signal into pieces and averages their spectra, so noise is smoothed
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> from scipy.signal import welch
+>>> df = pd.read_csv('robot_vibration.csv')
+>>> for state in ['parked', 'driving', 'loose wheel']:
+...     y = df.loc[df['state'] == state, 'acc']
+...     freq, power = welch(y, fs=100, nperseg=200)
+...     low = power[(freq > 1) & (freq < 10)].sum()
+...     high = power[(freq >= 10) & (freq < 30)].sum()
+...     print(f'{state:12s} share of power below 10 Hz: '
+...           f'{low / (low + high):.2f}')
+parked       share of power below 10 Hz: 0.30
+driving      share of power below 10 Hz: 0.02
+loose wheel  share of power below 10 Hz: 0.94
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Frequency Features}
+\begin{block}{Think About It}
+You record a pump at 100 readings a second and cut windows of 1 s. Two bearings shake at 12.0 Hz and 12.3 Hz. Can the spectrum of one window separate them?
+\begin{enumerate}
+  \item[A.] Yes, because both are below 50 Hz.
+  \item[B.] No, the finest step is 1 Hz. A window of 4 s or more could.
+  \item[C.] No, the sampling rate is too low.
+  \item[D.] Yes, if the mean is subtracted first.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Frequency Features}
+\begin{block}{Answer}
+\textbf{Correct: B.} One second gives steps of 1 Hz, so both fall together near 12 Hz. To see a difference of 0.3 Hz you need at least $1/0.3 = 3.3$ s, better more. A faster sensor would not help: it extends the spectrum upwards but does not make it finer.
+\end{block}
+\end{frame}

@@ -1,0 +1,134 @@
+% Time series: cutting a signal into windows.
+% Figures and numbers: Code/dscoep/timeseries/window_features.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large From a Signal to a Table}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Is the Robot Doing?}
+\begin{center}
+\includegraphics[width=0.88\linewidth]{dscoep_ts_wf_robot.png}
+\end{center}
+\begin{itemize}
+\item An acceleration sensor on a warehouse robot, 100 readings a second, one minute (simulated)
+\item Question: is it parked, driving normally, or driving with a loose wheel?
+\item In the two single seconds, you can tell driving from loose wheel. How can a program?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Reading Says Nothing}
+\begin{itemize}
+\item The reading is 0.02 g. Parked, driving or loose wheel? It could be any of them
+\item What a machine is doing shows in how the readings \emph{change over a second or two}
+\item A classifier wants a table: one row for each example, one column for each property, and a label
+\end{itemize}
+\begin{center}
+\adjustbox{max width=0.95\linewidth}{%
+\begin{tikzpicture}[>=latex, every node/.style={font=\small}, box/.style={draw, rounded corners, align=center, minimum height=12mm, minimum width=25mm}]
+\node[box] (a) at (0,0) {Signal\\6000 readings};
+\node[box] (b) at (3.7,0) {Windows\\30 pieces of 2 s};
+\node[box] (c) at (7.4,0) {Features\\a few numbers\\for each piece};
+\node[box] (d) at (11.1,0) {Classifier\\parked, driving\\or loose wheel};
+\draw[->, thick] (a) -- (b);
+\draw[->, thick] (b) -- (c);
+\draw[->, thick] (c) -- (d);
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item A \textbf{window} is a short piece of the signal; a \textbf{feature} is a number that describes it
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Width and Step}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{dscoep_ts_wf_windows.png}
+\end{center}
+\begin{itemize}
+\item \textbf{Width} $w$: readings in one window. \textbf{Step} $s$: how far we move before we cut the next one
+\item Number of windows from $n$ readings, rounded down: $(n - w)/s + 1$
+\item Left: $n = 400$, $w = 100$, $s = 100$ gives $(400-100)/100 + 1 = 4$
+\item Right: the same with $s = 50$ gives $(400-100)/50 + 1 = 7$. Neighbours share half their readings
+\item Overlap gives more examples and does not cut every event in two. But overlapping windows are near-copies
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Cutting Windows in NumPy}
+\begin{itemize}
+\item \texttt{sliding\_window\_view} gives every possible window; \texttt{[::step]} keeps each \texttt{step}-th one
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from numpy.lib.stride_tricks import sliding_window_view
+>>> y = np.array([1, 2, 3, 4, 5, 6, 7, 8])
+>>> print(sliding_window_view(y, 4)[::4])        # no overlap
+[[1 2 3 4]
+ [5 6 7 8]]
+>>> print(sliding_window_view(y, 4)[::2])        # half overlap
+[[1 2 3 4]
+ [3 4 5 6]
+ [5 6 7 8]]
+>>> minute = np.zeros(6000)                      # 60 s at 100 Hz
+>>> print(sliding_window_view(minute, 200)[::200].shape)
+(30, 200)
+>>> print(sliding_window_view(minute, 200)[::100].shape)
+(59, 200)
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Wide Should a Window Be?}
+\begin{itemize}
+\item Wide enough to hold the pattern: at least two or three full cycles of the slowest motion you care about
+\item Short enough that only one thing happens in it, and that the answer comes in time
+\end{itemize}
+\begin{block}{Worked Example}
+\begin{itemize}
+\item People take about two steps a second, so one full cycle (left and right) lasts about 1 s. Two to three cycles need 2 to 3 s
+\item At 50 readings a second, $2.56$ s is $50 \times 2.56 = 128$ readings
+\item To notice a fall within 1 s, that window is too slow. Then take 1 s, and accept more mistakes
+\end{itemize}
+\end{block}
+\begin{itemize}
+\item Try a few widths and compare. The width is a choice like any other setting of a model
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Label Does a Window Get?}
+\begin{itemize}
+\item Somebody has to write down what was going on and when. That is often the most expensive part of the project
+\item A window in the middle of ``driving'' is easy. What about one that is half parked, half driving?
+\begin{itemize}
+\item Take the label of the majority, or
+\item throw mixed windows out of the \emph{training} data
+\end{itemize}
+\item In service, mixed windows do occur. Expect mistakes at the moment of change
+\item Labels and sensor need the same clock. If the label log is 2 s late, every change is labelled wrongly
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Windows}
+\begin{block}{Think About It}
+A gripper's motor current is recorded at 200 readings a second for 10 s. You cut windows of 1 s with half overlap. How many windows do you get?
+\begin{enumerate}
+  \item[A.] 10
+  \item[B.] 19
+  \item[C.] 20
+  \item[D.] 2000
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Windows}
+\begin{block}{Answer}
+\textbf{Correct: B.} $n = 2000$, $w = 200$, $s = 100$: $(2000 - 200)/100 + 1 = 19$. Not 20, because the last window must end inside the recording.
+\end{block}
+\end{frame}

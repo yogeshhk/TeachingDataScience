@@ -153,7 +153,7 @@ response = chain.run(question)
 - Keep the key file outside the repository (never commit it).
 - Use it in Langchain like
 from langchain.llms import VertexAI 
-llm = VertexAI() # model_name="gemini-pro", deafult=
+llm = VertexAI(model_name="gemini-3.6-flash")
 
 https://ai.gopubby.com/get-started-with-google-vertex-ai-api-and-langchain-integration-360262d05216
 

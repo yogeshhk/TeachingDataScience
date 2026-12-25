@@ -78,7 +78,7 @@ OpenAI-compatible server. Cloud providers stay optional, with keys only in envir
 | `math/` | Statistics and math tutorial notebooks (Bayes' theorem, hypothesis testing, distributions) |
 | `pandas/` | Pandas tutorial notebooks |
 | [`mlcoep/`](mlcoep/) | MLCoEP (AI-ML for mechanical engineers, CoEP): offline datasets and per-session scripts (`datasets/`, `sessions/`) |
-| [`dscoep/`](dscoep/) | DSCoEP (data science for Robotics and AI, CoEP): time series and sensor data, with a simulated week of robot motor temperature |
+| [`dscoep/`](dscoep/) | DSCoEP (data science for Robotics and AI, CoEP): time series and sensor data: scripts for the figures and numbers, simulated robot sensor data, and a test that runs every slide listing |
 | `python/` | Individual Python script examples (data structures, algorithms, Big-O, graphics) |
 | [`natureofcode/`](natureofcode/) | Python ports of Daniel Shiffman's *The Nature of Code* examples: randomness, vectors, forces and oscillation (through Springs); later chapters not started (formerly the TheNatureOfCode repo) |
 | [`interview/`](interview/) | Coding-interview practice: LeetCode/PyTorch/DSA exercises |

@@ -4,7 +4,7 @@ description: >
   structured Markdown spec docs from user stories
   or feature descriptions. Read-only:  never modifies
   source code. Model: claude-sonnet for quality writing.
-model: anthropic/claude-sonnet-4-5
+model: anthropic/claude-sonnet-5-6
 mode: subagent
 tools:
   read: true

@@ -3,7 +3,7 @@ description: >
   Documentation writer. Generates README, API docs,
   usage guides, and changelog entries. Can write
   Markdown files but cannot modify Python source.
-model: anthropic/claude-sonnet-4-5
+model: anthropic/claude-sonnet-5-6
 mode: subagent
 tools:
   read: true
