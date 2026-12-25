@@ -1,0 +1,270 @@
+% Time series: what a forecast is, time-ordered split, simple baselines, error measures.
+% Figures and numbers: Code/dscoep/timeseries/forecasting.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large A Fair Test and a Simple Forecast}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Will the Motor Overheat Tomorrow?}
+\begin{itemize}
+\item A warehouse robot's motor follows a daily cycle and gets about 0.5$^\circ$C warmer each day. It must stay below 50$^\circ$C
+\item It is Saturday night. What will the temperature be on Sunday at 15:00?
+\item A \textbf{forecast} is a statement about a value we have not seen yet, made from the values we have
+\item Other questions of the same kind:
+\begin{itemize}
+\item When will the battery be empty?
+\item How many parts must be ready next week?
+\item Will the gearbox vibration reach its limit this month?
+\end{itemize}
+\item Two duties: say \emph{what} you expect, and say \emph{how sure} you are
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Words We Need}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lp{0.42\linewidth}p{0.3\linewidth}}
+\toprule
+Word & Meaning & In our example \\
+\midrule
+Origin & the last moment we know & Saturday 23:00 \\
+Horizon $h$ & how many steps ahead we look & 24 hours \\
+Training part & the past that the method learns from & Monday to Saturday \\
+Test part & later values, hidden from the method & Sunday \\
+Forecast $\hat y$ & what we expect (``y hat'') & 49.3$^\circ$C at 15:00 \\
+Error & actual minus forecast, $y - \hat y$ & $49.6 - 49.3 = 0.3^\circ$C \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Data: the hourly mean of the robot's motor temperature for one week (simulated)
+\item You need pandas and Statsmodels: \texttt{pip install statsmodels}
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Do Not Shuffle Time}
+\begin{itemize}
+\item For ordinary tables we shuffle the rows, then split into training and test. Here that is cheating
+\item Left: each test hour sits between two known hours. Right: the future is really unknown
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_fc_split.png}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Shuffled Test Flatters You}
+\begin{itemize}
+\item The same lazy method, ``join the known points with a straight line'', in both tests
+\item After the last known point, the line can only stay flat
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> import numpy as np
+>>> rng = np.random.default_rng(0)
+>>> pick = rng.choice(len(hourly), 24, replace=False)     # shuffled test
+>>> a = hourly.copy()
+>>> a.iloc[pick] = np.nan
+>>> print((a.interpolate() - hourly).iloc[pick].abs().mean().round(2))
+0.36
+>>> b = hourly.copy()
+>>> b.iloc[-24:] = np.nan                                 # last day as test
+>>> print((b.interpolate() - hourly).iloc[-24:].abs().mean().round(2))
+4.87
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Split by Time in Pandas}
+\begin{itemize}
+\item Cut once: everything before is for learning, everything after is for testing
+\item Make the test part as long as the horizon you care about
+\item Anything you compute, even an average, must come from the training part only
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> train = hourly.iloc[:-24]
+>>> test = hourly.iloc[-24:]
+>>> print(len(train), len(test))
+144 24
+>>> print(train.index[-1], '|', test.index[0])
+2027-01-09 23:00:00 | 2027-01-10 00:00:00
+>>> print(train.index[-1] < test.index[0])       # no overlap
+True
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Baselines: Forecasts for Lazy People}
+\begin{itemize}
+\item A \textbf{baseline} is a forecast so simple that nobody can call it clever. Anything clever must beat it
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lp{0.42\linewidth}p{0.32\linewidth}}
+\toprule
+Baseline & Rule & Good when \\
+\midrule
+Mean & the average of the past & no trend, no season \\
+Naive & the last value goes on & values wander slowly \\
+Seasonal naive & the same as one season ago & a clear season \\
+Drift & last value plus the average step & a steady trend \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item No fitting, no library, one line of code each
+\item For share prices, the naive forecast is famously hard to beat
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Baselines by Hand}
+\begin{itemize}
+\item Known readings: 10, 14, 12, 13, 17, 15, with a season of three. What are the next three?
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrl}
+\toprule
+Baseline & $h=1$ & $h=2$ & $h=3$ & How \\
+\midrule
+Mean & 13.5 & 13.5 & 13.5 & $(10+14+12+13+17+15)/6$ \\
+Naive & 15 & 15 & 15 & the last value \\
+Seasonal naive & 13 & 17 & 15 & the last season again \\
+Drift & 16 & 17 & 18 & $(15-10)/5 = 1$ more each step \\
+Seasonal naive + drift & 16 & 20 & 18 & last season plus 3 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item The seasons average 12 and 15, so each season is 3 higher than the one before. That gives the last row
+\item Look at the pattern low, high, middle. Only the two seasonal rows keep it
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Baselines in Code}
+\begin{itemize}
+\item Hourly data with a daily season: one season is 24 values
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> import numpy as np
+>>> train, test = hourly.iloc[:-24], hourly.iloc[-24:]
+>>> forecasts = {
+...     'mean': np.full(24, train.mean()),
+...     'naive': np.full(24, train.iloc[-1]),
+...     'seasonal naive': train.iloc[-24:].to_numpy(),
+... }
+>>> for name, f in forecasts.items():
+...     print(name, 'at 15:00:', f[15].round(1))
+mean at 15:00: 41.5
+naive at 15:00: 39.2
+seasonal naive at 15:00: 48.7
+>>> print('actual at 15:00:', test.iloc[15].round(1))
+actual at 15:00: 49.6
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Three Baselines for Sunday}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_fc_baselines.png}
+\end{center}
+\begin{itemize}
+\item The naive forecast stays at the cool value of 23:00 and misses the whole afternoon
+\item The seasonal naive forecast has the right shape and is a little too low, because the motor gets warmer each day
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Wrong Was It? Errors by Hand}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrl}
+\toprule
+Actual & 40 & 42 & 44 & \\
+Forecast & 41 & 41 & 47 & \\
+Error (actual minus forecast) & $-1$ & 1 & $-3$ & average $-1$: too high on the whole \\
+\midrule
+Size of the error & 1 & 1 & 3 & MAE $= 5/3 = 1.67$ \\
+Error squared & 1 & 1 & 9 & RMSE $= \sqrt{11/3} = 1.91$ \\
+Size in \% of the actual & 2.5 & 2.4 & 6.8 & MAPE $= 3.9\%$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{MAE}, mean absolute error: ``we are off by 1.67 degrees on average''
+\item \textbf{RMSE}, root mean squared error: same unit, but large errors count extra
+\item \textbf{MAPE}, mean absolute percentage error: a share, without a unit
+\item The plain average of the errors shows \textbf{bias}: plus and minus may cancel, so it is not a measure of quality
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Measure Should I Use?}
+\begin{itemize}
+\item \textbf{MAE} for a first look: easy to explain
+\item \textbf{RMSE} if one big miss hurts more than many small ones. An overheated motor is such a case
+\item \textbf{MAPE} to compare series of different size, but only if zero means ``nothing'' and values stay far from it:
+\begin{itemize}
+\item Actual 0.1, forecast 0.2: an error of 100\%, although it hardly matters
+\item 20$^\circ$C is not ``twice as warm'' as 10$^\circ$C. So no percentages for Celsius
+\end{itemize}
+\item \textbf{Skill}: compare with a baseline, $1 - \mathrm{MAE}/\mathrm{MAE}_{\mathrm{baseline}}$. Zero means no better, 1 means perfect, below zero means worse
+\item Choose the measure \emph{before} you see the results
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Scoring the Baselines}
+\begin{itemize}
+\item Yesterday again is off by 0.6$^\circ$C; the last value is off by almost 5$^\circ$C
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> import numpy as np
+>>> train, test = hourly.iloc[:-24], hourly.iloc[-24:]
+>>> def score(name, forecast):
+...     e = test.to_numpy() - forecast
+...     mae, rmse = np.abs(e).mean(), np.sqrt((e ** 2).mean())
+...     print(f'{name:15s} MAE {mae:.2f}  RMSE {rmse:.2f}')
+...
+>>> score('mean', np.full(24, train.mean()))
+mean            MAE 4.11  RMSE 4.74
+>>> score('naive', np.full(24, train.iloc[-1]))
+naive           MAE 4.87  RMSE 5.97
+>>> score('seasonal naive', train.iloc[-24:].to_numpy())
+seasonal naive  MAE 0.60  RMSE 0.66
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: A Fair Test}
+\begin{block}{Think About It}
+A team forecasts the hourly power use of a factory. They report an MAE of 3 kW and are proud. What should you ask first?
+\begin{enumerate}
+  \item[A.] How many lines of code does the program have?
+  \item[B.] What is the MAE of ``same hour yesterday'', and was the test part after the training part?
+  \item[C.] Why is the MAE not zero?
+  \item[D.] Is 3 an even number?
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: A Fair Test}
+\begin{block}{Answer}
+\textbf{Correct: B.} An error means nothing alone. If the lazy forecast has an MAE of 2 kW, the program is worse than no program: the skill is $1 - 3/2 = -0.5$. And if the test hours were shuffled among the training hours, the true error on new days is larger than 3 kW.
+\end{block}
+\end{frame}

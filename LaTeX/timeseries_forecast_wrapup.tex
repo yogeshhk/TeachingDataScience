@@ -1,0 +1,117 @@
+% Time series: testing forecasts on several days, choosing a method, limits, summary, exercise.
+% Figures and numbers: Code/dscoep/timeseries/forecasting.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Test Day May Be Luck}
+\begin{itemize}
+\item Move the origin forward and repeat: learn from the past, forecast one day, score it, move on
+\item The training part always lies before the test part, and the last score is the average
+\end{itemize}
+\begin{center}
+\includegraphics[width=0.85\linewidth]{dscoep_ts_fc_rolling.png}
+\end{center}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrrr}
+\toprule
+MAE in $^\circ$C & Thu & Fri & Sat & Sun & Average \\
+\midrule
+Naive & 4.58 & 4.60 & 4.75 & 4.87 & 4.70 \\
+Seasonal naive & 0.59 & 0.52 & 0.53 & 0.60 & 0.56 \\
+Seasonal naive + drift & 0.27 & 0.30 & 0.36 & 0.29 & 0.30 \\
+Holt-Winters & 0.24 & 0.25 & 0.27 & 0.21 & \textbf{0.24} \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Rolling Test in Code}
+\begin{itemize}
+\item A plain loop is enough: day 3 is Thursday, day 6 is Sunday
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> from statsmodels.tsa.holtwinters import ExponentialSmoothing
+>>> errors = []
+>>> for day in range(3, 7):
+...     train = hourly.iloc[:24 * day]
+...     test = hourly.iloc[24 * day:24 * (day + 1)]
+...     fit = ExponentialSmoothing(train, trend='add', seasonal='add',
+...                                seasonal_periods=24).fit()
+...     errors.append(float((test - fit.forecast(24)).abs().mean()))
+...
+>>> print([round(e, 2) for e in errors])
+[0.24, 0.25, 0.27, 0.21]
+>>> print(round(sum(errors) / 4, 2))
+0.24
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Method to Try First}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{p{0.44\linewidth}p{0.46\linewidth}}
+\toprule
+Your series & Start with \\
+\midrule
+Any series at all & naive and, if there is a cycle, seasonal naive \\
+Clear season, with or without trend & Holt-Winters \\
+No season, neighbours are related & ARIMA with small $p$, $d$, $q$ \\
+Pure noise around a level & the mean; nothing will beat it \\
+Fewer than two full seasons & naive, drift, and patience \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Score every candidate on the same test days with the same measure
+\item If two are close, take the one you can explain to the person who repairs the robot
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{When Forecasts Fail}
+\begin{itemize}
+\item All these methods assume that \textbf{tomorrow works like yesterday}
+\item It does not after a new motor, a new load, a new shift plan or a festival holiday
+\item A forecast says what will happen if nothing changes. It does not say why, and it does not know what you will do about it
+\item Watch the errors in service. If they grow, or are all on one side, fit the model again on recent data
+\item A large sudden error is information as well: perhaps the robot has changed, not the model
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Summary}
+\begin{itemize}
+\item Split by time, never by shuffling; test on several days if you can
+\item First score the naive and the seasonal naive forecast. A model must beat them
+\item MAE is easy to explain, RMSE punishes large misses, percentages need a true zero
+\item Holt-Winters keeps level, trend and season up to date
+\item AR uses past values, MA uses past surprises, I means differencing. Keep $p$, $d$, $q$ small
+\item Give a range with every forecast; it widens with the horizon
+\item The best model depends on the horizon, and the simplest one often wins
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Try It Yourself}
+\begin{itemize}
+\item Data: \texttt{robot\_motor\_temperature.csv} and \texttt{robot\_gearbox\_vibration.csv} in the folder \texttt{Code/\allowbreak dscoep/\allowbreak timeseries/\allowbreak data} of \texttt{github.com/\allowbreak yogeshhk/\allowbreak TeachingDataScience}
+\item Forecast Saturday \emph{and} Sunday from Monday to Friday. How much does the error of each method grow?
+\item Use the average of the last two days as a forecast. Does it beat ``same as yesterday''? Why, or why not?
+\item Fit ARIMA(5,1,5) to the vibration. What happens to the AIC and to the test error?
+\item Forecast tomorrow's step count on your phone for a week, with the naive rule and with your own guess. Who wins?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Read More}
+\begin{itemize}
+\item Rob J. Hyndman and George Athanasopoulos, \emph{Forecasting: Principles and Practice}, free online at \texttt{otexts.com/fpp3}: the chapters on the forecaster's toolbox, exponential smoothing and ARIMA models
+\item Statsmodels documentation, ``Time series analysis'', at \texttt{www.statsmodels.org}
+\item Scikit-learn user guide, ``Time series split'', at \texttt{scikit-learn.org}
+\item Temperature data: daily minimum temperatures in Melbourne, 1981 to 1990, Australian Bureau of Meteorology
+\end{itemize}
+\end{frame}

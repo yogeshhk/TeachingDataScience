@@ -1,0 +1,187 @@
+% Time series: anomaly detection with forecast residuals, persistence, CUSUM.
+% Figures and numbers: Code/dscoep/timeseries/anomaly_detection.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Forecast Residuals}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Compare with What You Expected}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[>=latex, every node/.style={font=\small}, box/.style={draw, rounded corners, align=center, minimum height=12mm, minimum width=24mm}]
+\node[box] (n) at (0,0) {Normal week};
+\node[box] (f) at (3.4,0) {Forecast\\what should come};
+\node[box] (r) at (7.2,0) {Residual\\measured $-$ expected};
+\node[box] (m) at (7.2,-2) {New reading};
+\node[box] (a) at (11,0) {Beyond the limit?\\alarm};
+\draw[->, thick] (n) -- (f);
+\draw[->, thick] (f) -- (r);
+\draw[->, thick] (m) -- (r);
+\draw[->, thick] (r) -- (a);
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item New idea of normal: \textbf{a forecast}. It knows the time of day and the trend
+\item The residual is what the forecast cannot explain. In a normal week that is just noise
+\item On the residual the plain z-score works well, because trend and season are gone
+\item By hand: at 03:00 we expect 35.5$^\circ$C with a noise of 0.45$^\circ$C and measure 42.0. Residual $6.5$, and $6.5/0.45 = 14$. Alarm!
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Forecast?}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lp{0.36\linewidth}p{0.32\linewidth}}
+\toprule
+Expected value & Good & Watch out \\
+\midrule
+Same time last week & one line of code & copies last week's noise and faults \\
+Average for this time of day & averages the noise away & ignores a trend \\
+Holt-Winters & season and trend & needs a clean period to learn from \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Holt-Winters keeps a level, a trend and a season and adds them up for the forecast
+\item Learn it on the normal week and do not update it during the watch. Otherwise it learns the fault as well
+\item Learn it again from time to time, on data that somebody has checked
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Forecast the Second Week}
+\begin{itemize}
+\item One day has $24 \times 4 = 96$ readings of 15 minutes, so the season has 96 places
+\item The limit comes from the residuals of the normal week: three times their standard deviation
+\end{itemize}
+\begin{lstlisting}
+# normal, watched, truth: good week, second week, True during an event
+>>> from statsmodels.tsa.holtwinters import ExponentialSmoothing
+>>> fit = ExponentialSmoothing(normal, trend='add', seasonal='add',
+...                            seasonal_periods=96).fit()
+>>> limit = 3 * (normal - fit.fittedvalues).std()
+>>> residual = watched - fit.forecast(len(watched))
+>>> alarm = residual.abs() > limit
+>>> print('limit', limit.round(2))
+limit 1.36
+>>> print('alarms', alarm.sum(), 'in an event', (alarm & truth).sum())
+alarms 127 in an event 121
+>>> print('false', (alarm & ~truth).sum(), 'missed', (~alarm & truth).sum())
+false 6 missed 49
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{All Four Events Show Up}
+\begin{center}
+\includegraphics[width=0.86\linewidth]{dscoep_ts_an_residual.png}
+\end{center}
+\begin{itemize}
+\item Dots: residual beyond the limit of $\pm 1.36^\circ$C
+\item The wide daily cycle is gone, and each event has a shape of its own: needle, block, ramp down, long climb
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Fewer False Alarms: Ask Twice}
+\begin{itemize}
+\item Six single dots lie outside the events. Noise alone gives about 2 a week, and the forecast itself is a little off, which adds some more
+\item Rule: alarm only if \textbf{two readings in a row} are beyond the limit. Two chance hits in a row are very rare
+\end{itemize}
+\begin{lstlisting}
+# residual, truth: measured minus expected; True during an event
+>>> beyond = residual.abs() > 1.36
+>>> twice = beyond & beyond.shift(1, fill_value=False)
+>>> print('one is enough: false', (beyond & ~truth).sum(),
+...       'hits', (beyond & truth).sum())
+one is enough: false 6 hits 121
+>>> print('two in a row:  false', (twice & ~truth).sum(),
+...       'hits', (twice & truth).sum())
+two in a row:  false 0 hits 113
+>>> print('spike on Tuesday:', twice['2027-01-12 14:00'])
+spike on Tuesday: False
+# The price: 15 minutes later, and the single spike is lost
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Slow Faults: Add Up the Small Errors}
+\begin{itemize}
+\item Each residual may be harmless, but if they are \emph{all} on the same side, something is moving
+\item Keep a running sum (\textbf{CUSUM}). Subtract a small allowance each time and never go below zero:
+\[ S_t = \max(0,\; S_{t-1} + r_t - k) \]
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Residual $r_t$ & 0.2 & $-0.1$ & 0.5 & 0.6 & 0.7 & 0.8 \\
+Running sum, $k = 0.25$ & 0 & 0 & 0.25 & 0.60 & 1.05 & \textbf{1.60} \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item No residual passes a limit of 1.0, but the sum passes 1.5 at the last reading
+\item Noise goes up and down, so its sum stays near zero. A second sum, with the signs turned, finds a slow fall
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Running Sum on the Robot}
+\begin{center}
+\includegraphics[width=0.84\linewidth]{dscoep_ts_an_cusum.png}
+\end{center}
+\begin{itemize}
+\item Dotted line: the slow rise begins, Saturday 12:00. Dashed lines: alarm limits
+\item Single residual: first beyond its limit at 19:45. Running sum: 16:30, more than three hours earlier
+\item Here $k$ is half a standard deviation of the noise and the limit is 8 of them, a cautious choice
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Running Sum in Code}
+\begin{itemize}
+\item A loop over the readings, one number to remember. It runs on the robot itself
+\end{itemize}
+\begin{lstlisting}
+# residual: measured minus expected in the second week
+>>> noise = 0.45                             # from the normal week
+>>> total, alarm = 0.0, None
+>>> for t, r in residual['2027-01-15':].items():
+...     total = max(0.0, total + r - 0.5 * noise)
+...     if total > 8 * noise:
+...         alarm = t
+...         break
+...
+>>> print('alarm at', alarm, 'sum', round(total, 1))
+alarm at 2027-01-16 16:30:00 sum 3.8
+>>> print('residual at that moment', residual[alarm].round(1))
+residual at that moment 1.1
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Residuals}
+\begin{block}{Think About It}
+A forecast expects 30$^\circ$C for this hour. In normal weeks its residuals have mean 0 and standard deviation 0.5$^\circ$C. You measure 28.0$^\circ$C, and the reading before was 2$^\circ$C too low as well. What do you do?
+\begin{enumerate}
+  \item[A.] Nothing: colder is always better.
+  \item[B.] Nothing: 28$^\circ$C is far below the limit of 50$^\circ$C.
+  \item[C.] Raise an alarm: twice in a row at $-4$ standard deviations.
+  \item[D.] Fit the model again with these readings.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Residuals}
+\begin{block}{Answer}
+\textbf{Correct: C.} The residual is $-2$, and $-2/0.5 = -4$, two times in a row. A motor that is too cool may be standing still when it should work, or its sensor may have come loose. Fitting again now would teach the model that this is normal.
+\end{block}
+\end{frame}

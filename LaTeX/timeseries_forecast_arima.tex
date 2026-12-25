@@ -1,0 +1,287 @@
+% Time series: AR, MA and ARIMA with Statsmodels.
+% Figures and numbers: Code/dscoep/timeseries/forecasting.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large AR, MA and ARIMA}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Series without a Season}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_fc_vibration.png}
+\end{center}
+\begin{itemize}
+\item Vibration level of the robot's gearbox, one value a day for 150 days (simulated)
+\item Left: it wanders upwards, with no fixed cycle. Right: the changes stay around one level
+\item A day with a rise is often followed by another rise. This memory is what we want to use
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{AR: Tomorrow Is Partly Today}
+\begin{itemize}
+\item \textbf{Autoregression}: forecast a value from the values before it. AR(1) uses one of them:
+\[ y_t = c + \phi\, y_{t-1} + e_t \]
+where $e_t$ is new noise that nobody can know in advance
+\item By hand: $c = 4$, $\phi = 0.8$, and today's value is 30
+\item Tomorrow: $4 + 0.8 \times 30 = 28$
+\item Then $4 + 0.8 \times 28 = 26.4$, then $4 + 0.8 \times 26.4 = 25.1$, and so on
+\item The forecast slides back towards the long-run mean $c/(1-\phi) = 4/0.2 = 20$
+\item AR(2) uses the last two values, AR($p$) the last $p$
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Long Is the Memory?}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{dscoep_ts_fc_ar.png}
+\end{center}
+\begin{itemize}
+\item All three are made from the same noise; only $\phi$ differs
+\item $\phi = 0$: no memory, pure noise. Today says nothing about tomorrow
+\item $\phi = 0.95$: long memory, slow waves that look like trends but are not
+\item $\phi = 1$: the series never returns to a mean. That is a wandering, non-stationary series, and we difference it first
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{AR Is a Regression You Know}
+\begin{itemize}
+\item Put yesterday's change on the x-axis and today's change on the y-axis, and fit a straight line. The slope is $\phi$
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> import pandas as pd
+>>> df = pd.read_csv('robot_gearbox_vibration.csv',
+...                  parse_dates=['time'], index_col='time')
+>>> change = df['vibration'].diff().dropna().to_numpy()
+>>> phi, c = np.polyfit(change[:-1], change[1:], 1)
+>>> print(round(phi, 2), round(c, 3))
+0.49 0.006
+>>> print(round(c + phi * change[-1], 3))      # forecast of the next change
+0.044
+# The data was made with phi = 0.6 and c = 0.004; noise blurs the estimate
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{MA: Learning from the Last Surprise}
+\begin{itemize}
+\item A \textbf{moving average model} uses the last forecast \emph{errors}, not the last values. MA(1):
+\[ y_t = \mu + e_t + \theta\, e_{t-1} \]
+\item By hand: $\mu = 20$, $\theta = 0.5$. We expected 20 today and measured 22, so the surprise is $e = 2$
+\item Tomorrow: $20 + 0.5 \times 2 = 21$. The day after: 20, since that surprise has been forgotten
+\item Example: a late truck moves some work from today to tomorrow, but not to next week
+\item Do not mix it up with the moving average used for smoothing. Same words, different thing
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{ARIMA: Three Letters, Three Numbers}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{llp{0.36\linewidth}p{0.28\linewidth}}
+\toprule
+Part & Number & Meaning & Usual values \\
+\midrule
+AR & $p$ & how many past values & 0, 1, 2 \\
+I (``integrated'') & $d$ & how often to difference first & 0 or 1, seldom 2 \\
+MA & $q$ & how many past surprises & 0, 1, 2 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item ARIMA(1,1,0): difference once, then AR(1) on the changes. The forecast is added up again for you
+\item You know some of the family already:
+\begin{itemize}
+\item ARIMA(0,1,0) is the naive forecast; with a constant step it is the drift forecast
+\item ARIMA(0,1,1) is simple exponential smoothing
+\end{itemize}
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choosing p, d and q}
+\begin{enumerate}
+\item \textbf{d}: plot the series. If it wanders or climbs, take the difference once and plot again. Stop as soon as the level is steady
+\item \textbf{p and q}: try a few small values and compare
+\item Compare with the \textbf{AIC}, a score computed on the training part: good fit lowers it, every extra parameter raises it. Lower is better
+\item Between two near-equal models take the smaller one
+\end{enumerate}
+\begin{itemize}
+\item Compare AIC values only for the same data and the same $d$
+\item A hint from the autocorrelation of the differenced series: slowly fading bars suggest AR; one bar and then nothing suggests MA
+\item AIC picks the best of your candidates. It does not say that the best is good, so the test part is still needed
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Comparing Candidates}
+\begin{itemize}
+\item \texttt{trend='t'} allows a steady climb, which a differenced model has not by default
+\item Keep the last 14 days for the test
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> from statsmodels.tsa.arima.model import ARIMA
+>>> df = pd.read_csv('robot_gearbox_vibration.csv',
+...                  parse_dates=['time'], index_col='time')
+>>> y = df['vibration'].asfreq('D')
+>>> train, test = y.iloc[:-14], y.iloc[-14:]
+>>> for order in [(0, 1, 0), (1, 1, 0), (0, 1, 1), (1, 1, 1)]:
+...     fit = ARIMA(train, order=order, trend='t').fit()
+...     print(order, round(fit.aic, 1))
+(0, 1, 0) -394.8
+(1, 1, 0) -432.0
+(0, 1, 1) -425.3
+(1, 1, 1) -430.4
+# (1, 1, 0) is lowest: the model the data was made with
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Forecast with a Range}
+\begin{itemize}
+\item \texttt{params}: the climb per day, $\phi$, and the size of the noise (its variance)
+\item \texttt{conf\_int} gives the range that should hold the actual value 95 times out of 100, if the model is right
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> from statsmodels.tsa.arima.model import ARIMA
+>>> df = pd.read_csv('robot_gearbox_vibration.csv',
+...                  parse_dates=['time'], index_col='time')
+>>> train = df['vibration'].asfreq('D').iloc[:-14]
+>>> fit = ARIMA(train, order=(1, 1, 0), trend='t').fit()
+>>> print(fit.params.round(3).tolist())
+[0.011, 0.5, 0.002]
+>>> out = fit.get_forecast(14)
+>>> table = out.conf_int(alpha=0.05)
+>>> table['forecast'] = out.predicted_mean
+>>> print(table.round(2).iloc[[0, 6, 13]].to_string())
+            lower vibration  upper vibration  forecast
+2027-05-20             4.38             4.57      4.48
+2027-05-26             4.10             4.97      4.54
+2027-06-02             3.95             5.27      4.61
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Further Ahead, the Less We Know}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{dscoep_ts_fc_arima.png}
+\end{center}
+\begin{itemize}
+\item The range is 0.19 mm/s wide for the first day and 1.31 mm/s for the fourteenth
+\item 13 of the 14 actual values lie inside it
+\item A forecast without a range hides how unsure it is. If the limit is 5 mm/s, the dashed line says ``safe'' and the grey range says ``maybe not''
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Did ARIMA Earn Its Place?}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrr}
+\toprule
+MAE in mm/s & 14 days ahead, once & 1 day ahead, 50 times \\
+\midrule
+Naive & 0.174 & 0.047 \\
+Drift, ARIMA(0,1,0) & \textbf{0.099} & 0.046 \\
+ARIMA(1,1,0) & 0.106 & \textbf{0.040} \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item One day ahead, the memory helps: about 15\% better than naive
+\item Two weeks ahead the memory has faded: $0.5^{14}$ is less than 0.0001. Only the steady climb is left, and plain drift has that too
+\item Short memory gives short-range gains. Match the model to your horizon
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Day at a Time}
+\begin{itemize}
+\item A robot in service gets a new reading every day. Append it and forecast again
+\item \texttt{append} keeps $\phi$ and the climb and only updates the last values, so it is fast
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> from statsmodels.tsa.arima.model import ARIMA
+>>> df = pd.read_csv('robot_gearbox_vibration.csv',
+...                  parse_dates=['time'], index_col='time')
+>>> y = df['vibration'].asfreq('D')
+>>> fit = ARIMA(y.iloc[:-3], order=(1, 1, 0), trend='t').fit()
+>>> for i in [-3, -2, -1]:
+...     f = fit.forecast(1).iloc[0]
+...     print(y.index[i].date(), 'forecast', round(f, 2), 'actual', y.iloc[i])
+...     fit = fit.append(y.iloc[[i]])
+2027-05-31 forecast 4.53 actual 4.608
+2027-06-01 forecast 4.64 actual 4.636
+2027-06-02 forecast 4.65 actual 4.712
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Should Be Left: Noise}
+\begin{itemize}
+\item \textbf{Residuals} are the one-step errors on the training part. If they still have a pattern, the model has missed something
+\item Check: is the average near zero, and are the autocorrelations inside $\pm 1.96/\sqrt{n}$?
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> import pandas as pd
+>>> from statsmodels.tsa.arima.model import ARIMA
+>>> from statsmodels.tsa.stattools import acf
+>>> df = pd.read_csv('robot_gearbox_vibration.csv',
+...                  parse_dates=['time'], index_col='time')
+>>> train = df['vibration'].asfreq('D').iloc[:-14]
+>>> fit = ARIMA(train, order=(1, 1, 0), trend='t').fit()
+>>> rest = fit.resid.iloc[1:]              # the first one has no past
+>>> print(rest.mean().round(3), 'band', round(1.96 / np.sqrt(len(rest)), 2))
+0.0 band 0.17
+>>> print(acf(rest, nlags=5)[1:].round(2))
+[ 0.03  0.01 -0.08 -0.06 -0.1 ]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{ARIMA with a Season}
+\begin{itemize}
+\item \texttt{seasonal\_order=(P, D, Q, s)} does the same three things one season apart. With $D = 1$ and $s = 24$ each hour is compared with the same hour yesterday
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> from statsmodels.tsa.arima.model import ARIMA
+>>> train, test = hourly.iloc[:-24], hourly.iloc[-24:]
+>>> fit = ARIMA(train, order=(1, 0, 0), seasonal_order=(0, 1, 0, 24),
+...             trend='t').fit()
+>>> print('MAE', (test - fit.forecast(24)).abs().mean().round(2))
+MAE 0.29
+# As good as seasonal naive + drift (0.29), because it is nearly the same
+# rule. Holt-Winters averages over all days and reaches 0.21
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: ARIMA}
+\begin{block}{Think About It}
+An AR(1) model for a tank level reads $y_t = 10 + 0.5\, y_{t-1} + e_t$. The level is 40 now. What does it forecast one step ahead, and very far ahead?
+\begin{enumerate}
+  \item[A.] 30, and in the long run 20.
+  \item[B.] 30, and in the long run 0.
+  \item[C.] 40, and in the long run 40.
+  \item[D.] 50, and it grows without end.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: ARIMA}
+\begin{block}{Answer}
+\textbf{Correct: A.} One step: $10 + 0.5 \times 40 = 30$. Then 25, 22.5, 21.25, \ldots, closing half of the distance to $10/(1 - 0.5) = 20$ each time. Forecasts of a stationary model always return to the mean.
+\end{block}
+\end{frame}

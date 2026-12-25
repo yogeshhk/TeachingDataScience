@@ -1,0 +1,153 @@
+% Time series: scoring anomaly detectors, combining them, summary, exercise.
+% Figures and numbers: Code/dscoep/timeseries/anomaly_detection.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Marking the Detectors}
+\begin{itemize}
+\item \textbf{Precision}: of all alarms, how many were right? $\;\text{hits}/(\text{hits} + \text{false alarms})$
+\item \textbf{Recall}: of all anomalies, how many were found? $\;\text{hits}/(\text{hits} + \text{misses})$
+\item By hand, for the residual rule: 121 hits, 6 false alarms, 49 misses
+\item Precision $= 121/127 = 0.95$. Recall $= 121/170 = 0.71$
+\item \textbf{Accuracy} misleads when anomalies are rare. If 1 reading in 1000 is strange, a program that never raises an alarm is 99.9\% accurate and useless
+\end{itemize}
+\begin{lstlisting}
+# residual, truth: measured minus expected; True during an event
+>>> from sklearn.metrics import precision_score, recall_score
+>>> alarm = residual.abs() > 1.36
+>>> print(round(precision_score(truth, alarm), 2))
+0.95
+>>> print(round(recall_score(truth, alarm), 2))
+0.71
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Count Events, Not Only Readings}
+\begin{itemize}
+\item For the engineer, one timely alarm per event is enough. The table shows how long each method needs
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lccccr}
+\toprule
+Method & A spike & B hot night & C frozen & D slow rise & False alarms \\
+\midrule
+Limit 52$^\circ$C & at once & missed & missed & missed & 0 \\
+Z-score & at once & missed & missed & missed & 0 \\
+Rolling score & at once & at once & missed & 5.75 h & 4 \\
+No change in 4 readings & missed & missed & 0.75 h & missed & 0 \\
+Residual & at once & at once & 1 h & 7.75 h & 6 \\
+Residual, two in a row & missed & 0.25 h & 1.25 h & 8 h & 0 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item The rolling score ``finds'' D by luck: two scattered alarms on a long slope, which look just like its false ones
+\item Two of its false alarms come right after B and C, when the value jumps back to normal
+\item No single row is good at everything
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Team of Simple Rules}
+\begin{itemize}
+\item Let each rule do what it is good at, and raise an alarm if any one of them speaks:
+\begin{itemize}
+\item limit of 52$^\circ$C: protects the motor, catches the spike
+\item no change in 4 readings: finds the frozen sensor
+\item residual, two in a row: finds the hot night and the slow rise
+\end{itemize}
+\item Together: all four events found, no false alarm in this week
+\end{itemize}
+\begin{lstlisting}
+# watched, residual, truth: second week, its residuals, True during an event
+>>> beyond = residual.abs() > 1.36
+>>> twice = beyond & beyond.shift(1, fill_value=False)
+>>> quiet = watched.rolling(4).std() < 0.000001
+>>> alarm = (watched > 52) | quiet | twice
+>>> print('false', (alarm & ~truth).sum())
+false 0
+>>> hits = alarm & truth
+>>> print(hits.groupby(hits.index.dayofweek).sum().tolist())   # Mon to Sun
+[0, 1, 7, 14, 0, 4, 90]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Do Not Believe This Score Too Quickly}
+\begin{itemize}
+\item We chose the limits while looking at the very week we then scored. That is like writing your own exam
+\item Honest way: set limits on some weeks, then score on other weeks that nobody has looked at
+\item The data is simulated: clean daily cycle, simple noise, no Sundays off. A real robot has more kinds of normal
+\item Four events are few. ``4 of 4'' today can be ``6 of 10'' next month
+\item Keep a diary of alarms: time, reason, true or false. After two months it is worth more than a better algorithm
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Method When?}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{p{0.44\linewidth}p{0.46\linewidth}}
+\toprule
+Situation & Start with \\
+\midrule
+There is a value that must never be passed & fixed limit \\
+No trend, no season, clean history & z-score \\
+No clean history & robust z-score with median and MAD \\
+Level moves slowly, faults are sudden & rolling score \\
+Clear daily or weekly cycle & forecast residual \\
+Slow wear & running sum of residuals \\
+Sensor may freeze & check for no change \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Begin with the simplest line that fits, and add another only when a real event was missed
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{After the Alarm}
+\begin{itemize}
+\item An alarm needs a receiver, a reason and an action. ``Residual 6.5'' helps nobody
+\item Better: ``Motor 7$^\circ$C warmer than usual for this hour, since 02:00. Check for a blocked fan''
+\item Several levels help: note it, tell someone, slow down, stop
+\item Do not repeat the same alarm every 15 minutes. One message per event
+\item Never let the program delete strange readings. Mark them and keep them: they are the most valuable data you have
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Summary}
+\begin{itemize}
+\item An anomaly does not fit what we expect. Every method is an idea of normal plus a distance
+\item Three kinds: a strange value, a usual value at the wrong time, a strange group
+\item Fixed limits protect; z-scores compare with the usual spread; median and MAD resist outliers
+\item Rolling statistics see sudden changes and get used to slow ones
+\item Forecast residuals know the time of day; a running sum finds slow drift early
+\item Judge with precision, recall, delay and false alarms per week, not with accuracy
+\item A few simple rules together beat one clever rule
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Try It Yourself}
+\begin{itemize}
+\item Data: \texttt{robot\_motor\_faults.csv} in the folder \texttt{Code/\allowbreak dscoep/\allowbreak timeseries/\allowbreak data} of \texttt{github.com/\allowbreak yogeshhk/\allowbreak TeachingDataScience}. The column \texttt{event} holds the answers; try without it first
+\item Change the residual limit from 3 to 2 and to 4 standard deviations. How do hits and false alarms change?
+\item Use ``same time last week'' as the forecast. Which events do you still find?
+\item Add the running sum to the team of rules. How early is the slow rise found now?
+\item Walk with your phone in your pocket and record the acceleration. Stumble once, on purpose. Can your program find it?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Read More}
+\begin{itemize}
+\item NIST/SEMATECH, \emph{e-Handbook of Statistical Methods}, free online at \texttt{www.itl.nist.gov/\allowbreak div898/\allowbreak handbook}: the parts on detection of outliers and on CUSUM control charts
+\item Varun Chandola, Arindam Banerjee and Vipin Kumar, ``Anomaly Detection: A Survey'', ACM Computing Surveys, 2009. It names the point, contextual and collective kinds
+\item Rob J. Hyndman and George Athanasopoulos, \emph{Forecasting: Principles and Practice}, at \texttt{otexts.com/fpp3}: residuals and Holt-Winters
+\end{itemize}
+\end{frame}

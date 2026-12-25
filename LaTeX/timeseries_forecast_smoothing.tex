@@ -1,0 +1,197 @@
+% Time series: forecasting with exponential smoothing: level, trend, season (Holt-Winters).
+% Figures and numbers: Code/dscoep/timeseries/forecasting.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Holt-Winters}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{From Smoothing to Forecasting}
+\begin{itemize}
+\item Exponential smoothing keeps one number, the \textbf{level}: a share $\alpha$ of the new reading plus the rest of the old level
+\[ \ell_t = \alpha\, y_t + (1-\alpha)\, \ell_{t-1} \]
+\item Readings 40, 44, 42, 50 with $\alpha = 0.5$ give the levels 40, 42, 42, 46
+\item As a forecast it says: ``it will stay at the last level''. Here: 46, 46, 46, \ldots
+\item A flat line is fine for a series without trend or season. Our robot has both
+\item The idea of Holt and Winters: keep \emph{three} numbers up to date in the same way: level, trend and season
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Adding a Trend: Holt's Method}
+\begin{align*}
+\ell_t &= \alpha\, y_t + (1-\alpha)(\ell_{t-1} + b_{t-1})\\
+b_t &= \beta\,(\ell_t - \ell_{t-1}) + (1-\beta)\, b_{t-1}\\
+\hat y_{t+h} &= \ell_t + h\, b_t
+\end{align*}
+\begin{itemize}
+\item Level $\ell$: a mix of the reading and what we expected. Trend $b$: a mix of the new step and the old step. Forecast: go on with that step
+\item Readings 10, 12, 15. Start with level 10 and trend 2; $\alpha = \beta = 0.5$
+\item Reading 12: we expected $10 + 2 = 12$. Exactly right, so level 12, trend 2
+\item Reading 15: we expected 14. Level $0.5 \times 15 + 0.5 \times 14 = 14.5$; trend $0.5 \times 2.5 + 0.5 \times 2 = 2.25$
+\item Forecast: $14.5 + 2.25 = 16.75$, then $14.5 + 2 \times 2.25 = 19$
+\item Each surprise moves the level and the trend a little
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Adding a Season: Holt-Winters}
+\begin{center}
+\adjustbox{max width=0.95\linewidth}{%
+\begin{tikzpicture}[>=latex, every node/.style={font=\small}, box/.style={draw, rounded corners, align=center, minimum height=13mm, minimum width=27mm}]
+\node[box] (l) at (0,0) {Level\\where are we?\\updated with $\alpha$};
+\node at (1.9,0) {\Large $+$};
+\node[box] (b) at (3.8,0) {$h\,\times$ trend\\where to?\\updated with $\beta$};
+\node at (5.7,0) {\Large $+$};
+\node[box] (s) at (7.6,0) {Season\\what is usual now?\\updated with $\gamma$};
+\node at (9.5,0) {\Large $=$};
+\node[box] (f) at (11.3,0) {Forecast\\$h$ steps ahead};
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item The season is a table with one number for each place in the cycle: for the robot, 24 numbers, one per hour
+\item Sunday 15:00 = level on Saturday night + 16 hours of trend + the usual extra of 15:00
+\item Statsmodels chooses $\alpha$, $\beta$, $\gamma$ and the starting values so that the one-step errors on the training part are as small as possible
+\item Close to 0: hardly ever change your mind. Close to 1: believe the newest reading
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Holt-Winters with Statsmodels}
+\begin{itemize}
+\item \texttt{'add'} means that the part is added; \texttt{seasonal\_periods} counts readings per cycle
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> from statsmodels.tsa.holtwinters import ExponentialSmoothing
+>>> train, test = hourly.iloc[:-24], hourly.iloc[-24:]
+>>> model = ExponentialSmoothing(train, trend='add', seasonal='add',
+...                              seasonal_periods=24)
+>>> fit = model.fit()
+>>> forecast = fit.forecast(24)
+>>> print(forecast.iloc[[0, 6, 15]].round(1))
+2027-01-10 00:00:00    38.4
+2027-01-10 06:00:00    39.6
+2027-01-10 15:00:00    49.3
+dtype: float64
+>>> print('MAE', (test - forecast).abs().mean().round(2))
+MAE 0.21
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Did It Learn?}
+\begin{itemize}
+\item The trend is per step. One step is an hour, so multiply by 24 for a day
+\item $\alpha$, $\beta$ and $\gamma$ are practically zero: level, trend and season never needed a correction
+\item That fits, because our data was simulated with a fixed trend and a fixed season. Expect larger values for a real machine
+\end{itemize}
+\begin{lstlisting}
+# hourly: robot motor temperature, gaps filled, then averaged per hour
+>>> from statsmodels.tsa.holtwinters import ExponentialSmoothing
+>>> train = hourly.iloc[:-24]
+>>> fit = ExponentialSmoothing(train, trend='add', seasonal='add',
+...                            seasonal_periods=24).fit()
+>>> p = fit.params
+>>> for name in ['smoothing_level', 'smoothing_trend', 'smoothing_seasonal']:
+...     print(name, abs(round(p[name], 3)))
+smoothing_level 0.0
+smoothing_trend 0.0
+smoothing_seasonal 0.0
+>>> print('per day', (24 * p['initial_trend']).round(2))
+per day 0.52
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Holt-Winters for Sunday}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_fc_holtwinters.png}
+\end{center}
+\begin{itemize}
+\item It knows the shape of the day \emph{and} the slow rise, so it is no longer too low
+\item It averages over six days. The seasonal naive forecast copies the noise of one single day
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Score Table for Sunday}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrr}
+\toprule
+Forecast & MAE ($^\circ$C) & RMSE ($^\circ$C) & Skill against seasonal naive \\
+\midrule
+Trend but no season (Holt) & 22.59 & 26.23 & far below 0 \\
+Naive & 4.87 & 5.97 & far below 0 \\
+Mean & 4.11 & 4.74 & far below 0 \\
+Seasonal naive & 0.60 & 0.66 & 0 \\
+Seasonal naive + drift & 0.29 & 0.39 & 0.52 \\
+Holt-Winters & \textbf{0.21} & \textbf{0.25} & 0.65 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Holt without a season is the worst of all. On Saturday evening the motor cools down; Holt takes that for a trend and lets it cool all Sunday long
+\item A wrong model can be far worse than no model
+\item Most of the gain came from one simple thought: use the season
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Options to Set}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{p{0.44\linewidth}p{0.46\linewidth}}
+\toprule
+What you see in the plot & What you write \\
+\midrule
+No trend & \texttt{trend=None} \\
+Steady trend & \texttt{trend='add'} \\
+Trend that should level off & \texttt{trend='add', damped\_trend=True} \\
+Swing of constant height & \texttt{seasonal='add'} \\
+Swing that grows with the level & \texttt{seasonal='mul'} (values must be above 0) \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item No motor warms by 0.5$^\circ$C a day for a year. For a long horizon, a damped trend is the safer choice
+\item You need at least two full seasons to start; four or more are better
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Real Series: Melbourne in 1990}
+\begin{center}
+\includegraphics[width=0.88\linewidth]{dscoep_ts_fc_melbourne.png}
+\end{center}
+\begin{itemize}
+\item Real monthly mean of the daily minimum temperature. Learn from 1981 to 1989, forecast 1990
+\item MAE in $^\circ$C: naive 2.99, seasonal naive 0.92, Holt-Winters 0.64, mean of the same month in all earlier years \textbf{0.58}
+\item The simplest seasonal average wins. There is no real trend here, so the trend part only adds risk
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Holt-Winters}
+\begin{block}{Think About It}
+Holt-Winters is at level 100 with a trend of 2 per day. The data is daily with a weekly season. The usual extra on Mondays is $+10$ and on Sundays $-15$. Today is Saturday. What is the forecast for Monday?
+\begin{enumerate}
+  \item[A.] 110
+  \item[B.] 112
+  \item[C.] 114
+  \item[D.] 87
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Holt-Winters}
+\begin{block}{Answer}
+\textbf{Correct: C.} Monday is 2 steps away: $100 + 2 \times 2 + 10 = 114$. Answer D is the forecast for Sunday, one step away: $100 + 2 - 15 = 87$. Answer B forgets that the trend acts twice.
+\end{block}
+\end{frame}

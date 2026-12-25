@@ -1,0 +1,150 @@
+% Time series: rolling statistics for anomaly detection, frozen sensors.
+% Figures and numbers: Code/dscoep/timeseries/anomaly_detection.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Rolling Statistics}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Ask the Neighbours}
+\begin{itemize}
+\item New idea of normal: \textbf{the last few readings}. What was the level just now, and how much did it jump about?
+\[ \text{rolling score} = \frac{\text{reading} - \text{mean of the last } w}{\text{standard deviation of the last } w} \]
+\item The daily cycle moves slowly. Within two hours it hardly changes, so it no longer blows up the spread
+\item No clean week is needed: it starts to work after $w$ readings
+\item It follows the machine through summer and winter by itself
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Leave the Suspect out of the Jury}
+\begin{itemize}
+\item Readings 40, 41, 39, 40, then 48. Is 48 strange?
+\item \textbf{Wrong:} window of 5 that includes the 48. Mean 41.6, standard deviation 3.65, score 1.75. No alarm
+\item \textbf{Right:} the 4 readings \emph{before} it. Mean 40, standard deviation 0.82, score 9.8. Alarm
+\item In pandas, \texttt{shift(1)} moves everything one step later, so the window ends just before the reading
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> y = pd.Series([40, 41, 39, 40, 48])
+>>> own = y.rolling(5)
+>>> print(((y - own.mean()) / own.std()).round(2).tolist())
+[nan, nan, nan, nan, 1.75]
+>>> before = y.shift(1).rolling(4)
+>>> print(((y - before.mean()) / before.std()).round(2).tolist())
+[nan, nan, nan, nan, 9.8]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Rolling Score in Code}
+\begin{itemize}
+\item Window: 8 readings, that is, 2 hours. With only 8 values the spread is itself uncertain, so the limit is 4 instead of 3
+\end{itemize}
+\begin{lstlisting}
+# watched, truth: second week of motor temperature; True during an event
+>>> before = watched.shift(1).rolling(8)
+>>> score = (watched - before.mean()) / before.std()
+>>> alarm = score.abs() > 4
+>>> print(alarm.sum(), 'alarms,', (alarm & truth).sum(), 'in an event')
+8 alarms, 4 in an event
+>>> for t in alarm.index[alarm]:
+...     print(t.strftime('%a %H:%M'), 'event' if truth[t] else '')
+Tue 14:00 event
+Wed 02:00 event
+Wed 04:00
+Wed 07:30
+Thu 13:15
+Fri 02:15
+Sat 17:45 event
+Sun 16:30 event
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What It Sees: Sudden Changes}
+\begin{center}
+\includegraphics[width=0.86\linewidth]{dscoep_ts_an_rolling.png}
+\end{center}
+\begin{itemize}
+\item It catches the spike, the \emph{start} of the hot night, the jump back at 04:00, and the moment the frozen sensor wakes up
+\item It gets used to everything else: after two hours, hot is the new normal
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choosing the Window}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{p{0.2\linewidth}p{0.34\linewidth}p{0.34\linewidth}}
+\toprule
+ & Good & Bad \\
+\midrule
+Short window, few readings & follows fast changes, is ready soon & the spread is a rough guess: many false alarms \\
+Long window, many readings & steady estimate of the spread & includes the daily cycle: slow and blind again \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Start with a window much shorter than the season, and with at least 8 to 10 readings
+\item After a spike, the spike sits \emph{inside} the window for a while. The spread is large and the detector is half blind for 2 hours
+\item Cure: rolling \texttt{median} instead of the mean, and a rolling MAD or a fixed spread from a normal week
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Frozen Sensor Is Too Quiet}
+\begin{itemize}
+\item We have searched for too much change. A frozen sensor shows too \emph{little}
+\item Real readings always jitter. Rolling standard deviation of exactly 0 over 4 readings: suspicious
+\end{itemize}
+\begin{lstlisting}
+# normal, watched: motor temperature in the good and in the second week
+>>> quiet = watched.rolling(4).std() < 0.000001
+>>> print(quiet.sum(), 'alarms, first', quiet.idxmax())
+14 alarms, first 2027-01-14 09:45:00
+>>> print('false alarms in the normal week:',
+...       (normal.rolling(4).std() < 0.000001).sum())
+false alarms in the normal week: 0
+# Frozen since 09:00, noticed at 09:45: four equal readings are needed
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Many Equal Readings Are Suspicious?}
+\begin{itemize}
+\item It depends on the resolution. If a sensor shows whole degrees only, a slow temperature gives the same number many times in a row, and nothing is wrong
+\item Find the longest run of equal readings in a normal week and set the limit above it. Ours is 3, so 4 is the least we can take; 6 would be safer and half an hour slower
+\item Some signals are meant to stand still: the speed of a parked robot is 0 for hours. Check a signal only while it should move
+\item Test before the first real alarm: unplug the sensor and see what your program says
+\end{itemize}
+\begin{lstlisting}
+# normal: motor temperature in the good week
+>>> new_run = normal.diff() != 0             # True where the value changes
+>>> print('longest run', normal.groupby(new_run.cumsum()).size().max())
+longest run 3
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Rolling Statistics}
+\begin{block}{Think About It}
+A battery pack ages, and its temperature creeps up by 0.1$^\circ$C a day for two months. You use a rolling score over the last two hours. What happens?
+\begin{enumerate}
+  \item[A.] It raises an alarm on the first day.
+  \item[B.] It raises an alarm when the rise reaches 3$^\circ$C.
+  \item[C.] It never notices, because the window creeps up as well.
+  \item[D.] It raises an alarm every two hours.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Rolling Statistics}
+\begin{block}{Answer}
+\textbf{Correct: C.} In two hours the temperature rises by less than 0.01$^\circ$C, far below the noise. The window forgets the past, and with it the good old days. For slow changes, compare with something that does not move: a normal week, a forecast, or a fixed limit.
+\end{block}
+\end{frame}

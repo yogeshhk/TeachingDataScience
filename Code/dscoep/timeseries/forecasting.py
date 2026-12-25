@@ -170,8 +170,9 @@ def vibration_study(y):
     print("vibration naive MAE %.3f RMSE %.3f" % scores(test, np.full(14, train.iloc[-1])))
     early, late = y[:-50], y[-50:]                        # one day ahead, 50 times
     one = ARIMA(early, order=(1, 1, 0), trend="t").fit().append(late).predict(late.index[0], late.index[-1])
-    print("vibration one day ahead, 50 days: naive MAE %.3f, ARIMA MAE %.3f"
-          % (scores(late, y.shift(1)[-50:])[0], scores(late, one)[0]))
+    step = (early.iloc[-1] - early.iloc[0]) / (len(early) - 1)
+    print("vibration one day ahead, 50 days: naive MAE %.3f, drift MAE %.3f, ARIMA MAE %.3f"
+          % (scores(late, y.shift(1)[-50:])[0], scores(late, y.shift(1)[-50:] + step)[0], scores(late, one)[0]))
     forecast = fit.get_forecast(14)
     band = forecast.conf_int(alpha=0.05)
     print("vibration band width: day 1 %.2f, day 14 %.2f" % tuple((band.iloc[:, 1] - band.iloc[:, 0]).iloc[[0, -1]]))

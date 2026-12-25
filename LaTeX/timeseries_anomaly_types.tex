@@ -1,0 +1,159 @@
+% Time series: what an anomaly is, kinds of anomaly, sensor or machine, the data.
+% Figures and numbers: Code/dscoep/timeseries/anomaly_detection.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large What Is an Anomaly?}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Robot Has a Bad Week}
+\begin{center}
+\includegraphics[width=0.88\linewidth]{dscoep_ts_an_weeks.png}
+\end{center}
+\begin{itemize}
+\item Motor temperature of a warehouse robot, one value every 15 minutes, two weeks (simulated)
+\item The first week is normal. In the second, four things happen: A, B, C, D
+\item You see A at once. The others take a second look, and nobody can look all day
+\item Goal: a program that raises its hand at the right moment, and only then
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Unusual, Compared with What?}
+\begin{itemize}
+\item An \textbf{anomaly} is a reading, or a group of readings, that does not fit what we expect
+\item So every method has two parts:
+\begin{enumerate}
+\item An idea of \textbf{normal}: a limit, an average, the last few hours, a forecast
+\item A \textbf{distance} from normal, and a line beyond which we raise an alarm
+\end{enumerate}
+\item 42$^\circ$C is normal at noon and strange at three in the morning. The number alone does not tell
+\item An anomaly is not always a fault. A new delivery to unload also makes a motor warm
+\item The other way round, a slow fault may look perfectly normal for days
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Three Kinds of Anomaly}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{dscoep_ts_an_kinds.png}
+\end{center}
+\begin{itemize}
+\item Open circles mark the anomaly
+\item \textbf{Point:} one value far from all others. A spike
+\item \textbf{Contextual:} the value is common, but not at this time
+\item \textbf{Collective:} each value is fine on its own; the group is not. A frozen sensor repeats one good value
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Four Events}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{llp{0.42\linewidth}p{0.22\linewidth}}
+\toprule
+Event & When & What happens & Kind \\
+\midrule
+A & Tuesday 14:00 & one reading 14$^\circ$C too high & point \\
+B & Wednesday 02:00 to 03:45 & 7$^\circ$C warmer than usual at night & contextual \\
+C & Thursday 09:00 to 13:00 & the same value again and again & collective \\
+D & Saturday 12:00 to Sunday night & rises slowly, up to 5$^\circ$C too warm & collective \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item We put the events in ourselves, so we know the right answers and can mark each method like an exam
+\item In real life such a list is rare. Often you have only the normal weeks and a repair log
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Sensor or Machine?}
+\begin{itemize}
+\item An alarm says ``look here''. It does not say whether the \emph{motor} or the \emph{sensor} is ill
+\end{itemize}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{p{0.32\linewidth}p{0.3\linewidth}p{0.3\linewidth}}
+\toprule
+Clue & Points to the sensor & Points to the machine \\
+\midrule
+Speed of the change & 14$^\circ$C in 15 minutes and back: metal cannot do that & slow, over hours \\
+Other sensors & only one is strange & current and vibration change too \\
+Values & frozen, or at the end of the scale & plausible, with normal noise \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item By these clues A and C look like sensor faults, B and D like real heat
+\item Both kinds matter: a robot with a frozen temperature sensor is running blind
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Two Ways to Be Wrong}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+ & Really an anomaly & Really normal \\
+\midrule
+Alarm & hit & \textbf{false alarm} \\
+No alarm & \textbf{miss} & correct silence \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item A miss can cost a motor. A false alarm costs a walk to the robot
+\item False alarms have a second price: after the tenth one, nobody walks any more
+\item A tighter limit gives fewer misses and more false alarms. You choose the balance, no method can do it for you
+\item Ask first: what does each mistake cost here?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Loading the Two Weeks}
+\begin{itemize}
+\item Four readings an hour: $4 \times 24 \times 7 = 672$ a week
+\item We learn ``normal'' from the first week only, and then watch the second one
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> df = pd.read_csv('robot_motor_faults.csv',
+...                  parse_dates=['time'], index_col='time')
+>>> temp = df['motor_temp'].asfreq('15min')
+>>> normal, watched = temp.iloc[:672], temp.iloc[672:]
+>>> truth = df['event'].iloc[672:].notna()       # True during an event
+>>> print(normal.index[0].day_name(), watched.index[0].day_name())
+Monday Monday
+>>> print(normal.min(), normal.max(), '|', watched.min(), watched.max())
+32.8 47.7 | 33.6 60.2
+>>> print(truth.sum(), 'of', len(truth), 'readings belong to an event')
+170 of 672 readings belong to an event
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Kinds of Anomaly}
+\begin{block}{Think About It}
+A shop's electricity use is 8 kW by day and 1 kW at night. One night it stays at 5 kW from midnight to four. Which kind of anomaly is this?
+\begin{enumerate}
+  \item[A.] None: 5 kW lies between 1 and 8, so it is normal.
+  \item[B.] A point anomaly.
+  \item[C.] A contextual anomaly.
+  \item[D.] It cannot be found by a program.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Kinds of Anomaly}
+\begin{block}{Answer}
+\textbf{Correct: C.} The value is not extreme, but for this hour it is five times too high. A limit such as ``above 10 kW'' will never notice it. A program can, if its idea of normal includes the time of day.
+\end{block}
+\end{frame}

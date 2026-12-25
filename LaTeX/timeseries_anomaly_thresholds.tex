@@ -1,0 +1,172 @@
+% Time series: fixed limits, z-score, robust z-score.
+% Figures and numbers: Code/dscoep/timeseries/anomaly_detection.py
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{}
+\begin{center}
+{\Large Thresholds and Z-Scores}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Simplest Alarm: A Fixed Limit}
+\begin{itemize}
+\item ``Raise an alarm above 52$^\circ$C.'' One line of code, runs on any controller, easy to explain
+\item Where does the limit come from?
+\begin{itemize}
+\item From the data sheet: the motor is damaged above this value
+\item From physics: a distance cannot be negative
+\item From experience: never seen above this in a good week
+\end{itemize}
+\item It protects the machine from the worst. Every robot should have such a limit
+\item It knows nothing about the time of day, and it speaks only when the damage is near
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Fixed Limits in Code}
+\begin{itemize}
+\item A second useful limit: how \emph{fast} may the value change? In the normal week the motor never moved by more than 2.4$^\circ$C between two readings
+\end{itemize}
+\begin{lstlisting}
+# normal, watched: motor temperature in the good and in the second week
+>>> hot = watched[watched > 52]
+>>> print(hot)
+time
+2027-01-12 14:00:00    60.2
+Freq: 15min, Name: motor_temp, dtype: float64
+>>> print(normal.diff().abs().max().round(1))      # largest normal step
+2.4
+>>> step = watched.diff().abs()
+>>> print(step[step > 4].round(1).to_string())
+time
+2027-01-12 14:00:00    13.9
+2027-01-12 14:15:00    12.5
+2027-01-13 02:00:00     6.7
+2027-01-13 04:00:00     7.4
+2027-01-14 13:15:00     5.4
+# Up and down again on Tuesday, up and down on Wednesday, one jump on Thursday
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Far Is Far? The Z-Score}
+\begin{itemize}
+\item 5 degrees too much is a lot for a fridge and nothing for an oven. Measure the distance in units of the usual spread:
+\[ z = \frac{\text{reading} - \text{mean}}{\text{standard deviation}} \]
+\item By hand: a normal sensor has mean 25.0 and standard deviation 0.5
+\item Reading 25.8: $z = 0.8/0.5 = 1.6$, nothing special
+\item Reading 27.0: $z = 2.0/0.5 = 4$, very unusual
+\item Reading 23.2: $z = -1.8/0.5 = -3.6$. Too low can be a fault as well, so look at $|z|$
+\item No unit is left, so the same rule, say $|z| > 3$, serves temperature, current and speed
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Often Does Normal Look Strange?}
+\begin{center}
+\small
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrr}
+\toprule
+Alarm if & Share of normal readings & False alarms per week (672 readings) \\
+\midrule
+$|z| > 2$ & 4.55\% & 30.6 \\
+$|z| > 3$ & 0.27\% & 1.8 \\
+$|z| > 4$ & 0.006\% & 0.04, or 1 in about 23 weeks \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item This holds for bell-shaped (normally distributed) noise. Real noise has more large values, so expect more
+\item With one reading a \emph{second}, a week has 604\,800 readings and $|z| > 3$ gives about 1630 false alarms
+\item The more often you look, the higher the limit must be
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Z-Score Meets the Robot}
+\begin{itemize}
+\item Mean and spread come from the normal week, never from the week we are checking
+\end{itemize}
+\begin{lstlisting}
+# normal, watched: motor temperature in the good and in the second week
+>>> m, s = normal.mean(), normal.std()
+>>> print('mean', m.round(1), 'std', s.round(1))
+mean 40.4 std 4.3
+>>> print('normal means', (m - 3 * s).round(1), 'to', (m + 3 * s).round(1))
+normal means 27.5 to 53.3
+>>> z = (watched - m) / s
+>>> print(z[z.abs() > 3].round(1).to_string())
+time
+2027-01-12 14:00:00    4.6
+Freq: 15min
+>>> print('Wednesday 02:00:', watched['2027-01-13 02:00'],
+...       'z =', z['2027-01-13 02:00'].round(1))
+Wednesday 02:00: 42.1 z = 0.4
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Why It Misses Three of Four}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{dscoep_ts_an_zscore.png}
+\end{center}
+\begin{itemize}
+\item The daily cycle is part of the spread. So the standard deviation is 4.3$^\circ$C, although the noise is only 0.5$^\circ$C
+\item The band from 27.5 to 53.3$^\circ$C is so wide that only the spike leaves it
+\item A z-score suits data without trend and season. Remove them first, or choose a better idea of normal
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Big Outlier Can Hide Itself}
+\begin{itemize}
+\item Sometimes there is no clean week. Then mean and spread come from data that contains the anomaly
+\item Readings: 50, 51, 49, 50, 90. Clearly 90 is wrong
+\item Mean: $290/5 = 58$. Standard deviation: 17.9
+\item $z = (90 - 58)/17.9 = 1.79$. No alarm!
+\item The outlier pulled the mean towards itself and blew up the spread. This is called \textbf{masking}
+\item With five values, $|z|$ can never pass 1.79, no matter how wild the outlier is
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Robust Z-Score}
+\begin{itemize}
+\item Use the \textbf{median} instead of the mean, and the \textbf{MAD} instead of the standard deviation
+\item MAD, median absolute deviation: how far is a typical reading from the median?
+\item By hand: median of 49, 50, 50, 51, 90 is 50. Distances 1, 0, 0, 1, 40; sorted 0, 0, 1, 1, 40; so MAD = 1
+\item Multiply by 1.4826 to put it on the scale of a standard deviation (for bell-shaped noise)
+\item Robust $z = (90 - 50)/(1.4826 \times 1) = 27$. Alarm!
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> x = np.array([50, 51, 49, 50, 90])
+>>> print(((x - x.mean()) / x.std(ddof=1)).round(2))
+[-0.45 -0.39 -0.5  -0.45  1.79]
+>>> med = np.median(x)
+>>> mad = np.median(np.abs(x - med))
+>>> print(((x - med) / (1.4826 * mad)).round(2))
+[ 0.    0.67 -0.67  0.   26.98]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Z-Score}
+\begin{block}{Think About It}
+In a good month, the current of a gripper motor has mean 2.0 A and standard deviation 0.1 A, without any cycle. You alarm at $|z| > 3$. Which reading raises an alarm?
+\begin{enumerate}
+  \item[A.] 2.2 A
+  \item[B.] 1.8 A
+  \item[C.] 1.6 A
+  \item[D.] 2.3 A
+\end{enumerate}
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Z-Score}
+\begin{block}{Answer}
+\textbf{Correct: C.} $z = (1.6 - 2.0)/0.1 = -4$. A low current may mean that the gripper closed on nothing. A gives $z = 2$, B gives $-2$, and D gives exactly 3, which is on the line but not beyond it.
+\end{block}
+\end{frame}

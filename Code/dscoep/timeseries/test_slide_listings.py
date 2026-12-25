@@ -9,6 +9,7 @@ Listings that need data which is not in the repo are skipped until the data is t
 Run: conda activate genai && python -m pytest test_slide_listings.py -v
 """
 import contextlib
+import functools
 import io
 import os
 import re
@@ -30,10 +31,29 @@ def _series(name, column):
     return pd.read_csv(DATA_DIR / name, parse_dates=["time"], index_col="time")[column]
 
 
+def _expected():
+    from statsmodels.tsa.holtwinters import ExponentialSmoothing
+    y = _series("robot_motor_faults.csv", "motor_temp").asfreq("15min")
+    fit = ExponentialSmoothing(y.iloc[:672], trend="add", seasonal="add", seasonal_periods=96).fit()
+    return fit.fittedvalues, fit.forecast(672)
+
+
+@functools.lru_cache
+def _residuals():
+    y = _series("robot_motor_faults.csv", "motor_temp").asfreq("15min")
+    fitted, forecast = _expected()
+    return y.iloc[:672] - fitted, y.iloc[672:] - forecast
+
+
 CONTEXT = {
     "temp": lambda: _series("robot_motor_temperature.csv", "motor_temp"),
     "hourly": lambda: _series("robot_motor_temperature.csv", "motor_temp").asfreq("5min").interpolate()
     .resample("1h").mean(),
+    "normal": lambda: _series("robot_motor_faults.csv", "motor_temp").asfreq("15min").iloc[:672],
+    "watched": lambda: _series("robot_motor_faults.csv", "motor_temp").asfreq("15min").iloc[672:],
+    "truth": lambda: _series("robot_motor_faults.csv", "event").iloc[672:].notna(),
+    "residual_normal": lambda: _residuals()[0].copy(),
+    "residual": lambda: _residuals()[1].copy(),
 }
 
 
