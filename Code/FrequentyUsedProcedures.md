@@ -5,6 +5,8 @@
 https://medium.com/google-cloud/gemma-for-gst-4595d5f60b6b
 Need HuggingFace API Token, access approval to Gemma–7b-it,
 
+Note: the data file `cbic-gst_gov_in_fgaq.csv` is no longer distributed in the Sarvadnya repository, so the link below does not work.
+
 ```
 dataset:
 url = "https://raw.githubusercontent.com/yogeshhk/Sarvadnya/master/src/ludwig/data/cbic-gst_gov_in_fgaq.csv"

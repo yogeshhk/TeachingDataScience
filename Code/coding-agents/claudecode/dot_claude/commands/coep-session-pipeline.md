@@ -1,6 +1,6 @@
 ---
 name: coep-session-pipeline
-description: Runs the repeatable pipeline for one session of the MLCoEP course (AI-ML for Mechanical Engineers, 20 one-hour sessions at CoEP) in the TeachingDataScience repo. Grounds in the repo rules, plans sourcing and waits for approval, authors or revises the session's topic files with verified numbers and mechanical-engineering examples, compiles through the per-session drivers using the copy, compile, verify, re-retire procedure, waits for the author's own review, runs /upgrade-deck, and delivers the PDFs to the agreed folders. Use when the user asks to "develop MLCoEP session N", "revise the CoEP session on X", "build out the next CoEP session", or calls /coep-session-pipeline. COEP-specific: only for the TeachingDataScience repo. Not for the quantum courses (use /qt-lecture-pipeline).
+description: Runs the repeatable pipeline for one session of the MLCoEP course (AI-ML for Mechanical Engineers, 20 one-hour sessions at CoEP) in the TeachingDataScience repo. Grounds in the repo rules, plans sourcing and waits for approval, authors or revises the session's topic files with verified numbers and mechanical-engineering examples, compiles through temporary per-session drivers using the create, compile, verify, remove procedure, waits for the author's own review, runs /upgrade-deck, and delivers the PDFs to the agreed folders. Use when the user asks to "develop MLCoEP session N", "revise the CoEP session on X", "build out the next CoEP session", or calls /coep-session-pipeline. COEP-specific: only for the TeachingDataScience repo. Not for the quantum courses (use /qt-lecture-pipeline).
 ---
 
 # COEP Session Pipeline (MLCoEP, TeachingDataScience)
@@ -29,9 +29,9 @@ omitted, ask which session. Do not guess.
   `ml_kmeans_cars_case_study.tex`).
 - `LaTeX/course_mlcoep_content.tex` and `Main_Course_MLCoEP_{Presentation,CheatSheet}.tex`: the combined
   course. Never compile these (see below).
-- `LaTeX/_retired/mlcoep_session_drivers/Main_Seminar_MLCoEP_Session_<N>_<Name>_{Presentation,CheatSheet}.tex`:
-  the per-session drivers. The folder name says "retired", but these are the active way to compile one
-  session at a time.
+- `Main_Seminar_MLCoEP_Session_<N>_<Name>_{Presentation,CheatSheet}.tex`: the per-session drivers. They
+  are not in the repo (see `AUTHORING.md`). `LaTeX/create_seminar_drivers_fixed.sh` holds the driver
+  templates and the session short names; a driver pair lives in `LaTeX/` root only while compiling.
 - `LaTeX/template_presentation.tex` and `template_cheatsheet.tex`: shared templates.
 - `Code/mlcoep/` (README, environment, datasets, sessions) and `Code/ml/` (data such as `cars.csv`): the
   code and data behind the slides.
@@ -104,8 +104,9 @@ Compile one session at a time with its own drivers. Do **not** compile the combi
 (`Main_Course_MLCoEP_*`) or any multi-workshop deck; it has been killed after 16 minutes and more than
 124 MB, and the repo forbids it without the author's say.
 
-- Copy (do not move) the session's two drivers from `LaTeX/_retired/mlcoep_session_drivers/` into `LaTeX/`.
-  They resolve the templates relative to their own folder.
+- Create the session's two drivers in `LaTeX/` root from the templates in
+  `create_seminar_drivers_fixed.sh`, with the Write tool. Do not run the script: it writes every session's
+  pair at once. If the session is not in its list, ask for the short name.
 - From `LaTeX/`, run `texify -cp --pdf <driver>.tex` for the Presentation and for the CheatSheet.
 - Read the log for real errors. The closing-page QR footline overfull and the per-frame plus-3.98 pt
   navigation-bar overfull are known cosmetic artifacts; leave them.
@@ -113,8 +114,8 @@ Compile one session at a time with its own drivers. Do **not** compile the combi
   changed diagram, table or code block. Overflow is silent in the log. Check the CheatSheet separately for
   dropped floats and cut-off columns.
 - Re-derive every number in every diagram and worked example.
-- When the checks are done, move the two drivers back into `_retired/mlcoep_session_drivers/` and delete
-  all build litter (`.aux .log .nav .out .snm .toc .vrb`) and any PDF left beside the sources in `LaTeX/`.
+- When the checks are done and the PDFs are copied (see below), remove the two drivers and delete all
+  build litter (`.aux .log .nav .out .snm .toc .vrb`) and any PDF left beside the sources in `LaTeX/`.
 
 ## The author's review
 

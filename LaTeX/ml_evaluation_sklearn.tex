@@ -68,28 +68,105 @@ print("Accuracy: %.3f (%.3f)" % (results.mean(), results.std()))
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Logarithmic Loss}
+\begin{frame}[fragile]\frametitle{Confusion Matrix}
 
+\adjustbox{valign=t}{%
+\begin{minipage}{0.56\linewidth}%
 	\begin{itemize}
-	\item Logarithmic loss (or logloss) is a performance metric for evaluating the predictions of probabilities of membership to a given class.
-	\item The scalar probability between 0 and 1 can be seen as a measure of confidence for a prediction by an algorithm. Predictions that are correct or incorrect are rewarded or punished proportionally to the confidence of the prediction.
+	\item The confusion matrix presents the accuracy of a model with two or more classes.
+	\item Each cell counts how often an actual class was predicted as a given class.
+	\item Correct predictions land on the diagonal, every mistake lands off it.
+	\item The two mistakes are not the same: a false positive is a false alarm, a false negative is a miss.
 	\end{itemize}
-	
+\end{minipage}%
+}%
+\hfill%
+\adjustbox{valign=t}{%
+\begin{minipage}{0.4\linewidth}%
+\begin{center}
+\begin{tikzpicture}[scale=0.62]
+\fill[gray!20] (0,2) rectangle (2,4);
+\fill[gray!20] (2,0) rectangle (4,2);
+\draw (0,0) grid[step=2] (4,4);
+\node[font=\tiny] at (1,3) {TN};
+\node[font=\tiny] at (3,3) {FP};
+\node[font=\tiny] at (1,1) {FN};
+\node[font=\tiny] at (3,1) {TP};
+\node[font=\tiny] at (1,4.4) {pred 0};
+\node[font=\tiny] at (3,4.4) {pred 1};
+\node[font=\tiny,rotate=90] at (-0.4,3) {actual 0};
+\node[font=\tiny,rotate=90] at (-0.4,1) {actual 1};
+\end{tikzpicture}
+\end{center}
+\tiny{The shaded diagonal holds the correct predictions. Everything off it is an error.}
+\end{minipage}%
+}%
+
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Logarithmic Loss}
-Smaller logloss is better with 0 representing a perfect logloss. \texttt{cross\_val\_score()} reports it negated (\texttt{neg\_log\_loss}), so that a larger score is better.
+\begin{frame}[fragile]\frametitle{Confusion Matrix}
+The majority of the predictions fall on the diagonal line of the matrix (which are correct predictions).
 \begin{lstlisting}
+from sklearn.metrics import confusion_matrix
+
+test_size = 0.33
 seed = 7
-kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
+X_train, X_test, y_train, y_test = model_selection.train_test_split(X, y, test_size=test_size, random_state=seed)
 model = LogisticRegression(max_iter=1000)
-scoring = 'neg_log_loss'
-results = model_selection.cross_val_score(model, X, y, cv=kfold, scoring=scoring)
-print("Logloss: %.3f (%.3f)" % (results.mean(), results.std()))
+model.fit(X_train, y_train)
+predicted = model.predict(X_test)
+matrix = confusion_matrix(y_test, predicted)
+print(matrix)
 
 # Output:
-# Logloss: -0.485 (0.057)
+# [[142  20]
+#  [ 34  58]]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Precision, Recall and F1}
+For one class, here diabetic (1), from the matrix: TP = 58, FP = 20, FN = 34.
+\begin{itemize}
+\item Precision $= \frac{TP}{TP + FP} = \frac{58}{78} \approx 0.74$: of those we flagged, how many really are diabetic?
+\item Recall $= \frac{TP}{TP + FN} = \frac{58}{92} \approx 0.63$: of the diabetic cases, how many did we catch?
+\item F1 $= 2 \times \frac{precision \times recall}{precision + recall} \approx 0.68$: their harmonic mean, high only when both are high.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Classification Report}
+
+	\begin{itemize}
+	\item Scikit-learn does provide a convenience report when working on classification problems to give you a quick idea of the accuracy of a model using a number of measures.
+	\item The classification\_report() function displays the precision, recall, f1-score and support for each class.
+	\end{itemize}
+
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Classification Report}
+Read each class separately: recall for the diabetic class (1.0) is only 0.63, so 34 of 92 cases are missed.
+\begin{lstlisting}
+from sklearn.metrics import classification_report
+
+test_size = 0.33
+seed = 7
+X_train, X_test, y_train, y_test = model_selection.train_test_split(X, y, test_size=test_size, random_state=seed)
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
+predicted = model.predict(X_test)
+report = classification_report(y_test, predicted)
+print(report)
+
+# Output:
+#               precision    recall  f1-score   support
+#          0.0       0.81      0.88      0.84       162
+#          1.0       0.74      0.63      0.68        92
+#     accuracy                           0.79       254
+#    macro avg       0.78      0.75      0.76       254
+# weighted avg       0.78      0.79      0.78       254
 \end{lstlisting}
 \end{frame}
 
@@ -146,26 +223,6 @@ print("Logloss: %.3f (%.3f)" % (results.mean(), results.std()))
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{What is AUC?}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item The AUC is the area under the ROC curve.
-\item It gives us a good idea of how well the model performs.
-\item AUC indicates how well the probabilities from the positive classes are separated from the negative classes.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.8\linewidth]{roc6}
-\end{center}
-\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}[fragile]\frametitle{ROC AUC: A Worked Picture}
 
 \begin{columns}
@@ -186,162 +243,9 @@ print("Logloss: %.3f (%.3f)" % (results.mean(), results.std()))
 \end{columns}
 \end{frame}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: A Well-Separated Classifier}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item Where the two bell curves, Negatives and Positives, barely overlap, the classifier separates the classes well.
-\item Only a small band in the middle is ambiguous.
-\item A threshold placed in that gap gives high accuracy either way.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass3}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: A Poor Classifier}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item If the classifier is not good, there is far more overlap in the middle: many misclassifications.
-\item Regardless of where the threshold is placed, accuracy stays bad.
-\item The ROC curve shifts away from the top-left corner: more errors, at every threshold.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass5}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: Sweeping All Thresholds}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item Plot TPR vs.\ FPR for every possible threshold, not just one.
-\item The ROC curve visualizes how far the classifier is from the ideal top-left corner across all thresholds at once.
-\item The worst classifier is the diagonal line: 50\%, random chance.
-\item To reduce this whole curve to one comparable number, use the Area Under it.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass8}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: Reading the Area}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item AUC is the area under the ROC curve, divided by the whole square: e.g.\ 0.8 here.
-\item A poor (diagonal-line) classifier has area 0.5. The best possible classifier has area 1.
-\item Class balance does not affect the AUC calculation itself.
-\item Where exactly to set the threshold is a business decision, made after AUC tells you the model is worth deploying.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass9}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Area Under ROC Curve}
-
-\adjustbox{valign=t}{%
-\begin{minipage}{0.56\linewidth}%
-	\begin{itemize}
-	\item Area under ROC Curve (AUC) measures how well a binary classifier separates positive cases from negative cases.
-	\item An area of 1.0 is a perfect model, an area of 0.5 is no better than random.
-	\item The curve trades off sensitivity (the true positive rate, also called recall) against specificity (the true negative rate).
-	\end{itemize}
-\end{minipage}%
-}%
-\hfill%
-\adjustbox{valign=t}{%
-\begin{minipage}{0.4\linewidth}%
-\begin{center}
-\begin{tikzpicture}[scale=0.62]
-\fill[gray!20] (0,0) .. controls (0.4,2.4) and (1.6,3.4) .. (4,4) -- (4,0) -- cycle;
-\draw[->] (0,0) -- (4.4,0) node[right,font=\tiny] {FPR};
-\draw[->] (0,0) -- (0,4.4) node[above,font=\tiny] {TPR};
-\draw[dashed] (0,0) -- (4,4);
-\draw[very thick] (0,0) .. controls (0.4,2.4) and (1.6,3.4) .. (4,4);
-\node[font=\tiny] at (2.5,1.5) {AUC};
-\node[font=\tiny,rotate=45] at (2.9,2.5) {random};
-\node[font=\tiny] at (0,-0.3) {0};
-\node[font=\tiny] at (4,-0.3) {1};
-\end{tikzpicture}
-\end{center}
-\tiny{The shaded area under the curve is the AUC. The dashed diagonal is a coin-flip model.}
-\end{minipage}%
-}%
-
-\begin{block}{Intuition}
-AUC = 0.5 isn't ``50\% accurate'': it means the model ranks positive and negative cases no better than a coin flip. AUC is threshold-free: it asks how often the model scores a random positive case above a random negative one. That is why it stays meaningful even when the classes are wildly imbalanced, unlike plain accuracy.
-\end{block}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Area Under ROC Curve}
-The AUC is relatively close to 1 and greater than 0.5, suggesting some skill in the predictions.
-\begin{lstlisting}
-seed = 7
-kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
-model = LogisticRegression(max_iter=1000)
-scoring = 'roc_auc'
-results = model_selection.cross_val_score(model, X, y, cv=kfold, scoring=scoring)
-print("AUC: %.3f (%.3f)" % (results.mean(), results.std()))
-
-# Output:
-# AUC: 0.829 (0.047)
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: Evaluation Metrics}
-\begin{block}{Think About It}
-A ``always predict No Cancer'' model that is 99\% accurate on a 99-to-1 imbalanced dataset is useless. What is its AUC, and what does that tell you about which metric to trust here?
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: Evaluation Metrics}
-\begin{block}{Answer}
-Its AUC is 0.5, the diagonal, same as random guessing. That model hands every patient the identical score, so it produces no ordering at all, and AUC measures exactly that ordering. Accuracy was flattered by the 99-to-1 class split; AUC was not, because it sweeps every threshold instead of trusting one. On an imbalanced problem, an accuracy near the majority-class share tells you almost nothing: read the confusion matrix and the AUC before believing a model is good.
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% Tier 2, added 2026-08-22: the remaining 8 of the original ~18-frame
-% ml_logisticregression_rocauc.tex block (see the "Restored from" comment above this section),
-% the mechanical how-to-compute-it half the Aug 2026 curation deliberately left out to keep the
-% intuition tier light. Kept as its own block after the Quick Check above rather than interleaved
-% into the tier-1 sequence, so an instructor short on time can skip straight to Confusion Matrix.
+% Threshold mechanics come before the ROC curve and the AUC; an instructor short on time can skip
+% the computing frames.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}[fragile]\frametitle{ROC: Setting a Threshold}
 
@@ -456,6 +360,7 @@ Its AUC is 0.5, the diagonal, same as random guessing. That model hands every pa
 \begin{columns}
 \begin{column}[T]{0.5\linewidth}
 \begin{itemize}
+\item A second, weaker classifier, with more overlap between the two humps than the one on the earlier threshold picture.
 \item At threshold 0.5: TPR is the Positives pixels to the right of the line (about 230) over 250 actual positives, so $230/250 = 0.92$.
 \item FPR is the Negatives pixels to the right of the line (about 125) over 250 actual negatives, so $125/250 = 0.5$.
 \item That plots the next point, at $x=0.5$, $y=0.92$.
@@ -469,6 +374,176 @@ Its AUC is 0.5, the diagonal, same as random guessing. That model hands every pa
 \tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
 \end{column}
 \end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{ROC AUC: A Well-Separated Classifier}
+
+\begin{columns}
+\begin{column}[T]{0.5\linewidth}
+\begin{itemize}
+\item Where the two bell curves, Negatives and Positives, barely overlap, the classifier separates the classes well.
+\item Only a small band in the middle is ambiguous.
+\item A threshold placed in that gap gives high accuracy either way.
+\end{itemize}
+\end{column}
+\begin{column}[T]{0.5\linewidth}
+\begin{center}
+\includegraphics[width=0.9\linewidth]{binclass3}
+\end{center}
+\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+\end{column}
+\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{ROC AUC: A Poor Classifier}
+
+\begin{columns}
+\begin{column}[T]{0.5\linewidth}
+\begin{itemize}
+\item If the classifier is not good, there is far more overlap in the middle: many misclassifications.
+\item Regardless of where the threshold is placed, accuracy stays bad.
+\item The ROC curve shifts away from the top-left corner: more errors, at every threshold.
+\end{itemize}
+\end{column}
+\begin{column}[T]{0.5\linewidth}
+\begin{center}
+\includegraphics[width=0.9\linewidth]{binclass5}
+\end{center}
+\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+\end{column}
+\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{ROC AUC: Sweeping All Thresholds}
+
+\begin{columns}
+\begin{column}[T]{0.5\linewidth}
+\begin{itemize}
+\item Plot TPR vs.\ FPR for every possible threshold, not just one.
+\item The ROC curve visualizes how far the classifier is from the ideal top-left corner across all thresholds at once.
+\item The worst classifier is the diagonal line: 50\%, random chance.
+\item To reduce this whole curve to one comparable number, use the Area Under it.
+\end{itemize}
+\end{column}
+\begin{column}[T]{0.5\linewidth}
+\begin{center}
+\includegraphics[width=0.9\linewidth]{binclass8}
+\end{center}
+\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+\end{column}
+\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{ROC AUC: Reading the Area}
+
+\begin{columns}
+\begin{column}[T]{0.5\linewidth}
+\begin{itemize}
+\item AUC is the area under the ROC curve, divided by the whole square: e.g.\ 0.8 here.
+\item A poor (diagonal-line) classifier has area 0.5. The best possible classifier has area 1.
+\item Class balance does not affect the AUC calculation itself.
+\item Where exactly to set the threshold is a business decision, made after AUC tells you the model is worth deploying.
+\end{itemize}
+\end{column}
+\begin{column}[T]{0.5\linewidth}
+\begin{center}
+\includegraphics[width=0.9\linewidth]{binclass9}
+\end{center}
+\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+\end{column}
+\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What is AUC?}
+
+\begin{columns}
+\begin{column}[T]{0.5\linewidth}
+\begin{itemize}
+\item The AUC is the area under the ROC curve.
+\item It gives us a good idea of how well the model performs.
+\item AUC indicates how well the probabilities from the positive classes are separated from the negative classes.
+\end{itemize}
+\end{column}
+\begin{column}[T]{0.5\linewidth}
+\begin{center}
+\includegraphics[width=0.8\linewidth]{roc6}
+\end{center}
+\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
+\end{column}
+\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Area Under ROC Curve}
+
+\adjustbox{valign=t}{%
+\begin{minipage}{0.56\linewidth}%
+	\begin{itemize}
+	\item Area under ROC Curve (AUC) measures how well a binary classifier separates positive cases from negative cases.
+	\item An area of 1.0 is a perfect model, an area of 0.5 is no better than random.
+	\item The curve trades off sensitivity (the true positive rate, also called recall) against specificity (the true negative rate).
+	\end{itemize}
+\end{minipage}%
+}%
+\hfill%
+\adjustbox{valign=t}{%
+\begin{minipage}{0.4\linewidth}%
+\begin{center}
+\begin{tikzpicture}[scale=0.62]
+\fill[gray!20] (0,0) .. controls (0.4,2.4) and (1.6,3.4) .. (4,4) -- (4,0) -- cycle;
+\draw[->] (0,0) -- (4.4,0) node[right,font=\tiny] {FPR};
+\draw[->] (0,0) -- (0,4.4) node[above,font=\tiny] {TPR};
+\draw[dashed] (0,0) -- (4,4);
+\draw[very thick] (0,0) .. controls (0.4,2.4) and (1.6,3.4) .. (4,4);
+\node[font=\tiny] at (2.5,1.5) {AUC};
+\node[font=\tiny,rotate=45] at (2.9,2.5) {random};
+\node[font=\tiny] at (0,-0.3) {0};
+\node[font=\tiny] at (4,-0.3) {1};
+\end{tikzpicture}
+\end{center}
+\tiny{The shaded area under the curve is the AUC. The dashed diagonal is a coin-flip model.}
+\end{minipage}%
+}%
+
+\begin{block}{Intuition}
+AUC = 0.5 isn't ``50\% accurate'': it means the model ranks positive and negative cases no better than a coin flip. AUC is threshold-free: it asks how often the model scores a random positive case above a random negative one. That is why it stays meaningful even when the classes are wildly imbalanced, unlike plain accuracy.
+\end{block}
+
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Area Under ROC Curve}
+The AUC is relatively close to 1 and greater than 0.5, suggesting some skill in the predictions.
+\begin{lstlisting}
+seed = 7
+kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
+model = LogisticRegression(max_iter=1000)
+scoring = 'roc_auc'
+results = model_selection.cross_val_score(model, X, y, cv=kfold, scoring=scoring)
+print("AUC: %.3f (%.3f)" % (results.mean(), results.std()))
+
+# Output:
+# AUC: 0.829 (0.047)
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Evaluation Metrics}
+\begin{block}{Think About It}
+A ``always predict No Cancer'' model that is 99\% accurate on a 99-to-1 imbalanced dataset is useless. What is its AUC, and what does that tell you about which metric to trust here?
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Quick Check: Evaluation Metrics}
+\begin{block}{Answer}
+Its AUC is 0.5, the diagonal, same as random guessing. That model hands every patient the identical score, so it produces no ordering at all, and AUC measures exactly that ordering. Accuracy was flattered by the 99-to-1 class split; AUC was not, because it sweeps every threshold instead of trusting one. On an imbalanced problem, an accuracy near the majority-class share tells you almost nothing: read the confusion matrix and the AUC before believing a model is good.
+\end{block}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -490,6 +565,32 @@ Its AUC is 0.5, the diagonal, same as random guessing. That model hands every pa
 \tiny{(Ref: Introduction to Data Science - Analytics Vidhya)}
 \end{column}
 \end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Logarithmic Loss}
+
+	\begin{itemize}
+	\item Logarithmic loss (or logloss) is a performance metric for evaluating the predictions of probabilities of membership to a given class.
+	\item The scalar probability between 0 and 1 can be seen as a measure of confidence for a prediction by an algorithm. Predictions that are correct or incorrect are rewarded or punished proportionally to the confidence of the prediction.
+	\end{itemize}
+
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Logarithmic Loss}
+Smaller logloss is better with 0 representing a perfect logloss. \texttt{cross\_val\_score()} reports it negated (\texttt{neg\_log\_loss}), so that a larger score is better.
+\begin{lstlisting}
+seed = 7
+kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
+model = LogisticRegression(max_iter=1000)
+scoring = 'neg_log_loss'
+results = model_selection.cross_val_score(model, X, y, cv=kfold, scoring=scoring)
+print("Logloss: %.3f (%.3f)" % (results.mean(), results.std()))
+
+# Output:
+# Logloss: -0.485 (0.057)
+\end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -514,100 +615,6 @@ Log loss is the penalty for being confidently wrong. Predicting 0.9 for a case t
 \tiny{(Ref: Introduction to Data Science - Analytics Vidhya)}
 \end{column}
 \end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Confusion Matrix}
-
-\adjustbox{valign=t}{%
-\begin{minipage}{0.56\linewidth}%
-	\begin{itemize}
-	\item The confusion matrix presents the accuracy of a model with two or more classes.
-	\item Each cell counts how often an actual class was predicted as a given class.
-	\item Correct predictions land on the diagonal, every mistake lands off it.
-	\item The two mistakes are not the same: a false positive is a false alarm, a false negative is a miss.
-	\end{itemize}
-\end{minipage}%
-}%
-\hfill%
-\adjustbox{valign=t}{%
-\begin{minipage}{0.4\linewidth}%
-\begin{center}
-\begin{tikzpicture}[scale=0.62]
-\fill[gray!20] (0,2) rectangle (2,4);
-\fill[gray!20] (2,0) rectangle (4,2);
-\draw (0,0) grid[step=2] (4,4);
-\node[font=\tiny] at (1,3) {TN};
-\node[font=\tiny] at (3,3) {FP};
-\node[font=\tiny] at (1,1) {FN};
-\node[font=\tiny] at (3,1) {TP};
-\node[font=\tiny] at (1,4.4) {pred 0};
-\node[font=\tiny] at (3,4.4) {pred 1};
-\node[font=\tiny,rotate=90] at (-0.4,3) {actual 0};
-\node[font=\tiny,rotate=90] at (-0.4,1) {actual 1};
-\end{tikzpicture}
-\end{center}
-\tiny{The shaded diagonal holds the correct predictions. Everything off it is an error.}
-\end{minipage}%
-}%
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Confusion Matrix}
-The majority of the predictions fall on the diagonal line of the matrix (which are correct predictions).
-\begin{lstlisting}
-from sklearn.metrics import confusion_matrix
-
-test_size = 0.33
-seed = 7
-X_train, X_test, y_train, y_test = model_selection.train_test_split(X, y, test_size=test_size, random_state=seed)
-model = LogisticRegression(max_iter=1000)
-model.fit(X_train, y_train)
-predicted = model.predict(X_test)
-matrix = confusion_matrix(y_test, predicted)
-print(matrix)
-
-# Output:
-# [[142  20]
-#  [ 34  58]]
-\end{lstlisting}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Classification Report}
-
-	\begin{itemize}
-	\item Scikit-learn does provide a convenience report when working on classification problems to give you a quick idea of the accuracy of a model using a number of measures.
-	\item The classification\_report() function displays the precision, recall, f1-score and support for each class.
-	\end{itemize}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Classification Report}
-Read each class separately: recall for the diabetic class (1.0) is only 0.63, so 34 of 92 cases are missed.
-\begin{lstlisting}
-from sklearn.metrics import classification_report
-
-test_size = 0.33
-seed = 7
-X_train, X_test, y_train, y_test = model_selection.train_test_split(X, y, test_size=test_size, random_state=seed)
-model = LogisticRegression(max_iter=1000)
-model.fit(X_train, y_train)
-predicted = model.predict(X_test)
-report = classification_report(y_test, predicted)
-print(report)
-
-# Output:
-#               precision    recall  f1-score   support
-#          0.0       0.81      0.88      0.84       162
-#          1.0       0.74      0.63      0.68        92
-#     accuracy                           0.79       254
-#    macro avg       0.78      0.75      0.76       254
-# weighted avg       0.78      0.79      0.78       254
-\end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

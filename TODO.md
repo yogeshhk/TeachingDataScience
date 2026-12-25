@@ -16,8 +16,10 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 - [ ] Author: review the Python and NLP decks (PDFs in ToPrint). Several run well past 60 slides; the presenter skips.
 - [ ] Author: send the approval mail for replacing the unit (draft is outside the repo), with the syllabus PDF.
 - [ ] Review the draft session plan, `Admin/Course_DS_CoEP_plan.md`.
-- [ ] Deck review, judgement calls still open (list in `DSCoEP_review.md` beside the repos): deck lengths, frame
-  order in model evaluation, and the other points under its judgement calls.
+- [ ] Author decides on the judgement calls left in `DSCoEP_review.md` (beside the repos): the syllabus gaps (Jupyter,
+  machine translation, overlap with the co-teacher). Deck lengths stay: the presenter skips.
+- [ ] Author: the accuracy table picture `class7` (classification evaluation) names GREEN and RED; replace it for
+  black-and-white cheat sheets.
 - [ ] Not run for lack of data or packages: `ne_chunk` (`maxent_ne_chunker_tab`), `help.upenn_tagset`
   (`tagsets_json`), Brown corpus listings, and the Bokeh demos (`bokeh`, `bokeh_sampledata` not in `genai`).
 - [ ] Author: review the drafted time series decks (PDFs in ToPrint).
@@ -27,13 +29,17 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 
 ## Open
 Critical only, in order. Light cleanup, no major restructuring and no history rewrite (it would break the forks).
-- [ ] Notebooks with replaced model names (checked statically, not run): `temperature=0` without
-  `reasoning_effort="none"` remains in cells whose saved output an edit would clear (`pe-chatgpt-adversarial`, the second
-  call in `pe-chatgpt-intro`) and in some LangChain and LlamaIndex constructors; add it when they are next run.
+- [ ] Notebooks with replaced model names (checked statically, not run): add `reasoning_effort="none"` when next run in
+  the cells whose saved output an edit would clear (`pe-chatgpt-adversarial`, the second call in `pe-chatgpt-intro`,
+  `langchain_101-2-streamlit_document_search`, `llamaindex_runllama_5_retrieval`).
+- [ ] LlamaIndex `OpenAI(...)` constructors with no temperature still send the library default, which these models
+  reject without `additional_kwargs={"reasoning_effort": "none"}`; the installed `llama-index-llms-openai` may also not
+  know the new model names. Fix and test when those notebooks are next run.
 - [ ] Rebuild the other decks that include the changed topic files at their next delivery (41 driver families).
 - [ ] `gpt-4o` and `gpt-4.1` shut down on 2027-01-14: none is left in live code; recheck notebook outputs only if re-run.
-- [ ] The MLCoEP per-session drivers are not in the repo, and `coep-session-pipeline.md` (under
-  `Code/coding-agents/claudecode/dot_claude/commands/` and the live skill) still points to `LaTeX/_retired/`.
+- [ ] Author: copy the corrected `coep-session-pipeline.md` (under `Code/coding-agents/claudecode/dot_claude/commands/`)
+  over the live one in the user `.claude/commands/` folder.
+- [ ] `LaTeX/create_seminar_drivers_fixed.sh` has no short name for the last MLCoEP session.
 - [ ] Author decides: remove the unused CIFAR-10 copy in `Code/ml/data`; what stays public in `Admin/`.
 
 Standing rule, applied when a deck is next delivered or rebuilt: decks are in theme colour, but the content must not

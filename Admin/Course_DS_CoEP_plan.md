@@ -25,12 +25,12 @@ Decks built 2026-12-25, for the author's review: `Main_Seminar_DSCoEP_Python_*`.
 
 | Session | Built from | Slides | Fill |
 |---|---|---|---|
-| NumPy and SciPy | `python_intro_numpy`, `python_intro_scipy` | 65 | full |
+| NumPy and SciPy | `python_intro_numpy`, `python_intro_scipy` | 66 | full |
 | Pandas | `python_intro_pandas` | 65 | full |
-| Data munging | `data_preparation_short` | 56 | full |
+| Data munging | `data_preparation_short` | 57 | full |
 | Machine learning in Python | `ml_intro_sklearn`, `ml_pipelineexercise`, `ml_sklearn_workflow` (new) | 54 | full |
-| Evaluating a model | `ml_evaluation_sklearn` | 43 | check overlap with the co-teacher |
-| Plots: static and interactive | `python_plotting`, `python_intro_bokeh` | 51 | full |
+| Evaluating a model | `ml_evaluation_sklearn` | 44 | check overlap with the co-teacher |
+| Plots: static and interactive | `python_plotting`, `python_intro_bokeh` | 48 | full |
 
 ## Natural language processing
 
@@ -43,7 +43,7 @@ Decks built 2026-12-25, for the author's review: `Main_Seminar_DSCoEP_NLP_*`.
 | Processing text | `nlp_processing`, `nlp_processing_nltk` | 60 | full |
 | Text representation | `nlp_embedding_overview` | 74 | full |
 | Classification and clustering | `nlp_classification`, `nlp_classification_nltk`, `nlp_clustering` | 60 | full |
-| Tagging and named entities | `nlp_pos`, `nlp_ner`, `nlp_pos_nltk`, `nlp_ner_spacy` | 80 | full |
+| Tagging and named entities | `nlp_pos`, `nlp_ner`, `nlp_pos_nltk`, `nlp_ner_spacy` | 81 | full |
 
 ## In the syllabus, with no slides yet
 - Jupyter and machine translation.
