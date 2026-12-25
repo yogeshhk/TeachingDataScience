@@ -4,7 +4,7 @@ Adapted from the LlamaIndex "Llama 3 with Groq" cookbook:
     https://docs.llamaindex.ai/en/stable/examples/cookbooks/llama3_cookbook_groq/
 The file name is kept for history; the default model is now a small local one served by LM Studio
 (see local_models.py). Groq is an optional alternative: set GROQ_API_KEY and use
-    from llama_index.llms.groq import Groq; llm = Groq(model="llama-3.1-8b-instant")
+    from llama_index.llms.groq import Groq; llm = Groq(model="openai/gpt-oss-20b")
 (the original llama3-8b-8192 and llama3-70b-8192 ids are retired).
 
 main() runs the ReAct agent. The other recipes are functions you can call one by one.

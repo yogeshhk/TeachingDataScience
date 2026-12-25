@@ -5,7 +5,7 @@ boilerplate so each example shows only its agent.
 
 Settings come from environment variables:
 - GOOGLE_API_KEY: the Gemini API key (never type it into a file)
-- GEMINI_MODEL (default "gemini-2.5-flash"): the Gemini model id
+- GEMINI_MODEL (default "gemini-3.5-flash-lite"): the Gemini model id
 """
 import asyncio
 import os
@@ -13,7 +13,7 @@ import os
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 APP_NAME = "adk_examples"
 
 

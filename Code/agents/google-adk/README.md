@@ -12,7 +12,7 @@ conda activate google-adk
 set GOOGLE_API_KEY=your_gemini_api_key   # environment variable only, never a file in this repo
 ```
 
-Optional: `GEMINI_MODEL` picks the model (default `gemini-2.5-flash`).
+Optional: `GEMINI_MODEL` picks the model (default `gemini-3.5-flash-lite`).
 
 ## Files
 

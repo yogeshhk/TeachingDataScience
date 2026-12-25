@@ -35,7 +35,7 @@ def build_model(kind="server"):
         )
     # Cloud alternative in one line (needs the provider key in the environment):
     # from langchain.chat_models import init_chat_model
-    # return init_chat_model("groq:llama-3.3-70b-versatile", temperature=0.7, timeout=30, max_tokens=1000)
+    # return init_chat_model("groq:openai/gpt-oss-120b", temperature=0.7, timeout=30, max_tokens=1000)
     return get_llm(temperature=0.7, max_tokens=1000, timeout=120)
 
 

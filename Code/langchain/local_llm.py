@@ -14,9 +14,9 @@ Environment variables (all optional):
 
 Cloud providers are optional alternatives; keys only ever come from the environment, for example:
     # from langchain_groq import ChatGroq                  # needs GROQ_API_KEY
-    # llm = ChatGroq(model="llama-3.3-70b-versatile")
+    # llm = ChatGroq(model="openai/gpt-oss-120b")
     # from langchain.chat_models import init_chat_model    # any provider in one line
-    # llm = init_chat_model("groq:llama-3.1-8b-instant")
+    # llm = init_chat_model("groq:openai/gpt-oss-20b")
 """
 import os
 

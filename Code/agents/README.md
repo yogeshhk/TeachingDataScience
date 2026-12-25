@@ -29,7 +29,7 @@ Every example except Google ADK reads the same environment variables, so one LM 
 | `LLM_API_KEY` | `lm-studio` |
 | `LLM_MODEL` | `qwen/qwen3-1.7b` |
 
-Google ADK uses `GOOGLE_API_KEY` and, optionally, `GEMINI_MODEL` (default `gemini-2.5-flash`).
+Google ADK uses `GOOGLE_API_KEY` and, optionally, `GEMINI_MODEL` (default `gemini-3.5-flash-lite`).
 
 ## Other subfolders
 - [`prompting/`](prompting/): prompt-engineering notebooks (`pe-*`, `pe_*`): ChatGPT, Gemini context caching,

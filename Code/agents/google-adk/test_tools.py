@@ -135,7 +135,7 @@ class TestAgentsBuild:
     def test_default_model_and_override(self, monkeypatch):
         import adk_runner
         monkeypatch.delenv("GEMINI_MODEL", raising=False)
-        assert adk_runner.gemini_model() == "gemini-2.5-flash"
+        assert adk_runner.gemini_model() == "gemini-3.5-flash-lite"
         monkeypatch.setenv("GEMINI_MODEL", "gemini-other")
         assert adk_runner.gemini_model() == "gemini-other"
 

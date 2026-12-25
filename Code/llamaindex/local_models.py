@@ -15,7 +15,7 @@ Environment variables (all optional):
 
 Cloud providers are optional alternatives; keys only ever come from the environment, for example:
     # from llama_index.llms.groq import Groq            # needs GROQ_API_KEY
-    # llm = Groq(model="llama-3.1-8b-instant")
+    # llm = Groq(model="openai/gpt-oss-20b")
     # from llama_index.llms.openai import OpenAI        # needs OPENAI_API_KEY
     # llm = OpenAI(model="gpt-4o-mini")
 """
