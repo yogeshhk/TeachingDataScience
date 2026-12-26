@@ -19,13 +19,8 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
   its Presentation and CheatSheet compiled. All pages were looked at once.
 - [ ] Rebuild the other seminars that share the topic files changed on 2026-12-26 at their next delivery (Python, data
   preparation, NLP, embeddings, spaCy, MLCoEP sessions).
-- [ ] Slide code still not run, for lack of data or models (ask the author before any download): the GoogleNews and
-  GloVe vector listings, the movie review listings (`txt_sentoken`) and the NER listing on a treebank sentence
-  (`treebank`).
-- [ ] At the next build of the deep NLP workshop (`dnlp_gensim_embedding`): look at the frames whose listings grew,
-  and decide on the TF-IDF frame for the new document, which calls `fit_transform` where `transform` is meant (its
-  table picture would change too). Also rebuild the NLP basics seminar (`nlp_intro_nltk`).
-- [ ] `nlp_twittersentiment_nltk` still calls the removed `get_feature_names()` (not run).
+- [ ] Slide code still not run: the GoogleNews vector listing (not approved for download) and the Chennai floods
+  Twitter project (`nlp_twittersentiment_nltk`; its tweet data is not available locally).
 - [ ] Check with the co-teacher: the replaced topic held the cloud-database and large-data-volume course outcomes, so
   decide whether either of them covers these or they are dropped.
 - [ ] Author decides where the compiled PDFs go.
@@ -36,6 +31,11 @@ Critical only, in order. Light cleanup, no major restructuring and no history re
   run). The LlamaIndex series and Workflows notebooks cannot run yet: the `llama-index-llms-openai` in `genai` (0.6.12) stops with "Unknown model"
   for the new names. Needs a package upgrade (ask the author), then a test run.
 - [ ] Rebuild the other decks that include the changed topic files at their next delivery (41 driver families).
+- [ ] `dnlp_word2vec` (deep NLP workshop): the Vectorization frame refers to `eq:backprop2`, which no frame defines
+  (prints "??"); the gradient equation for the input weights seems to be missing.
+- [ ] The template's negative `belowskip` makes text after a listing overlap the code box in presentations. Fixed
+  locally in `dnlp_gensim_embedding`, `nlp_intro_nltk` and `nlp_twittersentiment_nltk`; check other decks when
+  next built.
 - [ ] `gpt-4o` and `gpt-4.1` shut down on 2027-01-14: none is left in live code; recheck notebook outputs only if re-run.
 
 Standing rule, applied when a deck is next delivered or rebuilt: decks are in theme colour, but the content must not
