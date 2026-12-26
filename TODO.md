@@ -13,28 +13,36 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 
 - Decided (author, 2026-12-25): **time series and sensor data** replaces the MapReduce-led topic. It helps students in
   their projects and the author has worked in the domain.
-- [ ] Author decides on the judgement calls left in `DSCoEP_review.md` (beside the repos): the syllabus gaps (Jupyter,
+- [ ] Author decides on the judgement calls on the syllabus gaps (Jupyter,
   machine translation, overlap with the co-teacher). Deck lengths stay: the presenter skips.
-- [ ] Author: the accuracy table picture `class7` (classification evaluation) names GREEN and RED; replace it for
-  black-and-white cheat sheets.
-- [ ] Not run for lack of data or packages: `ne_chunk` (`maxent_ne_chunker_tab`), `help.upenn_tagset`
-  (`tagsets_json`), Brown corpus listings, and the Bokeh demos (`bokeh`, `bokeh_sampledata` not in `genai`).
+- State (2026-12-26): every DSCoEP deck is fact-checked, its slide code run on CPU except the items listed below, and
+  its Presentation and CheatSheet compiled. All pages were looked at once.
+- [ ] The Model Evaluation cheat sheet ends on a page that holds only the copyright line.
+- [ ] Rebuild the other seminars that share the topic files changed on 2026-12-26 at their next delivery (Python, data
+  preparation, NLP, embeddings, spaCy, MLCoEP sessions).
+- [ ] Slide code still not run, for lack of data or packages (ask the author before any install or download):
+  `ne_chunk` (`maxent_ne_chunker_tab`), `help.upenn_tagset` (`tagsets_json`), Brown corpus (`brown`), the Word2Vec
+  listings (`gensim`), the picture example in the NumPy slides (`pooch`), and the Bokeh demos (`bokeh`,
+  `bokeh_sampledata`).
 - [ ] Check with the co-teacher: the replaced topic held the cloud-database and large-data-volume course outcomes, so
   decide whether either of them covers these or they are dropped.
 - [ ] Author decides where the compiled PDFs go.
 
 ## Open
 Critical only, in order. Light cleanup, no major restructuring and no history rewrite (it would break the forks).
-- [ ] Notebooks with replaced model names (checked statically, not run): add `reasoning_effort="none"` when next run in
-  the cells whose saved output an edit would clear (`pe-chatgpt-adversarial`, the second call in `pe-chatgpt-intro`,
-  `langchain_101-2-streamlit_document_search`, `llamaindex_runllama_5_retrieval`).
-- [ ] LlamaIndex `OpenAI(...)` constructors with no temperature still send the library default, which these models
-  reject without `additional_kwargs={"reasoning_effort": "none"}`; the installed `llama-index-llms-openai` may also not
-  know the new model names. Fix and test when those notebooks are next run.
+- [ ] Notebooks with replaced model names now all set `reasoning_effort="none"` (static edit, saved outputs kept, not
+  run). The LlamaIndex ones cannot run yet: the `llama-index-llms-openai` in `genai` (0.6.12) stops with "Unknown model"
+  for the new names. Needs a package upgrade (ask the author), then a test run.
 - [ ] Rebuild the other decks that include the changed topic files at their next delivery (41 driver families).
 - [ ] `gpt-4o` and `gpt-4.1` shut down on 2027-01-14: none is left in live code; recheck notebook outputs only if re-run.
-- [ ] `LaTeX/create_seminar_drivers_fixed.sh` has no short name for the last MLCoEP session.
 
 Standing rule, applied when a deck is next delivered or rebuilt: decks are in theme colour, but the content must not
 rely on colour, because cheat sheets stay black and white (rule in the GitHub-level CLAUDE.md; search the deck for
 colour words first).
+
+## AI for Educators talk
+
+- [ ] Author, before 3 January: the deck's length against the time slot.
+- [ ] Optional, in a browser: the NEP and curriculum framework PDFs and the NCERT site (they refused automated opening).
+  The slide lines match CBSE's account. Web check of 2026-12-26: no rulebook for AI chat tools found on the SCERT
+  Maharashtra or school education home pages or in news searches (the full resolutions list was not searched).

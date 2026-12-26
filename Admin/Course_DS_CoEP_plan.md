@@ -38,7 +38,7 @@ Decks built 2026-12-25, for the author's review: `Main_Seminar_DSCoEP_NLP_*`.
 
 | Session | Built from | Slides | Fill |
 |---|---|---|---|
-| Introduction and applications | `nlp_intro` | 77 | full |
+| Introduction and applications | `nlp_intro` | 80 | full |
 | Language and ambiguity | `nlp_linguistics` | 53 | full |
 | Processing text | `nlp_processing`, `nlp_processing_nltk` | 60 | full |
 | Text representation | `nlp_embedding_overview` | 74 | full |
