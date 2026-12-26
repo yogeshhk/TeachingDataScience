@@ -19,10 +19,13 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
   its Presentation and CheatSheet compiled. All pages were looked at once.
 - [ ] Rebuild the other seminars that share the topic files changed on 2026-12-26 at their next delivery (Python, data
   preparation, NLP, embeddings, spaCy, MLCoEP sessions).
-- [ ] Slide code still not run, for lack of data or packages (ask the author before any install or download):
-  `ne_chunk` (`maxent_ne_chunker_tab`), `help.upenn_tagset` (`tagsets_json`), Brown corpus (`brown`), the Word2Vec
-  listings (`gensim`), the picture example in the NumPy slides (`pooch`), and the Bokeh demos (`bokeh`,
-  `bokeh_sampledata`).
+- [ ] Slide code still not run, for lack of data or models (ask the author before any download): the GoogleNews and
+  GloVe vector listings, the movie review listings (`txt_sentoken`) and the NER listing on a treebank sentence
+  (`treebank`).
+- [ ] At the next build of the deep NLP workshop (`dnlp_gensim_embedding`): look at the frames whose listings grew,
+  and decide on the TF-IDF frame for the new document, which calls `fit_transform` where `transform` is meant (its
+  table picture would change too). Also rebuild the NLP basics seminar (`nlp_intro_nltk`).
+- [ ] `nlp_twittersentiment_nltk` still calls the removed `get_feature_names()` (not run).
 - [ ] Check with the co-teacher: the replaced topic held the cloud-database and large-data-volume course outcomes, so
   decide whether either of them covers these or they are dropped.
 - [ ] Author decides where the compiled PDFs go.
@@ -30,7 +33,7 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 ## Open
 Critical only, in order. Light cleanup, no major restructuring and no history rewrite (it would break the forks).
 - [ ] Notebooks with replaced model names now all set `reasoning_effort="none"` (static edit, saved outputs kept, not
-  run). The LlamaIndex ones cannot run yet: the `llama-index-llms-openai` in `genai` (0.6.12) stops with "Unknown model"
+  run). The LlamaIndex series and Workflows notebooks cannot run yet: the `llama-index-llms-openai` in `genai` (0.6.12) stops with "Unknown model"
   for the new names. Needs a package upgrade (ask the author), then a test run.
 - [ ] Rebuild the other decks that include the changed topic files at their next delivery (41 driver families).
 - [ ] `gpt-4o` and `gpt-4.1` shut down on 2027-01-14: none is left in live code; recheck notebook outputs only if re-run.

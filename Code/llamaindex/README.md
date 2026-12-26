@@ -68,7 +68,6 @@ conda run -n genai python -m pytest -q
 ## Note on API versions
 The scripts use LlamaIndex 0.14 (`llama_index.core`, `Settings`, workflow agents: `ReActAgent(...)` and
 `await agent.run(...)`). In the notebooks, legacy imports (`from llama_index import ...`, `ServiceContext`) were
-moved to `llama_index.core` and `Settings` where the change is mechanical. Still on older APIs: the
-`run-llama-*` workshop notebooks (`OpenAIAgent`, `FunctionCallingAgentWorker`, and Qdrant, Anthropic, Cohere and
-Mistral integrations that are not installed), `llamaIndex_opensource_llms.ipynb` (`LLMPredictor`, GPT4All era)
+moved to `llama_index.core` and `Settings` where the change is mechanical. Still on older APIs:
+`llamaIndex_opensource_llms.ipynb` (`LLMPredictor`, GPT4All era)
 and the graph-drawing cells of `Workflows_walkthrough.ipynb` (need `llama-index-utils-workflow`).

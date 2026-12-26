@@ -52,12 +52,13 @@ model = gensim.models.Word2Vec(sentences, min_count=1)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}[fragile]\frametitle{Preparing the Input}
 \begin{lstlisting}
-model = gensim.models.Word2Vec(iter=1)  # an empty model, no training yet
+model = gensim.models.Word2Vec(epochs=1)  # an empty model, no training yet
 model.build_vocab(some_sentences)  # can be a non-repeatable, 1-pass generator
-model.train(other_sentences)  # can be a non-repeatable, 1-pass generator
+model.train(other_sentences,  # can be a non-repeatable, 1-pass generator
+            total_examples=model.corpus_count, epochs=model.epochs)
 \end{lstlisting}
 \begin{itemize}
-\item Calling Word2Vec(sentences, iter=1) will run two passes over the sentences iterator (or, in general iter+1 passes; default iter=5). 
+\item Calling Word2Vec(sentences, epochs=1) will run two passes over the sentences iterator (or, in general epochs+1 passes; default epochs=5). 
 \item The first pass collects words and their frequencies to build an internal dictionary tree structure. 
 \item The second and subsequent passes train the neural model. 
 \item You can store/load models using the standard gensim methods: 
@@ -92,7 +93,7 @@ model.train(other_sentences)  # can be a non-repeatable, 1-pass generator
 \begin{frame}[fragile]\frametitle{Hyperparameters }
 There are many parameters on this constructor; a few noteworthy arguments you may wish to configure are:
 \begin{itemize}
-\item size: (default 100) The number of dimensions of the embedding, e.g. the length of the dense vector to represent each token (word).
+\item vector\_size: (default 100) The number of dimensions of the embedding, e.g. the length of the dense vector to represent each token (word).
 \item window: (default 5) The maximum distance between a target word and words around the target word.
 \item min\_count: (default 5) The minimum count of words to consider when training the model; words with an occurrence less than this count will be ignored.
 \item workers: (default 3) The number of threads to use while training.
@@ -107,13 +108,13 @@ The defaults are often good enough when just getting started.
 After the model is trained, it is accessible via the “wv” attribute. This is the actual word vector model in which queries can be made.
 
 \begin{lstlisting}
-words = list(model.wv.vocab)
+words = list(model.wv.index_to_key)
 print(words)
 \end{lstlisting}
 
 You can review the embedded vector for a specific token as follows:
 \begin{lstlisting}
-print(model['word'])
+print(model.wv['word'])
 \end{lstlisting}
 
 \end{frame}
@@ -126,9 +127,10 @@ A trained model can then be saved to file by calling the \lstinline|save_word2ve
 model.wv.save_word2vec_format('model.bin')
 \end{lstlisting}
 
-The saved model can then be loaded again by calling the \lstinline|Word2Vec.load()| function. For example:
+The saved model can then be loaded again by calling the \lstinline|KeyedVectors.load_word2vec_format()| function. For example:
 \begin{lstlisting}
-model = Word2Vec.load('model.bin')
+from gensim.models import KeyedVectors
+vectors = KeyedVectors.load_word2vec_format('model.bin')
 \end{lstlisting}
 
 \end{frame}
@@ -149,16 +151,16 @@ model = Word2Vec(sentences, min_count=1)
 # summarize the loaded model
 print(model)
 # summarize vocabulary
-words = list(model.wv.vocab)
+words = list(model.wv.index_to_key)
 print(words)
 # access vector for one word
-print(model['sentence'])
+print(model.wv['sentence'])
 # save model
 model.save('model.bin')
 # load model
 new_model = Word2Vec.load('model.bin')
 print(new_model)
-print(model['sentence'])
+print(model.wv['sentence'])
 \end{lstlisting}
 
 \end{frame}
@@ -169,15 +171,14 @@ Running the example prints the following output.
 
 
 \begin{lstlisting}
-Word2Vec(vocab=14, size=100, alpha=0.025)
-['second', 'sentence', 'and', 'this', 'final', 'word2vec', 'for', 'another', 'one', 'first', 'more', 'the', 'yet', 'is']
-[ -4.61881841e-03  -4.88735968e-03  -3.19508743e-03   4.08568839e-03
-  -3.38211656e-03   1.93076557e-03   3.90265253e-03  -1.04349572e-03
+Word2Vec<vocab=14, vector_size=100, alpha=0.025>
+['sentence', 'the', 'is', 'this', 'final', 'and', 'more', 'one', 'another', 'yet', 'second', 'word2vec', 'for', 'first']
+[-5.3622725e-04  2.3643136e-04  5.1033497e-03  9.0092728e-03
+ -9.3029495e-03 -7.1168090e-03  6.4588725e-03  8.9729885e-03
 :
-  -5.03367570e-04  -2.52546836e-03   3.31060472e-03  -3.12870182e-03
-  -1.14580349e-03  -4.34387522e-03  -4.62882593e-03   3.19007039e-03
-   2.88707414e-03   1.62976081e-04  -6.05802808e-04  -1.06368808e-03]
-Word2Vec(vocab=14, size=100, alpha=0.025)
+  3.4736372e-03  2.1777749e-04  9.6188262e-03  5.0606038e-03
+ -8.9173904e-03 -7.0415605e-03  9.0145587e-04  6.3925339e-03]
+Word2Vec<vocab=14, vector_size=100, alpha=0.025>
 \end{lstlisting}
 
 \end{frame}
@@ -187,11 +188,12 @@ Word2Vec(vocab=14, size=100, alpha=0.025)
 You can use classical projection methods to reduce the high-dimensional word vectors to two-dimensional plots and plot them on a graph. We can retrieve all of the vectors from a trained model as follows:
 
 \begin{lstlisting}
-X = model[model.wv.vocab]
+X = model.wv[model.wv.index_to_key]
 \end{lstlisting}
 
 We can create a 2-dimensional PCA model of the word vectors using the scikit-learn PCA class as follows.
 \begin{lstlisting}
+from sklearn.decomposition import PCA
 pca = PCA(n_components=2)
 result = pca.fit_transform(X)
 \end{lstlisting}
@@ -202,8 +204,9 @@ result = pca.fit_transform(X)
 \begin{frame}[fragile]\frametitle{Visualize Word Embedding}
 \begin{lstlisting}
 # create a scatter plot of the projection
+from matplotlib import pyplot
 pyplot.scatter(result[:, 0], result[:, 1])
-words = list(model.wv.vocab)
+words = list(model.wv.index_to_key)
 for i, word in enumerate(words):
 	pyplot.annotate(word, xy=(result[i, 0], result[i, 1]))
 pyplot.show()
@@ -225,9 +228,10 @@ Note: It is hard to pull much meaning out of the graph given such a tiny corpus 
 \item Beware it is a 1.5 GB download.
 \end{itemize}
 \begin{lstlisting}
-from gensim.models import Word2Vec
+from gensim.models import KeyedVectors
 
-model = Word2Vec.load_word2vec_format('GoogleNews-vectors-negative300.bin', binary=True, norm_only=True)
+model = KeyedVectors.load_word2vec_format(
+    'GoogleNews-vectors-negative300.bin', binary=True)
 # getting word vectors of a word
 dog = model['dog']
 #performing king queen magic
@@ -256,9 +260,10 @@ You now have a copy of the GloVe model in word2vec format with the filename glov
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}[fragile]\frametitle{Using Stanford’s GloVe word vectors}
 \begin{lstlisting}
-from gensim.models import Word2Vec
+from gensim.models import KeyedVectors
 
-model = Word2Vec.load_word2vec_format('glove.6B.100d.txt.word2vec',binary=False)
+model = KeyedVectors.load_word2vec_format(
+    'glove.6B.100d.txt.word2vec', binary=False)
 # getting word vectors of a word
 dog = model['dog']
 #performing king queen magic
@@ -306,7 +311,7 @@ max_epochs = 100
 vec_size = 20
 alpha = 0.025
 
-model = Doc2Vec(size=vec_size,
+model = Doc2Vec(vector_size=vec_size,
                 alpha=alpha, 
                 min_alpha=0.00025,
                 min_count=1,
@@ -318,7 +323,7 @@ for epoch in range(max_epochs):
     print('iteration {0}'.format(epoch))
     model.train(tagged_data,
                 total_examples=model.corpus_count,
-                epochs=model.iter)
+                epochs=model.epochs)
     # decrease the learning rate
     model.alpha -= 0.0002
     # fix the learning rate, no decay
@@ -350,12 +355,12 @@ v1 = model.infer_vector(test_data)
 print("V1_infer", v1)
 
 # to find most similar doc using tags
-similar_doc = model.docvecs.most_similar('1')
+similar_doc = model.dv.most_similar('1')
 print(similar_doc)
 
 
 # to find vector of doc in training data using tags or in other words, printing the vector of document at index 1 in training data
-print(model.docvecs['1'])
+print(model.dv['1'])
 \end{lstlisting}
 
 \end{frame}
@@ -413,7 +418,7 @@ def bow_generator(corpus, ngram_range=(1,2)):
 
 # build bow vectorizer and get features
 bow_vectorizer, bow_features = bow_generator(CORPUS)
-features = bow_features.todense()
+features = bow_features.toarray()
 print (features)
 ***
 [[0 0 0 0 0 0 0 1 0 1 0 1 0 0 1 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 1 0 1
@@ -433,7 +438,7 @@ Each document has been converted to vectors. Each row represents one document fr
 \begin{frame}[fragile]\frametitle{Bigrams}
 \begin{lstlisting}
 # print the feature names
-feature_names = bow_vectorizer.get_feature_names()
+feature_names = bow_vectorizer.get_feature_names_out().tolist()
 print (feature_names)
 ***
 ['because', 'because it', 'blue', 'blue car', 'blue eyes', 'buy', 'buy green', 'car', 'car has', 'car is',
@@ -449,7 +454,7 @@ print (feature_names)
 \begin{lstlisting}
 # extract features from new document using built vectorizer
 new_doc_features = bow_vectorizer.transform(new_doc)
-new_doc_features = new_doc_features.todense()
+new_doc_features = new_doc_features.toarray()
 print(new_doc_features)
 ***
 [[0 0 0 0 0 1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0]]
@@ -492,7 +497,7 @@ Data frame should look like below:
 from sklearn.feature_extraction.text import TfidfTransformer
 transformer = TfidfTransformer(norm='l2',smooth_idf=True, use_idf=True) #smoothing gives sme weights to terms with zero idf not to ignore them.
 tfidf_matrix = transformer.fit_transform(bow_features)
-features = np.round(tfidf_matrix.todense(), 2)
+features = np.round(tfidf_matrix.toarray(), 2)
 
 df_tfidf = pd.DataFrame(data=features, columns=feature_names)
 df_tfidf
@@ -507,7 +512,7 @@ df_tfidf
 \begin{lstlisting}
 # tfidf features for new_doc
 tfidf_matrix = transformer.fit_transform(new_doc_features)
-features_new = np.round(tfidf_matrix.todense(), 2)
+features_new = np.round(tfidf_matrix.toarray(), 2)
 
 df_tfidf_new = pd.DataFrame(data=features_new, columns=feature_names)
 df_tfidf_new
@@ -527,12 +532,13 @@ import nltk
 TOKENIZED_CORPUS = [nltk.word_tokenize(sentence) for sentence in CORPUS]
 tokenized_new_doc = [nltk.word_tokenize(sentence) for sentence in new_doc]
 # build the word2vec model on our training corpus
-model = gensim.models.Word2Vec(TOKENIZED_CORPUS, size=5, window=2, min_count=1)
+model = gensim.models.Word2Vec(TOKENIZED_CORPUS, vector_size=5, window=2,
+                               min_count=1)
 print (model.wv['green'])
 print (model.wv['blue'])
 ***
-[-0.0911594   0.0799796   0.06533758 -0.07235344 -0.04641258]
-[-0.02380046 -0.09778572  0.08745811  0.00992521  0.04947698]
+[0.14617117 0.10148384 0.13508554 0.01521431 0.12702717]
+[-0.03632035  0.0575316   0.01983747 -0.1657043  -0.18897636]
 \end{lstlisting}
 \end{frame}
 
@@ -823,7 +829,7 @@ We can then load all of the training data and convert it into a long list of ‘
 # load training data
 positive_lines = process_docs('txt_sentoken/pos', vocab, True)
 negative_lines = process_docs('txt_sentoken/neg', vocab, True)
-sentences = negative_docs + positive_docs
+sentences = negative_lines + positive_lines
 print('Total training sentences: %d' % len(sentences))
 \end{lstlisting}
 
@@ -838,9 +844,10 @@ print('Total training sentences: %d' % len(sentences))
 
 \begin{lstlisting}
 # train word2vec model
-model = Word2Vec(sentences, size=100, window=5, workers=8, min_count=1)
+model = Word2Vec(sentences, vector_size=100, window=5,
+                 workers=8, min_count=1)
 # summarize vocabulary size in model
-words = list(model.wv.vocab)
+words = list(model.wv.index_to_key)
 print('Vocabulary size: %d' % len(words))
 \end{lstlisting}
 
