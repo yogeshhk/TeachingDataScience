@@ -55,8 +55,6 @@ llamaindex/
 | `docx_llamaindex_text2sql_quide.py` | Text-to-SQL guide (the filename spells "quide") |
 | `llamaindex_deep_research_agent.py` | Stateful `AgentWorkflow`: a tool writes into the workflow state (`ctx.store`) |
 | `opensource_settings.py`, `opensource_example.py` | Open-source model settings and a RAG run that uses them |
-| `Workflows_walkthrough.ipynb` | LlamaIndex Workflows API walkthrough |
-| `llamaindex_runllama_1_llms.ipynb` to `llamaindex_runllama_5_retrieval.ipynb` | Series: LLMs, documents and nodes, evaluation baseline, embeddings, retrieval |
 | `tylerprogramming - 01 ...` onwards | Short scripts (get running, chat engine, chatbot, RAG pipeline, observability, basic agent, LlamaParse), with their own `tylerprogramming - README.md` |
 
 ## Tests
@@ -69,5 +67,4 @@ conda run -n genai python -m pytest -q
 The scripts use LlamaIndex 0.14 (`llama_index.core`, `Settings`, workflow agents: `ReActAgent(...)` and
 `await agent.run(...)`). In the notebooks, legacy imports (`from llama_index import ...`, `ServiceContext`) were
 moved to `llama_index.core` and `Settings` where the change is mechanical. Still on older APIs:
-`llamaIndex_opensource_llms.ipynb` (`LLMPredictor`, GPT4All era)
-and the graph-drawing cells of `Workflows_walkthrough.ipynb` (need `llama-index-utils-workflow`).
+`llamaIndex_opensource_llms.ipynb` (`LLMPredictor`, GPT4All era).
