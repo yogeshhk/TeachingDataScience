@@ -17,7 +17,6 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
   machine translation, overlap with the co-teacher). Deck lengths stay: the presenter skips.
 - State (2026-12-26): every DSCoEP deck is fact-checked, its slide code run on CPU except the items listed below, and
   its Presentation and CheatSheet compiled. All pages were looked at once.
-- [ ] The Model Evaluation cheat sheet ends on a page that holds only the copyright line.
 - [ ] Rebuild the other seminars that share the topic files changed on 2026-12-26 at their next delivery (Python, data
   preparation, NLP, embeddings, spaCy, MLCoEP sessions).
 - [ ] Slide code still not run, for lack of data or packages (ask the author before any install or download):
