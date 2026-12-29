@@ -8,7 +8,7 @@ related folder; it need not cover every slide.
 
 | Title | Length | Deck | Code |
 |---|---|---|---|
-| AI-ML for Mechanical Engineers | Course, 1267 slides | [MLCoEP](LaTeX/Main_Course_MLCoEP_Presentation.tex), [cheat sheet](LaTeX/Main_Course_MLCoEP_CheatSheet.tex) | [`mlcoep/`](Code/mlcoep/) |
+| AI-ML for Mechanical Engineers | Course, 1269 slides | [MLCoEP](LaTeX/Main_Course_MLCoEP_Presentation.tex), [cheat sheet](LaTeX/Main_Course_MLCoEP_CheatSheet.tex) | [`mlcoep/`](Code/mlcoep/) |
 | Deep Learning for Mech Eng (CoEP) | Seminar, 70 slides | [DLCoEP_CNN](LaTeX/Main_Seminar_DLCoEP_CNN_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DLCoEP_CNN_CheatSheet.tex) | [`dlcoep/`](Code/dlcoep/) |
 | Deep Learning for Mech Eng (CoEP) | Seminar, 67 slides | [DLCoEP_RNN](LaTeX/Main_Seminar_DLCoEP_RNN_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DLCoEP_RNN_CheatSheet.tex) | [`dlcoep/`](Code/dlcoep/) |
 
@@ -17,35 +17,36 @@ related folder; it need not cover every slide.
 | Title | Length | Deck | Code |
 |---|---|---|---|
 | Anomaly Detection in Time Series (CoEP) | Seminar, 51 slides | [DSCoEP_TimeSeries_AnomalyDetection](LaTeX/Main_Seminar_DSCoEP_TimeSeries_AnomalyDetection_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_AnomalyDetection_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
-| Data Munging (CoEP) | Seminar, 56 slides | [DSCoEP_Python_DataMunging](LaTeX/Main_Seminar_DSCoEP_Python_DataMunging_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_DataMunging_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
-| Evaluating a Model (CoEP) | Seminar, 43 slides | [DSCoEP_Python_ModelEvaluation](LaTeX/Main_Seminar_DSCoEP_Python_ModelEvaluation_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_ModelEvaluation_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Data Munging (CoEP) | Seminar, 57 slides | [DSCoEP_Python_DataMunging](LaTeX/Main_Seminar_DSCoEP_Python_DataMunging_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_DataMunging_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Evaluating a Model (CoEP) | Seminar, 44 slides | [DSCoEP_Python_ModelEvaluation](LaTeX/Main_Seminar_DSCoEP_Python_ModelEvaluation_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_ModelEvaluation_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | Features over Windows (CoEP) | Seminar, 46 slides | [DSCoEP_TimeSeries_WindowFeatures](LaTeX/Main_Seminar_DSCoEP_TimeSeries_WindowFeatures_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_WindowFeatures_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | Forecasting Time Series (CoEP) | Seminar, 51 slides | [DSCoEP_TimeSeries_Forecasting](LaTeX/Main_Seminar_DSCoEP_TimeSeries_Forecasting_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_Forecasting_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | Machine Learning in Python (CoEP) | Seminar, 54 slides | [DSCoEP_Python_MachineLearning](LaTeX/Main_Seminar_DSCoEP_Python_MachineLearning_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_MachineLearning_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | NLP: Classification and Clustering (CoEP) | Seminar, 60 slides | [DSCoEP_NLP_ClassificationClustering](LaTeX/Main_Seminar_DSCoEP_NLP_ClassificationClustering_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_ClassificationClustering_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
-| NLP: Introduction and Applications (CoEP) | Seminar, 77 slides | [DSCoEP_NLP_Introduction](LaTeX/Main_Seminar_DSCoEP_NLP_Introduction_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_Introduction_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| NLP: Introduction and Applications (CoEP) | Seminar, 80 slides | [DSCoEP_NLP_Introduction](LaTeX/Main_Seminar_DSCoEP_NLP_Introduction_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_Introduction_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | NLP: Language and Ambiguity (CoEP) | Seminar, 53 slides | [DSCoEP_NLP_LanguageAmbiguity](LaTeX/Main_Seminar_DSCoEP_NLP_LanguageAmbiguity_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_LanguageAmbiguity_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | NLP: Processing Text (CoEP) | Seminar, 60 slides | [DSCoEP_NLP_TextProcessing](LaTeX/Main_Seminar_DSCoEP_NLP_TextProcessing_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_TextProcessing_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
-| NLP: Tagging and Named Entities (CoEP) | Seminar, 80 slides | [DSCoEP_NLP_TaggingNER](LaTeX/Main_Seminar_DSCoEP_NLP_TaggingNER_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_TaggingNER_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| NLP: Tagging and Named Entities (CoEP) | Seminar, 81 slides | [DSCoEP_NLP_TaggingNER](LaTeX/Main_Seminar_DSCoEP_NLP_TaggingNER_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_TaggingNER_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | NLP: Text Representation (CoEP) | Seminar, 74 slides | [DSCoEP_NLP_TextRepresentation](LaTeX/Main_Seminar_DSCoEP_NLP_TextRepresentation_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_NLP_TextRepresentation_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | NumPy and SciPy (CoEP) | Seminar, 66 slides | [DSCoEP_Python_NumPySciPy](LaTeX/Main_Seminar_DSCoEP_Python_NumPySciPy_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_NumPySciPy_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | Pandas (CoEP) | Seminar, 65 slides | [DSCoEP_Python_Pandas](LaTeX/Main_Seminar_DSCoEP_Python_Pandas_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_Pandas_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | Patterns and Similarity (CoEP) | Seminar, 44 slides | [DSCoEP_TimeSeries_PatternSimilarity](LaTeX/Main_Seminar_DSCoEP_TimeSeries_PatternSimilarity_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_PatternSimilarity_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
-| Plots: Static and Interactive (CoEP) | Seminar, 51 slides | [DSCoEP_Python_Plots](LaTeX/Main_Seminar_DSCoEP_Python_Plots_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_Plots_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Plots: Static and Interactive (CoEP) | Seminar, 48 slides | [DSCoEP_Python_Plots](LaTeX/Main_Seminar_DSCoEP_Python_Plots_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_Plots_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | Preparing and Exploring Time Series (CoEP) | Seminar, 61 slides | [DSCoEP_TimeSeries_PrepareExplore](LaTeX/Main_Seminar_DSCoEP_TimeSeries_PrepareExplore_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_PrepareExplore_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
+| Python Overview (CoEP) | Seminar, 67 slides | [DSCoEP_Python_Overview](LaTeX/Main_Seminar_DSCoEP_Python_Overview_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_Python_Overview_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 | Time Series and Sensor Data (CoEP) | Seminar, 60 slides | [DSCoEP_TimeSeries_SensorData](LaTeX/Main_Seminar_DSCoEP_TimeSeries_SensorData_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_DSCoEP_TimeSeries_SensorData_CheatSheet.tex) | [`dscoep/`](Code/dscoep/) |
 
 ## AI and Generative AI
 
 | Title | Length | Deck | Code |
 |---|---|---|---|
-| Introduction to Generative AI (has never compiled; use its workshops and seminars) | Course, 2874 slides | [GenerativeAI](LaTeX/Main_Course_GenerativeAI_Presentation.tex), [cheat sheet](LaTeX/Main_Course_GenerativeAI_CheatSheet.tex) |  |
-| Zero-to-Hero: Artificial Intelligence | Workshop, 1077 slides | [AI](LaTeX/Main_Workshop_AI_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_AI_CheatSheet.tex) |  |
+| Introduction to Generative AI (has never compiled; use its workshops and seminars) | Course, 2864 slides | [GenerativeAI](LaTeX/Main_Course_GenerativeAI_Presentation.tex), [cheat sheet](LaTeX/Main_Course_GenerativeAI_CheatSheet.tex) |  |
+| Zero-to-Hero: Artificial Intelligence | Workshop, 1080 slides | [AI](LaTeX/Main_Workshop_AI_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_AI_CheatSheet.tex) |  |
 | AI in the Flipped Classroom: A Hands-On Seminar | Seminar, 53 slides | [AI_For_Educators_Flipped](LaTeX/Main_Seminar_AI_For_Educators_Flipped_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_Educators_Flipped_CheatSheet.tex) |  |
 | Artificial Intelligence For Business Leaders | Seminar, 65 slides | [AI_For_BizLeaders](LaTeX/Main_Seminar_AI_For_BizLeaders_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_BizLeaders_CheatSheet.tex) |  |
 | Artificial Intelligence for Authors | Seminar, 58 slides | [AI_For_Authors](LaTeX/Main_Seminar_AI_For_Authors_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_Authors_CheatSheet.tex) |  |
 | Artificial Intelligence for Authors | Seminar, 16 slides | [AI_For_Authors_Short](LaTeX/Main_Seminar_AI_For_Authors_Short_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_Authors_Short_CheatSheet.tex) |  |
-| Artificial Intelligence for Educators | Seminar, 59 slides | [AI_For_Educators](LaTeX/Main_Seminar_AI_For_Educators_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_Educators_CheatSheet.tex) |  |
+| Artificial Intelligence for Educators | Seminar, 73 slides | [AI_For_Educators](LaTeX/Main_Seminar_AI_For_Educators_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_Educators_CheatSheet.tex) |  |
 | Artificial Intelligence for Project/Program Managers | Seminar, 61 slides | [AI_For_ProjectManagers](LaTeX/Main_Seminar_AI_For_ProjectManagers_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_ProjectManagers_CheatSheet.tex) |  |
 | Artificial Intelligence for Technical Leaders | Seminar, 89 slides | [AI_For_TechLeaders](LaTeX/Main_Seminar_AI_For_TechLeaders_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_TechLeaders_CheatSheet.tex) |  |
 | Career Transition to Artificial Intelligence | Seminar, 120 slides | [AI_Career_Full](LaTeX/Main_Seminar_AI_Career_Full_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_Career_Full_CheatSheet.tex) |  |
@@ -68,7 +69,7 @@ related folder; it need not cover every slide.
 | Zero-to-Hero: Large Language Models | Workshop, 1667 slides | [LLM](LaTeX/Main_Workshop_LLM_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_LLM_CheatSheet.tex) |  |
 | Zero-to-Hero: Parsing with Docling | Workshop, 288 slides | [LLM_Docling](LaTeX/Main_Workshop_LLM_Docling_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_LLM_Docling_CheatSheet.tex) | [`doc-parsing/`](Code/doc-parsing/) |
 | Zero-to-Hero: RAG | Workshop, 441 slides | [LLM_RAG](LaTeX/Main_Workshop_LLM_RAG_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_LLM_RAG_CheatSheet.tex) | [`rag/`](Code/rag/) |
-| Zero-to-Hero: Retrieval Augmented Generation | Workshop, 834 slides | [RAGToRiches](LaTeX/Main_Workshop_RAGToRiches_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_RAGToRiches_CheatSheet.tex) | [`rag/`](Code/rag/) |
+| Zero-to-Hero: Retrieval Augmented Generation | Workshop, 837 slides | [RAGToRiches](LaTeX/Main_Workshop_RAGToRiches_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_RAGToRiches_CheatSheet.tex) | [`rag/`](Code/rag/) |
 | Zero-to-Hero: Transformers | Workshop, 278 slides | [LLM_Transformers](LaTeX/Main_Workshop_LLM_Transformers_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_LLM_Transformers_CheatSheet.tex) |  |
 | Introduction to AI Agents | Seminar, 181 slides | [LLM_Agents](LaTeX/Main_Seminar_LLM_Agents_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_LLM_Agents_CheatSheet.tex) | [`agents/`](Code/agents/) |
 | Introduction to AI and Gen AI | Seminar, 56 slides | [LLM_GenAI](LaTeX/Main_Seminar_LLM_GenAI_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_LLM_GenAI_CheatSheet.tex) |  |
@@ -96,13 +97,13 @@ related folder; it need not cover every slide.
 |---|---|---|---|
 | Zero-to-Hero: Chatbot Development with Rasa | Workshop, 394 slides | [NLP_Chatbot_Rasa](LaTeX/Main_Workshop_NLP_Chatbot_Rasa_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_NLP_Chatbot_Rasa_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
 | Zero-to-Hero: NLP with SpaCy | Workshop, 150 slides | [NLP_SpaCy](LaTeX/Main_Workshop_NLP_SpaCy_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_NLP_SpaCy_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
-| Zero-to-Hero: Natural Language Processing | Workshop, 911 slides | [NLP](LaTeX/Main_Workshop_NLP_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_NLP_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
+| Zero-to-Hero: Natural Language Processing | Workshop, 901 slides | [NLP](LaTeX/Main_Workshop_NLP_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_NLP_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
 | Zero-to-Hero: Natural Language Processing using Deep Learning | Workshop, 382 slides | [NLP_Deep](LaTeX/Main_Workshop_NLP_Deep_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_NLP_Deep_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
 | Deep NLP: Seq2Seq, Attention & Decoding | Seminar, 20 slides | [NLP_DNLP_Overview](LaTeX/Main_Seminar_NLP_DNLP_Overview_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_NLP_DNLP_Overview_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
 | Deep Natural Language Processing | Seminar, 20 slides | [NLP_Deep](LaTeX/Main_Seminar_NLP_Deep_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_NLP_Deep_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
-| Lets Learn NLP | Seminar, 132 slides | [NLP](LaTeX/Main_Seminar_NLP_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_NLP_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
+| Lets Learn NLP | Seminar, 135 slides | [NLP](LaTeX/Main_Seminar_NLP_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_NLP_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
 | Lets Learn Word Embeddings | Seminar, 75 slides | [NLP_WordEmbeddings](LaTeX/Main_Seminar_NLP_WordEmbeddings_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_NLP_WordEmbeddings_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
-| Natural Language Processing with Machine Learning | Seminar, 307 slides | [NLP_ML](LaTeX/Main_Seminar_NLP_ML_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_NLP_ML_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
+| Natural Language Processing with Machine Learning | Seminar, 293 slides | [NLP_ML](LaTeX/Main_Seminar_NLP_ML_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_NLP_ML_CheatSheet.tex) | [`nlp/`](Code/nlp/) |
 
 ## Deep learning
 
@@ -143,15 +144,15 @@ related folder; it need not cover every slide.
 
 | Title | Length | Deck | Code |
 |---|---|---|---|
-| Introduction to Machine Learning with Python | Course, 2040 slides | [MachineLearning](LaTeX/Main_Course_MachineLearning_Presentation.tex), [cheat sheet](LaTeX/Main_Course_MachineLearning_CheatSheet.tex) | [`ml/`](Code/ml/) |
-| Machine Learning Foundations | Workshop, 304 slides | [ML_Foundations](LaTeX/Main_Workshop_ML_Foundations_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_ML_Foundations_CheatSheet.tex) | [`ml/`](Code/ml/) |
-| Machine Learning: Complete Workshop | Workshop, 1183 slides | [MachineLearning](LaTeX/Main_Workshop_MachineLearning_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_MachineLearning_CheatSheet.tex) | [`ml/`](Code/ml/) |
+| Introduction to Machine Learning with Python | Course, 2038 slides | [MachineLearning](LaTeX/Main_Course_MachineLearning_Presentation.tex), [cheat sheet](LaTeX/Main_Course_MachineLearning_CheatSheet.tex) | [`ml/`](Code/ml/) |
+| Machine Learning Foundations | Workshop, 305 slides | [ML_Foundations](LaTeX/Main_Workshop_ML_Foundations_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_ML_Foundations_CheatSheet.tex) | [`ml/`](Code/ml/) |
+| Machine Learning: Complete Workshop | Workshop, 1184 slides | [MachineLearning](LaTeX/Main_Workshop_MachineLearning_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_MachineLearning_CheatSheet.tex) | [`ml/`](Code/ml/) |
 | Machine Learning: KNN, SVM and Naive Bayes | Workshop, 250 slides | [ML_SupervisedII](LaTeX/Main_Workshop_ML_SupervisedII_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_ML_SupervisedII_CheatSheet.tex) | [`ml/`](Code/ml/) |
 | Machine Learning: Regression | Workshop, 203 slides | [ML_Regression](LaTeX/Main_Workshop_ML_Regression_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_ML_Regression_CheatSheet.tex) | [`ml/`](Code/ml/) |
 | Machine Learning: Tree-Based Methods and Ensemble | Workshop, 182 slides | [ML_TreeBased](LaTeX/Main_Workshop_ML_TreeBased_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_ML_TreeBased_CheatSheet.tex) | [`ml/`](Code/ml/) |
 | Machine Learning: Unsupervised Learning and Deployment | Workshop, 244 slides | [ML_Unsupervised](LaTeX/Main_Workshop_ML_Unsupervised_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_ML_Unsupervised_CheatSheet.tex) | [`ml/`](Code/ml/) |
 | Zero-to-Hero: Reinforcement Learning | Workshop, 388 slides | [ML_ReinforcementLearning](LaTeX/Main_Workshop_ML_ReinforcementLearning_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_ML_ReinforcementLearning_CheatSheet.tex) | [`ml/`](Code/ml/) |
-| Data Preparation for Machine Learning | Seminar, 125 slides | [ML_DataPrep](LaTeX/Main_Seminar_ML_DataPrep_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_ML_DataPrep_CheatSheet.tex) | [`ml/`](Code/ml/) |
+| Data Preparation for Machine Learning | Seminar, 126 slides | [ML_DataPrep](LaTeX/Main_Seminar_ML_DataPrep_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_ML_DataPrep_CheatSheet.tex) | [`ml/`](Code/ml/) |
 | Explainable AI | Seminar, 57 slides | [ML_ExplainableAI](LaTeX/Main_Seminar_ML_ExplainableAI_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_ML_ExplainableAI_CheatSheet.tex) | [`ml/`](Code/ml/) |
 | Introduction to Machine Learning | Seminar, 179 slides | [ML_Intro](LaTeX/Main_Seminar_ML_Intro_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_ML_Intro_CheatSheet.tex) | [`ml/`](Code/ml/) |
 | Introduction to Time-Series Analysis using Matrix Profile | Seminar, 68 slides | [ML_MatrixProfile](LaTeX/Main_Seminar_ML_MatrixProfile_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_ML_MatrixProfile_CheatSheet.tex) | [`ml/`](Code/ml/) |
@@ -189,9 +190,9 @@ related folder; it need not cover every slide.
 
 | Title | Length | Deck | Code |
 |---|---|---|---|
-| Zero-to-Hero: Python Programming (Basic to Advanced) | Course, 1027 slides | [Python](LaTeX/Main_Course_Python_Presentation.tex), [cheat sheet](LaTeX/Main_Course_Python_CheatSheet.tex) | [`python/`](Code/python/) |
+| Zero-to-Hero: Python Programming (Basic to Advanced) | Course, 1024 slides | [Python](LaTeX/Main_Course_Python_Presentation.tex), [cheat sheet](LaTeX/Main_Course_Python_CheatSheet.tex) | [`python/`](Code/python/) |
 | Zero-to-Hero: Advanced Python Programming | Workshop, 581 slides | [Python_Advanced](LaTeX/Main_Workshop_Python_Advanced_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_Python_Advanced_CheatSheet.tex) | [`python/`](Code/python/) |
-| Zero-to-Hero: Python Programming | Workshop, 522 slides | [Python_Basic](LaTeX/Main_Workshop_Python_Basic_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_Python_Basic_CheatSheet.tex) | [`python/`](Code/python/) |
+| Zero-to-Hero: Python Programming | Workshop, 519 slides | [Python_Basic](LaTeX/Main_Workshop_Python_Basic_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_Python_Basic_CheatSheet.tex) | [`python/`](Code/python/) |
 | Let's Learn Python (LLP) | Seminar, 82 slides | [Python](LaTeX/Main_Seminar_Python_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python Overview | Seminar, 67 slides | [Python_Overview](LaTeX/Main_Seminar_Python_Overview_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Overview_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: Advanced Functions & OS Utilities | Seminar, 75 slides | [Python_Advanced_FunctionsOS](LaTeX/Main_Seminar_Python_Advanced_FunctionsOS_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Advanced_FunctionsOS_CheatSheet.tex) | [`python/`](Code/python/) |
@@ -199,7 +200,7 @@ related folder; it need not cover every slide.
 | Python: Coding Problems & System Design | Seminar, 67 slides | [Python_Advanced_Problems](LaTeX/Main_Seminar_Python_Advanced_Problems_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Advanced_Problems_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: Control Flow & Collections | Seminar, 125 slides | [Python_Basic_Constructs](LaTeX/Main_Seminar_Python_Basic_Constructs_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Basic_Constructs_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: Data Mining, Testing & Wrap-up | Seminar, 52 slides | [Python_Basic_Closure](LaTeX/Main_Seminar_Python_Basic_Closure_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Basic_Closure_CheatSheet.tex) | [`python/`](Code/python/) |
-| Python: File IO & Scientific Libraries | Seminar, 62 slides | [Python_Basic_IOLibraries](LaTeX/Main_Seminar_Python_Basic_IOLibraries_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Basic_IOLibraries_CheatSheet.tex) | [`python/`](Code/python/) |
+| Python: File IO & Scientific Libraries | Seminar, 59 slides | [Python_Basic_IOLibraries](LaTeX/Main_Seminar_Python_Basic_IOLibraries_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Basic_IOLibraries_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: Functions & Exceptions | Seminar, 63 slides | [Python_Basic_Procedures](LaTeX/Main_Seminar_Python_Basic_Procedures_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Basic_Procedures_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: Introduction, Syntax & Data Types | Seminar, 124 slides | [Python_Basic_Intro](LaTeX/Main_Seminar_Python_Basic_Intro_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Basic_Intro_CheatSheet.tex) | [`python/`](Code/python/) |
 | Python: Numerical & Data Libraries | Seminar, 162 slides | [Python_Advanced_DataLibs](LaTeX/Main_Seminar_Python_Advanced_DataLibs_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Python_Advanced_DataLibs_CheatSheet.tex) | [`python/`](Code/python/) |
@@ -211,7 +212,7 @@ related folder; it need not cover every slide.
 
 | Title | Length | Deck | Code |
 |---|---|---|---|
-| Zero-to-Hero: Data Analytics with Python | Workshop, 342 slides | [Data_Analytics](LaTeX/Main_Workshop_Data_Analytics_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_Data_Analytics_CheatSheet.tex) |  |
+| Zero-to-Hero: Data Analytics with Python | Workshop, 343 slides | [Data_Analytics](LaTeX/Main_Workshop_Data_Analytics_Presentation.tex), [cheat sheet](LaTeX/Main_Workshop_Data_Analytics_CheatSheet.tex) |  |
 | Data Concepts: Types & Distance Metrics | Seminar, 23 slides | [Data_Concepts_Overview](LaTeX/Main_Seminar_Data_Concepts_Overview_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Data_Concepts_Overview_CheatSheet.tex) |  |
 | What is Data Analytics? | Seminar, 12 slides | [Data_Analytics](LaTeX/Main_Seminar_Data_Analytics_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_Data_Analytics_CheatSheet.tex) |  |
 

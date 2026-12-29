@@ -45,8 +45,51 @@ Decks built 2026-12-25, for the author's review: `Main_Seminar_DSCoEP_NLP_*`.
 | Classification and clustering | `nlp_classification`, `nlp_classification_nltk`, `nlp_clustering` | 60 | full |
 | Tagging and named entities | `nlp_pos`, `nlp_ner`, `nlp_pos_nltk`, `nlp_ner_spacy` | 81 | full |
 
+## Lecture map: syllabus points to decks
+One lecture is one deck: `Main_Seminar_DSCoEP_<deck>_Presentation.tex`. Syllabus points are those of `ds3.jpg`.
+
+### Data science using Python
+
+| Lecture | Syllabus points | Deck |
+|---|---|---|
+| 0: Python overview | None: given before the syllabus topics (author, 2026-12-29); extra to the unit's hours | `Python_Overview` |
+| NumPy and SciPy | Essential packages: NumPy, SciPy (Jupyter: show live) | `Python_NumPySciPy` |
+| Pandas | Pandas package | `Python_Pandas` |
+| Data munging | Introduction to data munging | `Python_DataMunging` |
+| Machine learning in Python | Data pipeline, machine learning in Python | `Python_MachineLearning` |
+| Evaluating a model | Machine learning in Python (continued) | `Python_ModelEvaluation` |
+| Plots | Matplotlib, interactive visualization (Bokeh) | `Python_Plots` |
+
+Stats models is taught in the time series decks, not here.
+
+### Natural language processing
+
+| Lecture | Syllabus points | Deck |
+|---|---|---|
+| Introduction and applications | Human language models, processing paradigms (rule-based onwards), applications, machine translation | `NLP_Introduction` |
+| Language and ambiguity | Ambiguity: lexical, syntactic, semantic | `NLP_LanguageAmbiguity` |
+| Processing text | Phases (pipeline), text representation in computers, encoding schemes | `NLP_TextProcessing` |
+| Text representation | Applications: sentiment analysis (word vectors) | `NLP_TextRepresentation` |
+| Classification and clustering | Text classification and clustering | `NLP_ClassificationClustering` |
+| Tagging and named entities | Named entity recognition | `NLP_TaggingNER` |
+
+The three ambiguity types are named on a slide of `NLP_Introduction` (lexical, pragmatic, syntactic; semantic is not
+named as a type), so show it again in the ambiguity lecture.
+
+### Time series and sensor data
+No syllabus text: the topics are the ones approved above.
+
+| Lecture | Deck |
+|---|---|
+| Time series and sensor data | `TimeSeries_SensorData` |
+| Preparing and exploring | `TimeSeries_PrepareExplore` |
+| Forecasting | `TimeSeries_Forecasting` |
+| Anomaly detection | `TimeSeries_AnomalyDetection` |
+| Features over windows | `TimeSeries_WindowFeatures` |
+| Patterns and similarity | `TimeSeries_PatternSimilarity` |
+
 ## In the syllabus, with no slides yet
-- Jupyter and machine translation.
+- Jupyter. Machine translation has a slide in `NLP_Introduction`, no deck of its own.
 
 ## To agree with the co-teacher
 - They already cover regression, cross-validation, cleaning and clustering: refer to it, do not repeat it.
