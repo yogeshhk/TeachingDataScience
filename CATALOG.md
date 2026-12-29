@@ -46,7 +46,7 @@ related folder; it need not cover every slide.
 | Artificial Intelligence For Business Leaders | Seminar, 65 slides | [AI_For_BizLeaders](LaTeX/Main_Seminar_AI_For_BizLeaders_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_BizLeaders_CheatSheet.tex) |  |
 | Artificial Intelligence for Authors | Seminar, 58 slides | [AI_For_Authors](LaTeX/Main_Seminar_AI_For_Authors_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_Authors_CheatSheet.tex) |  |
 | Artificial Intelligence for Authors | Seminar, 16 slides | [AI_For_Authors_Short](LaTeX/Main_Seminar_AI_For_Authors_Short_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_Authors_Short_CheatSheet.tex) |  |
-| Artificial Intelligence for Educators | Seminar, 73 slides | [AI_For_Educators](LaTeX/Main_Seminar_AI_For_Educators_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_Educators_CheatSheet.tex) |  |
+| Artificial Intelligence for Educators | Seminar, 66 slides | [AI_For_Educators](LaTeX/Main_Seminar_AI_For_Educators_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_Educators_CheatSheet.tex) |  |
 | Artificial Intelligence for Project/Program Managers | Seminar, 61 slides | [AI_For_ProjectManagers](LaTeX/Main_Seminar_AI_For_ProjectManagers_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_ProjectManagers_CheatSheet.tex) |  |
 | Artificial Intelligence for Technical Leaders | Seminar, 89 slides | [AI_For_TechLeaders](LaTeX/Main_Seminar_AI_For_TechLeaders_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_For_TechLeaders_CheatSheet.tex) |  |
 | Career Transition to Artificial Intelligence | Seminar, 120 slides | [AI_Career_Full](LaTeX/Main_Seminar_AI_Career_Full_Presentation.tex), [cheat sheet](LaTeX/Main_Seminar_AI_Career_Full_CheatSheet.tex) |  |
