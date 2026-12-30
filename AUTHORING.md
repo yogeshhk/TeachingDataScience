@@ -85,6 +85,10 @@ a final `#` comment line.
 - Content aggregators: `<type>_<subject>_content.tex`
 - Drivers: `Main_[Course|Seminar|Workshop]_<Subject>_[Presentation|CheatSheet].tex`
 - Every Seminar and Workshop **must** have both a `_Presentation.tex` and `_CheatSheet.tex` driver
+- DSCoEP drivers carry a two-digit lecture number so that sorting gives the teaching order (author, 2026-12-30):
+  `Main_Seminar_DSCoEP_<No.>_<Unit>_<Topic>_{Presentation,CheatSheet}.tex`. The Python overview is zero; the
+  numbers are the `No.` column of `Admin/Course_DS_CoEP_plan.csv`. Time series decks have none yet; if they are
+  taught, they are numbered after the NLP ones. Content files keep their topic-only names.
 - `_Short` on a **driver**: shorter-duration variant sharing topic files with its parent via the
   `X.tex`/`X_short.tex` comment-sync pattern
 - `_overview` on a **topic file**: deep standalone treatment outside the `X.tex`/`X_short.tex`
