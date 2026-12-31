@@ -49,9 +49,9 @@ permission. The CC BY-SA notebook requires any adapted version to be shared unde
 `test_notebooks_syntax.py` checks, without running anything, that every code cell of every notebook in `classic/`,
 `deep/` and `spacy/` compiles (after IPython magics and shell lines are removed) and that every script byte-compiles.
 One notebook is listed in its `XFAIL` dictionary with a reason (lines broken by hard wrapping). The two Python 2
-notebooks in `classic/` (`nlp_classification_word2vec-sentiment`, `nlp_spacy_modern_nlp_in_python`) were ported to
-Python 3 on 2026-11-30 (print calls, `iteritems`, tuple-unpacking lambdas); their old library calls may still fail when
-run. From the repo's `Code/` folder:
+notebooks in `classic/` (`nlp_classification_word2vec-sentiment`, `nlp_spacy_modern_nlp_in_python`) are ported to
+Python 3 (print calls, `iteritems`, tuple-unpacking lambdas); their old library calls may still fail when run. From
+the repo's `Code/` folder:
 
 ```bash
 conda run -n genai python -m pytest nlp -q

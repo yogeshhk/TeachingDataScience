@@ -8,7 +8,7 @@ conda env create -f environment.yml
 
 Fine-tuning needs a GPU for anything beyond small models; `check_cuda.py` checks that CUDA is visible. When resources are short, a RAG workflow on a base model is often enough before fine-tuning is considered. Working notes are in `Notes.md`.
 
-`Manim-Coder-FineTuning-Experiment.ipynb` (moved from `agents/`) fine-tunes a model to write Manim animation code.
+`Manim-Coder-FineTuning-Experiment.ipynb` fine-tunes a model to write Manim animation code.
 
 Colab notebooks (copies; the originals stay in the author's Google Drive so Colab can open them):
 `Fine_tune_CodeT5_for_midcurve_generation.ipynb`, `Nemotron3_Midcurve_Finetuning.ipynb` and

@@ -21,10 +21,6 @@ file from either source is present in this folder; the table gives the licence s
 Licences were checked against the upstream repositories on 2026-11-30. "No licence stated" means the author keeps all
 rights by default: the notebooks may be read and linked to, but copying or adapting them needs the author's permission.
 
-Four of the Tirthajyoti Sarkar files (`Intro_Hypothesis_Testing`, `Permutations_and_Combinations`,
-`Prob_Distributions_Discrete`, `Set_Algebra_with_Python`) were once saved GitHub web pages; on 2026-11-30 they were
-replaced by the raw `.ipynb` files from the `master` branch of `tirthajyoti/Stats-Maths-with-Python`.
-
 ## Tests
 
 `test_notebooks_syntax.py` checks, without running anything, that every code cell of every notebook compiles (after

@@ -43,5 +43,3 @@ python -m pytest test_tools.py -q    # no key or network needed
   docstrings become tools.
 - A `Runner` with a session service drives the agent; `adk_runner.py` wraps this.
 - Multi-agent: give an agent `sub_agents=[...]`; the model transfers control by each sub-agent's `description`.
-- The earlier versions of these scripts used an imagined `adk` API (`GeminiModel`, `MultiAgentOrchestrator`,
-  `agent.run()`) that never existed in the real package; they are now on the real ADK.

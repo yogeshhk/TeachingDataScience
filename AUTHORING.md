@@ -85,7 +85,7 @@ a final `#` comment line.
 - Content aggregators: `<type>_<subject>_content.tex`
 - Drivers: `Main_[Course|Seminar|Workshop]_<Subject>_[Presentation|CheatSheet].tex`
 - Every Seminar and Workshop **must** have both a `_Presentation.tex` and `_CheatSheet.tex` driver
-- DSCoEP drivers carry a two-digit lecture number so that sorting gives the teaching order (author, 2026-12-30):
+- DSCoEP drivers carry a two-digit lecture number so that sorting gives the teaching order:
   `Main_Seminar_DSCoEP_<No.>_<Unit>_<Topic>_{Presentation,CheatSheet}.tex`. The Python overview is zero; the
   numbers are the `No.` column of `Admin/Course_DS_CoEP_plan.csv`. Time series decks have none yet; if they are
   taught, they are numbered after the NLP ones. Content files keep their topic-only names.
@@ -167,10 +167,10 @@ Every "AI for X" seminar is a core plus a domain part. A new one needs only its 
 - **MLCoEP** ("AI-ML for Mechanical Engineers", CoEP course): independent sessions, each
   `seminar_mlcoep_session_<N>_content.tex` with its own driver pair
   `Main_Seminar_MLCoEP_Session_<N>_<ShortName>_{Presentation,CheatSheet}.tex`. The per-session drivers
-  are not in the repo at present (the old `LaTeX/_retired/mlcoep_session_drivers/` folder is gone);
-  `LaTeX/create_seminar_drivers_fixed.sh` holds the driver templates and the session short names. A
-  driver pair belongs in `LaTeX/` root only while compiling: compile, verify, copy the PDFs as the
-  compiled output policy above says, then remove the pair. Optional cuts are `%`-commented with an "Optional" marker; restore by uncommenting.
+  are not in the repo; `LaTeX/create_seminar_drivers_fixed.sh` holds the driver templates and the
+  session short names. A driver pair belongs in `LaTeX/` root only while compiling: compile, verify,
+  copy the PDFs as the compiled output policy above says, then remove the pair. Optional cuts are
+  `%`-commented with an "Optional" marker; restore by uncommenting.
   Offline data and scripts are in `Code/mlcoep/`. `ml_pca`, `ml_kmeans` and `ml_production` are
   shared with the generic seminar decks, so edits there affect both.
   `course_mlcoep_content.tex` chains all sessions into one combined driver (very slow, never verified);
@@ -216,8 +216,7 @@ After adding, removing or retitling a driver, regenerate the root `CATALOG.md` w
 
 ### Security note
 Keys never live in the repo, not even in a gitignored `.env`: set them as environment variables (the
-`Code/agents/google-adk` README shows `GOOGLE_API_KEY`). The old `Code/google-adk/my_agent/.env` with a real key was
-deleted on 2026-11-30.
+`Code/agents/google-adk` README shows `GOOGLE_API_KEY`).
 
 ## Test Suite
 

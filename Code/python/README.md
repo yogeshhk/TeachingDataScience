@@ -21,7 +21,7 @@ environment has most of these. `requirements.txt` is an old pinned list kept for
 |---|---|---|
 | Jupyter and Python basics | `py_intro_jupyter_DataSchool`, `py_basics_DataSchool`, `py_basics_overview_DataSchool` | Data School (Kevin Markham) |
 | Python basics by theme | `py_basics_datastructs`, `py_basics_datastructs_ops`, `py_basics_datetime`, `py_basics_files`, `py_basics_regex` | not named |
-| Advanced Python | `py_advanced_functions`, `py_advanced_overview` (Python 2 cells ported to Python 3 on 2026-11-30), `py_advanced_pdb` (debugger commands) | not named |
+| Advanced Python | `py_advanced_functions`, `py_advanced_overview` (Python 2 cells ported to Python 3), `py_advanced_pdb` (debugger commands) | not named |
 | NumPy | `py_numpy-DataSchool`, `py_laxmimerit_Numpy Crash Course Part1`, `py_laxmimerit_Numpy Crash Course Part2` | Data School; laxmimerit (KGP Talkie) |
 | SciPy | `py_scipy-DataSchool` | Data School |
 | matplotlib | `py_matplotlib_DataSchool`, `py_laxmimerit_Matplotlib Crash Course ` | Data School; laxmimerit |

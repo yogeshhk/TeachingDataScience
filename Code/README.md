@@ -80,7 +80,7 @@ OpenAI-compatible server. Cloud providers stay optional, with keys only in envir
 | [`mlcoep/`](mlcoep/) | MLCoEP (AI-ML for mechanical engineers, CoEP): offline datasets and per-session scripts (`datasets/`, `sessions/`) |
 | [`dscoep/`](dscoep/) | DSCoEP (data science for Robotics and AI, CoEP): time series and sensor data: scripts for the figures and numbers, simulated robot sensor data, and a test that runs every slide listing |
 | `python/` | Individual Python script examples (data structures, algorithms, Big-O, graphics) |
-| [`natureofcode/`](natureofcode/) | Python ports of Daniel Shiffman's *The Nature of Code* examples: randomness, vectors, forces and oscillation (through Springs); later chapters not started (formerly the TheNatureOfCode repo) |
+| [`natureofcode/`](natureofcode/) | Python ports of Daniel Shiffman's *The Nature of Code* examples: randomness, vectors, forces and oscillation (through Springs); later chapters not started |
 | [`interview/`](interview/) | Coding-interview practice: LeetCode/PyTorch/DSA exercises |
 
 ## NLP

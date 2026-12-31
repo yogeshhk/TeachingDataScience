@@ -69,11 +69,9 @@ notebook requires any adapted version to be shared under the same licence.
   Imports with no drop-in replacement (`load_boston`, `keras.preprocessing.text`, `np_utils`,
   `keras.wrappers.scikit_learn`, `sklearn.metrics.scorer`) carry a `# NOTE:` comment instead. Only import lines were
   touched; other old API calls in the notebooks may still fail when run.
-- `ml_decisiontree_bikeshare_exercise.ipynb` was once a saved GitHub web page; on 2026-11-30 it was replaced by the
-  raw `notebooks/17_bikeshare_exercise.ipynb` from `justmarkham/DAT8`.
-- Python 2: `ml_spam_filter_radimrehurek.ipynb` and the Titanic scripts `data/titanic/*.py` were ported to Python 3 on
-  2026-11-30 (print calls, `next()`, text-mode CSV files, `unicode` dropped). Other old API calls (`np.float`,
-  `grid_scores_`, `get_feature_names`) were left as they are and may still fail when run.
+- Python 2: `ml_spam_filter_radimrehurek.ipynb` and the Titanic scripts `data/titanic/*.py` are ported to Python 3
+  (print calls, `next()`, text-mode CSV files, `unicode` dropped). Other old API calls (`np.float`, `grid_scores_`,
+  `get_feature_names`) are left as they are and may still fail when run.
 
 ## Tests
 
