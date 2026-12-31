@@ -17,8 +17,6 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 ## Open
 Critical only, in order. Light cleanup, no major restructuring and no history rewrite (it would break the forks).
 
-- [ ] Rebuild the other seminars and decks that share the DSCoEP topic files (Python, data preparation, NLP,
-  embeddings, spaCy, MLCoEP sessions) at their next delivery.
 - [ ] `gpt-4o` and `gpt-4.1` shut down on 2027-01-14: none is left in live code; recheck notebook outputs only if re-run.
 
 Standing rule, applied when a deck is next delivered or rebuilt: decks are in theme colour, but the content must not
