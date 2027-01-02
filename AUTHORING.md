@@ -181,6 +181,10 @@ Every "AI for X" seminar is a core plus a domain part. A new one needs only its 
   RNN only), `dl_gru.tex`, `dl_lstm.tex`, `dl_rnn_readouts.tex`, `dl_rnn_temperature_case_study.tex` and
   `dl_rnn_summary.tex`, in that order. `dl_lstm_deepdive.tex` is the long LSTM and GRU deck used only by the
   DL foundations seminar. Code is in `Code/dlcoep/`.
+- **DSCoEP** (data science for Robotics and AI, CoEP): CheatSheet layout is in `dscoep_cheatsheet_settings.tex`, the
+  core path tag `\coretag` in `dscoep_core_tag.tex`; only DSCoEP drivers load them. A topic file that uses the tag
+  starts with `\providecommand{\coretag}{}`, because other courses share it. In `Code/dscoep/`: `slide_data.py`
+  (datasets), `slide_style.py` (figures) and `test_slide_listings.py` (runs the slide listings).
 - `_overview.tex` topic files (`dnlp_intro_overview`, `data_intro_overview`, `dl_intro_overview`,
   `nlp_embedding_overview`) each have a minimal standalone `_Overview` seminar driver.
 

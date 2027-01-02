@@ -1,6 +1,6 @@
 # DSCoEP lectures: assessment and upgrade plan
 
-Status: for the author's approval. No deck, image, code or skill has been changed.
+Status: approved (decisions in section 10). Stage A is done; the next step is Stage B, the NumPy and SciPy pilot.
 Scope: the lectures with drivers `Main_Seminar_DSCoEP_01` to `12` in `LaTeX/`. Time series is out of scope.
 Delete this report once the work is done and the open items are in `TODO.md`.
 
@@ -584,11 +584,27 @@ My scratch scripts for running listings and measuring white space can be rewritt
 
 Each stage waits for your yes.
 
-**Stage A: preparation, one agent**
-- CheatSheet settings file; switch the twelve DSCoEP CheatSheet drivers to it, and Python Overview too. Time series drivers only if you agree.
-- Core path macro, the three data files, a shared figure style, one shared listing test.
-- The skill mode and the white space check.
-- Recompile the current decks' CheatSheets once to confirm the white space gain. I have not tested the fix by compiling.
+**Stage A: preparation: done.** Lecture agents use these files and do not change them:
+
+| What | File | How to use it |
+|---|---|---|
+| CheatSheet layout | `LaTeX/dscoep_cheatsheet_settings.tex` | Loaded by every DSCoEP CheatSheet driver. It limits picture height to 3.5 cm, so draw for that size |
+| Core path tag | `LaTeX/dscoep_core_tag.tex` | Loaded by both drivers of each lecture. Write `\frametitle{Title\coretag}`, and put `\providecommand{\coretag}{}` at the top of the topic file, or other courses stop compiling |
+| Datasets | `Code/dscoep/slide_data.py` | Lists the classic datasets available offline, and finds the files. It replaces the three data files of section 6.6 |
+| Figure style | `Code/dscoep/slide_style.py` | `save(fig, "numpy_fft_peak")` writes a vector PDF to `LaTeX/images/` |
+| Listing test | `Code/dscoep/test_slide_listings.py` | Add the line `% listings: tested` to a rebuilt topic file, then run with `-k <topic file>`. The rules for ready-made variables are at its top |
+| Skill | `/upgrade-deck <driver> --teach <this report> <lecture name>` | Teach mode, section 7 of the skill |
+| White space check | `verify_pdf.py <pdf> --columns 3` | In the `verify-pdf` skill |
+
+White space now, before any content change: NumPy SciPy 17 to 7 percent, Model Evaluation 24 to 4, Plots 23 to 5. The
+twelve lectures are at 3 to 8 percent. NumPy SciPy, Pandas and Text Representation are still above the 6 percent target,
+because of tall pictures and unsplittable frames that the rebuild replaces.
+
+No offline dataset has mixed units or mixed date formats: for those, Data Munging needs a small table typed on the
+slide and labelled as made up.
+
+Saving a Plotly figure as a still picture needs `kaleido`, which is not installed in `genai`. The Plots agent should ask
+the author, or draw the still picture in Matplotlib and say so.
 
 **Stage B: pilot, one agent**
 - NumPy and SciPy, complete. You review the PDF, the level and the timing. Then the standard is frozen.
@@ -614,7 +630,7 @@ If you prefer batches: first the five Python lectures, then the six NLP lectures
 
 **Rules to paste into every agent prompt:** no git; no em dashes; no typed numbering; no TensorFlow; no installs, downloads or new environments; use `genai`; no edits to shared files; compile once per batch; synthetic data is labelled; facts need a source or a run.
 
-Before Stage A, please run your git sync, so that there is a clean point to return to.
+Before Stage B, please run your git sync, so that there is a clean point to return to.
 
 ## 10. Decisions (settled by the author)
 
@@ -637,7 +653,6 @@ These override anything different in the sections above.
 
 ## 11. What I did not check
 
-- The white space fix is based on measurement and on the Python Overview driver. It was not compiled.
 - Textbook and comic sources are my recognition of the pictures, not a licence search.
 - Minutes are estimates, not timed.
 - CheatSheets other than NumPy SciPy were viewed mostly as small page images. I viewed Presentation thumbnails for six decks only.
