@@ -17,12 +17,8 @@ mining. The author covers: frameworks and visualisation, data science using Pyth
 ## DSCoEP rebuild
 Plan: `DSCoEP_Upgrade_Report.md` ("Decisions" wins). Agent brief: `DSCoEP_Agent_Brief.md`.
 - [ ] Author: review the Pandas, Data Munging, Machine Learning, Model Evaluation and Plots decks.
-- [ ] Model Evaluation cheat sheet: one column is 25 percent empty (target 20).
-- [ ] Before teaching Plots: `genai` Seaborn 0.12.2 numbers only the first heatmap row; decide on an upgrade.
 - [ ] NLP lectures, deferred until the author asks. Read `_progress/RESTART_NLP.md` first.
 - [ ] After the NLP lectures: delete `DSCoEP_Agent_Brief.md` and `_progress/`.
-- [ ] Other courses that share the rebuilt topic files have new slides and were not all built (MLCoEP sessions 3, 4
-  and 7 among them; the session 4 machine-log data no longer matches its deck). Check each when it is next taught.
 
 ## Open
 Critical only, in order. Light cleanup, no major restructuring and no history rewrite (it would break the forks).
