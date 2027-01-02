@@ -609,6 +609,20 @@ the author, or draw the still picture in Matplotlib and say so.
 **Stage B: pilot, one agent**
 - NumPy and SciPy, complete. You review the PDF, the level and the timing. Then the standard is frozen.
 
+**Pilot progress** (remove when the pilot is accepted)
+
+- [x] Sharing checked: `python_intro_numpy.tex` and `python_intro_scipy.tex` also feed Course_Python,
+  Workshop_Python_Advanced and Seminar_Python_Advanced_DataLibs. Their decks are 11pt and were not compiled.
+- [x] `LaTeX/python_intro_numpy.tex`: new slides written (parts: arrays, indexing, axes, random and NaN)
+- [x] `LaTeX/python_intro_scipy.tex`: new slides (SciPy, revision)
+- [x] `Code/dscoep/numpyscipy/figures.py`: plots `numpy_*`, `scipy_*` in `LaTeX/images/`
+- [x] `LaTeX/seminar_dscoep_python_numpyscipy_content.tex`: defines `\lecturepart`, so each part is in the outline
+- [x] Listing test passes: `test_slide_listings.py`
+- [x] Old slides appended as `%` comments to both topic files (removal policy); the `_backup` copies are deleted
+- [x] Both drivers compiled, every page looked at, white space measured (mean 4.5 percent, worst column 19.7), no build
+  litter
+- [x] PDFs copied to ToPrint/DSCoEP2027, size and time confirmed
+
 **Stage C: the other eleven lectures, one agent each, in parallel**
 
 Each agent owns only:

@@ -44,7 +44,7 @@ import slide_data
 LATEX_DIR = HERE.parents[1] / "LaTeX"
 MARK = re.compile(r"^% listings: tested\s*$", re.MULTILINE)
 LISTING = re.compile(
-    r"((?:^[ \t]*%(?:setup:|varies|norun:).*\n)*)"
+    r"((?:^[ \t]*%(?:setup:|varies|norun:)[^\n]*\n)*)"
     r"^[ \t]*\\begin\{lstlisting\}(?:\[([^\]]*)\])?[ \t]*\n(.*?)^[ \t]*\\end\{lstlisting\}",
     re.DOTALL | re.MULTILINE)
 MAX_LINES = 14

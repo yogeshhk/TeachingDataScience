@@ -1,466 +1,918 @@
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{}
+% SciPy for engineers: integrals, differential equations, curve fitting, minimum, spectrum, filter; then a revision of
+% NumPy and SciPy together. Shared topic file: every course that inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py; plots are drawn by Code/dscoep/numpyscipy/figures.py.
+\providecommand{\coretag}{}
+\input{topic_helpers}
+
+\lecturepart{SciPy for engineers}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Who Solves the Problem?\coretag}
+NumPy holds the numbers. But engineers ask the same few questions about them again and again:
+\begin{itemize}
+\item How much in total? (integral)
+\item How will it move? (differential equation)
+\item Which curve fits my measurements? (fit)
+\item Which setting is best? (minimum)
+\item Which frequency is hiding in this noise? (spectrum, filter)
+\end{itemize}
+SciPy has a tested function for each one. Your work is to \textbf{state the problem correctly} and to \textbf{check the
+answer}. Most of these functions always return a number, and sometimes it is the wrong one. We will catch one doing it.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{SciPy Is a Toolbox Built on NumPy\coretag}
 \begin{center}
-{\Large Scipy}
+\adjustbox{width=0.94\linewidth}{%
+\begin{tikzpicture}[font=\scriptsize, tool/.style={draw, rounded corners=2pt, minimum width=1.75cm, minimum height=0.8cm,
+align=center, inner sep=1pt}]
+\node[tool] at (0,0) {\texttt{integrate}\\total, motion};
+\node[tool] at (1.9,0) {\texttt{optimize}\\fit, minimum};
+\node[tool] at (3.8,0) {\texttt{fft}\\frequencies};
+\node[tool] at (5.7,0) {\texttt{signal}\\filters};
+\node[tool] at (0,0.95) {\texttt{stats}\\tests, chance};
+\node[tool] at (1.9,0.95) {\texttt{interpolate}\\fill between};
+\node[tool] at (3.8,0.95) {\texttt{linalg}\\matrices};
+\node[tool] at (5.7,0.95) {\texttt{sparse}\\mostly zeros};
+\draw[thick] (-0.9,-1.15) rectangle (6.6,-0.5);
+\node at (2.85,-0.83) {\textbf{NumPy}: arrays in, arrays out};
+\end{tikzpicture}}
 
-(Reference: 
-SciPy - Library of scientific algorithms for Python - Johansson )
+\footnotesize{}Every SciPy module takes NumPy arrays and returns NumPy arrays or plain numbers.
 \end{center}
+\begin{itemize}
+\item Import only the tool you need: \lstinline|from scipy.optimize import curve_fit|.
+\item Many tools take a \textbf{function} as input, not only data. SciPy then decides where to evaluate it, and looks more
+closely where the function changes fast.
+\item Pandas, Matplotlib and scikit-learn stand on the same NumPy base. That is why they work together.
+\item To find the right tool, search the SciPy documentation by the \emph{problem} (``root of a function''), not by the name.
+\end{itemize}
 \end{frame}
 
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Introduction}
- \begin{itemize}
-  \item The SciPy framework builds on top of the low-level NumPy framework 
-  \item Provides a large number of higher-level scientific algorithms. 
-  \item Algos:
-   \begin{itemize}
-  \item Special functions (scipy.special)
-  \item Integration (scipy.integrate)
-  \item Optimization (scipy.optimize)
-  \item Interpolation (scipy.interpolate)
-  \item Fourier Transforms (scipy.fft)
-  \item Signal Processing (scipy.signal)
-  \item Linear Algebra (scipy.linalg)
-  \item Sparse Matrices and their Eigenvalue Problems (scipy.sparse)
-  \item Statistics (scipy.stats)
-  \item Multi-dimensional image processing (scipy.ndimage)
-  \item File IO (scipy.io)
- \end{itemize}
- \end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Intuition: NumPy vs.\ SciPy}
-\begin{block}{Intuition}
-If NumPy is a box of raw building blocks (arrays and basic math), SciPy is the fully-stocked
-workshop built on top of it: specialized tools for integration, optimization, interpolation,
-and signal processing, each one already knowing how to work with NumPy arrays out of the box.
-\end{block}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Special functions}
- \begin{itemize}
-  \item A large number of mathematical special functions. 
-  \item Eg Bessel functions: jn, yn, jn\_zeros, yn\_zeros
- \end{itemize}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Much Lies Within One Sigma?}
+In a normal distribution, what share of the values is within one standard deviation of the mean?
+\begin{itemize}
+\item The share is the area under the bell curve $\frac{1}{\sqrt{2\pi}} e^{-x^2/2}$ from $-1$ to $1$. It has no simple formula,
+so we add it up numerically.
+\item \lstinline|quad| takes the function and the two limits. It returns the area \textbf{and} an estimate of its error.
+\item The results are the famous 68 and 99.7 percent. Infinite limits are allowed.
+\end{itemize}
 \begin{lstlisting}
-from pylab import *   # short names (linspace, sin, plt) for these slides
-from scipy.special import jn, yn
-
-n = 0    # order
-x = 0.0
-
-# Bessel function of first kind
-print("J_%d(%f) = %f" % (n, x, jn(n, x)))
-
-x = 1.0
-# Bessel function of second kind
-print("Y_%d(%f) = %f" % (n, x, yn(n, x)))
-
-J_0(0.000000) = 1.000000
-Y_0(1.000000) = 0.088257
+>>> import numpy as np
+>>> from scipy.integrate import quad
+>>> def bell(x):
+...     return np.exp(-x**2 / 2) / np.sqrt(2 * np.pi)
+>>> area, error = quad(bell, -1, 1)
+>>> print(round(area, 4), error < 1e-10)
+0.6827 True
+>>> print(round(quad(bell, -3, 3)[0], 4))
+0.9973
+>>> print(round(quad(bell, -np.inf, np.inf)[0], 4))
+1.0
 \end{lstlisting}
 \end{frame}
 
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Bessel functions}
- \begin{itemize}
-  \item A large number of mathematical special functions. 
-  \item Eg Bessel functions: jn, yn, jn\_zeros, yn\_zeros
- \end{itemize}
-\begin{lstlisting}[belowskip=0pt]
-x = linspace(0, 10, 100)
-
-fig, ax = plt.subplots()
-for n, style in enumerate(['-', '--', ':', '-.']):
-    ax.plot(x, jn(n, x), style, label=r"$J_%d(x)$" % n)
-ax.legend();
-\end{lstlisting}
-\begin{center}
-\includegraphics[width=0.5\linewidth,height=0.42\textheight,keepaspectratio]{bessel_line_styles}
-\end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Numerical Integration}
- \begin{itemize}
-  \item  Called numerical quadrature, or simply quadature
-  \item quad, dblquad and tplquad for single, double and triple integrals, respectively.
- \end{itemize}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: The Area That Vanished}
+The area under the whole bell curve is 1. A student wants to be on the safe side and takes very wide limits. The area is
+suddenly zero!
+\begin{itemize}
+\item The function is the same, and the wider range contains the narrow one. What went wrong?
+\item Hint: \lstinline|quad| cannot see the curve. It can only ask for the height at some points.
+\item Would the reported error have warned us?
+\end{itemize}
+%setup: import numpy as np
+%setup: from scipy.integrate import quad
+%setup: bell = lambda x: np.exp(-x**2 / 2) / np.sqrt(2 * np.pi)
 \begin{lstlisting}
-from scipy.integrate import quad, dblquad, tplquad
-# define a simple function for the integrand
-def f(x):
-    return x
-    
-x_lower = 0 # the lower limit of x
-x_upper = 1 # the upper limit of x
-
-val, abserr = quad(f, x_lower, x_upper)
-
-print("integral value =", val, ", absolute error =", abserr)
-\end{lstlisting}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Numerical Integration}
-For simple functions we can use a lambda function (name-less function) instead of explicitly defining a function for the integrand:
-\begin{lstlisting}
-val, abserr = quad(lambda x: exp(-x ** 2), -np.inf, np.inf)
-
-print("numerical  =", val, abserr)
-
-analytical = sqrt(pi)
-print("analytical =", analytical)
-
-numerical  = 1.7724538509055159 1.4202636756659625e-08
-analytical = 1.7724538509055159
-\end{lstlisting}
-
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Ordinary differential equations (ODEs)}
- \begin{itemize}
-  \item  An API based on the function odeint, and 
-  \item object-oriented API based on the class ode.
-  \item Once we have defined the Python function f and array $y_0$ (that is $f$ and $y(0)$ in the mathematical formulation), we can use the odeint function as:
-$y_t = odeint(f, y_0, t)$
-  \item For new code SciPy recommends solve\_ivp
- \end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Example: double pendulum}
-\begin{center}
-\begin{tikzpicture}[scale=1.0]
-\fill (-1,0) rectangle (1,0.12);
-\draw[dashed] (0,0) -- (0,-2.2);
-\draw[very thick] (0,0) -- (-50:2.2) coordinate (m1);
-\draw[dashed] (m1) -- ++(0,-2.2);
-\draw[very thick] (m1) -- ++(-20:2.2) coordinate (m2);
-\fill[black] (0,0) circle (2pt);
-\fill[black] (m1) circle (2pt);
-\draw[->] (0,-1) arc (-90:-50:1);
-\node at (-70:1.3) {$\theta_1$};
-\draw[->] (m1) ++(0,-0.9) arc (-90:-20:0.9);
-\node at ([shift={(-55:1.2)}]m1) {$\theta_2$};
-\node[above right] at (-50:1.1) {$L$};
-\node[above] at ([shift={(-20:1.1)}]m1) {$L$};
-\node[left=4pt] at (m1) {$m$};
-\node[right=4pt] at (m2) {$m$};
-\end{tikzpicture}
-
-\small Two uniform rods, each of length $L$ and mass $m$ (compound pendulum); the angles $\theta_1$, $\theta_2$ are measured from the vertical.
-\end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Example: double pendulum}
-\begin{lstlisting}
-g = 9.82
-L = 0.5
-m = 0.1
-
-def dx(x, t):
-    """
-    The right-hand side of the pendulum ODE
-    """
-    x1, x2, x3, x4 = x[0], x[1], x[2], x[3]
-    
-    dx1 = 6.0/(m*L**2) * (2 * x3 - 3 * cos(x1-x2) * x4)/(16 - 9 * cos(x1-x2)**2)
-    dx2 = 6.0/(m*L**2) * (8 * x4 - 3 * cos(x1-x2) * x3)/(16 - 9 * cos(x1-x2)**2)
-    dx3 = -0.5 * m * L**2 * ( dx1 * dx2 * sin(x1-x2) + 3 * (g/L) * sin(x1))
-    dx4 = -0.5 * m * L**2 * (-dx1 * dx2 * sin(x1-x2) + (g/L) * sin(x2))
-    
-    return [dx1, dx2, dx3, dx4]
+# quad and bell (the bell curve, total area 1) are ready
+>>> print(round(quad(bell, -10, 10)[0], 4))
+1.0
+>>> print(round(quad(bell, -10_000, 10_000)[0], 4))
+0.0
 \end{lstlisting}
 \end{frame}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Example: double pendulum}
-\begin{lstlisting}
-from scipy.integrate import odeint
-# choose an initial state
-x0 = [pi/4, pi/2, 0, 0]
-
-# time coordinate to solve the ODE for: from 0 to 10 seconds
-t = linspace(0, 10, 250)
-
-# solve the ODE problem
-x = odeint(dx, x0, t)
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Example: double pendulum}
-\begin{lstlisting}
-# plot the angles as a function of time
-
-fig, axes = plt.subplots(1,2, figsize=(12,4))
-axes[0].plot(t, x[:, 0], 'r--', label="theta1")
-axes[0].plot(t, x[:, 1], 'b-', label="theta2")
-axes[0].legend()
-
-x1 = + L * sin(x[:, 0])
-y1 = - L * cos(x[:, 0])
-
-x2 = x1 + L * sin(x[:, 1])
-y2 = y1 - L * cos(x[:, 1])
-    
-axes[1].plot(x1, y1, 'r--', label="pendulum1")
-axes[1].plot(x2, y2, 'b-', label="pendulum2")
-axes[1].legend()
-axes[1].set_ylim([-1, 0])
-axes[1].set_xlim([1, -1]);
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Example: double pendulum}
-\begin{center}
-\includegraphics[width=\linewidth,keepaspectratio]{double_pendulum_line_styles}
-\end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Fourier transform}
-\begin{lstlisting}
-from scipy.fft import fft, fftfreq
-N = len(t)
-dt = t[1]-t[0]
-
-# calculate the fast fourier transform
-# y2 is pendulum 2's y-coordinate from the double pendulum example above
-F = fft(y2)
-
-# calculate the frequencies for the components in F
-w = fftfreq(N, dt)
-\end{lstlisting}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Fourier transform}
-\begin{lstlisting}[belowskip=4pt]
-
-fig, ax = plt.subplots(figsize=(9,3))
-ax.plot(w, abs(F));
-\end{lstlisting}
-\begin{center}
-\includegraphics[width=\linewidth,keepaspectratio]{fft}
-\end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Linear algebra}
-Linear equation systems on the matrix form $A x = b$
-\begin{lstlisting}
-from scipy.linalg import *
-A = array([[1,2,3], [4,5,6], [7,8,10]])
-b = array([1,2,3])
-x = solve(A, b)
-
-array([-0.33333333,  0.66666667, -0.        ])
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Eigenvalues and eigenvectors}
-The eigenvalue problem for a matrix $A$:
-$A v_n = \lambda_n v_n$
-\begin{lstlisting}
-evals = eigvals(A)
-array([16.70749332+0.j, -0.90574018+0.j,  0.19824686+0.j])
-
-evals, evecs = eig(A)    # same eigenvalues, plus eigenvectors
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Matrix operations}
-\begin{lstlisting}
-# the matrix inverse
-inv(A)
-
-array([[-0.66666667, -1.33333333,  1.        ],
-       [-0.66666667,  3.66666667, -2.        ],
-       [ 1.        , -2.        ,  1.        ]])
-
-# determinant
-print(det(A))
--3.0
-       
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Interpolation}
- \begin{itemize}
-  \item  The interp1d function, when given arrays describing X and Y data, returns an object 
-  \item It behaves like a function that can be called for an arbitrary value of x (in the range covered by X)
-  \item It returns the corresponding interpolated y value.
-  \item interp1d is now legacy; new code can use make\_interp\_spline
-   \end{itemize}
-\begin{lstlisting}[basicstyle=\codefit\ttfamily,aboveskip=4pt]
-from scipy.interpolate import *
-def f(x):
-    return sin(x)
-n = arange(0, 10)
-x = linspace(0, 9, 100)
-y_meas = f(n) + 0.1 * randn(len(n)) # simulate measurement with noise
-y_real = f(x)
-
-linear_interpolation = interp1d(n, y_meas)
-y_interp1 = linear_interpolation(x)
-cubic_interpolation = interp1d(n, y_meas, kind='cubic')
-y_interp2 = cubic_interpolation(x)    
-\end{lstlisting}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Interpolation}
-\begin{lstlisting}[belowskip=4pt]
-fig, ax = plt.subplots(figsize=(10,4))
-ax.plot(n, y_meas, 'bs', label='noisy data')
-ax.plot(x, y_real, 'k', lw=2, label='true function')
-ax.plot(x, y_interp1, 'r--', label='linear interp')
-ax.plot(x, y_interp2, 'g:', lw=2.5, label='cubic interp')
-ax.legend(loc=3);
-\end{lstlisting}
-\begin{center}
-\includegraphics[width=0.9\linewidth,keepaspectratio]{interpolation_line_styles}
-\end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Root finding using the bisection method}
-\begin{lstlisting}
-from scipy.optimize import bisect
-
-def f(x):
-    """returns f(x)=x^3-2x^2. Has roots at
-    x=0 (double root) and x=2"""
-    return x ** 3 - 2 * x ** 2
-
-# main program starts here
-x = bisect(f, 1.5, 3, xtol=1e-6)
-
-print("The root x is approximately x=%14.12g,\n"
-      "the error is less than 1e-6." % (x))
-print("The exact error is %g." % (2 - x))
-
-The root x is approximately x= 2.00000023842,
-the error is less than 1e-6.
-The exact error is -2.38419e-07.
-\end{lstlisting}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Optimization}
-\begin{lstlisting}
-from scipy import optimize
-def f(x):
-    return x**2 + 10*np.sin(x)
-    
-grid = (-10, 10, 0.1)
-xmin_global = optimize.brute(f, (grid,))
-xmin_local = optimize.fminbound(f, 0, 10)
-root = optimize.fsolve(f, 1)  # our initial guess is 1
-root2 = optimize.fsolve(f, -2.5)
-print(xmin_global, xmin_local, root, root2)
-
-[-1.30641113] 3.8374671194983834 [0.] [-2.47948183]
-\end{lstlisting}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Statistics}
-\begin{lstlisting}
-from scipy import stats
-# create a (discrete) random variable with Poisson distribution
-
-X = stats.poisson(3.5) # photon distribution for a coherent state with n=3.5 photons
-n = arange(0,15)
-
-fig, axes = plt.subplots(3,1, sharex=True)
-
-# plot the probability mass function (PMF)
-axes[0].step(n, X.pmf(n))
-
-# plot the cumulative distribution function (CDF)
-axes[1].step(n, X.cdf(n))
-
-# plot histogram of 1000 random realizations of the stochastic variable X
-axes[2].hist(X.rvs(size=1000));
-\end{lstlisting}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Statistics: Poisson Distribution}
-Top to bottom: PMF, CDF and histogram of 1000 random draws
-\begin{center}
-\includegraphics[width=0.8\linewidth,height=0.7\textheight,keepaspectratio]{poiss}
-\end{center}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Statistics}
-\begin{lstlisting}
-# create a (continuous) random variable with normal distribution
-Y = stats.norm()
-x = linspace(-5,5,100)
-
-fig, axes = plt.subplots(3,1, sharex=True)
-
-# plot the probability density function (PDF)
-axes[0].plot(x, Y.pdf(x))
-
-# plot the cumulative distribution function (CDF)
-axes[1].plot(x, Y.cdf(x));
-
-# plot histogram of 1000 random realizations of the stochastic variable Y
-axes[2].hist(Y.rvs(size=1000), bins=50);
-\end{lstlisting}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Statistics}
-\begin{center}
-\includegraphics[width=\linewidth,keepaspectratio]{norm}
-\end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: SciPy}
-\begin{block}{Think About It}
-Both \lstinline{quad()} (numerical integration) and \lstinline{odeint()} (solving ODEs) take a
-Python \emph{function} as an argument, not just data. Why does that matter?
-\end{block}
-\pause
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: The Area That Vanished}
 \begin{block}{Answer}
-Passing a function means \lstinline{quad}/\lstinline{odeint} can evaluate it at any point they
-choose -- including adaptively sampling more densely wherever the function changes quickly, to
-control error. That's the difference between ``integrate this fixed table of $(x,y)$ values''
-and ``integrate this mathematical function as precisely as I ask for'' -- adaptive precision
-isn't possible if all you have is a static table of numbers.
+\lstinline|quad| starts with a few sample points. In a range of 20\,000, the bell is a needle about 6 wide, and the sample
+points miss it. The function looks like zero everywhere, so the answer is 0, with an estimated error of 0.
 \end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``rounding error''. The numbers are exact enough. The needle was never seen.
+\item \textbf{The fix:} tell \lstinline|quad| where the action is, with \lstinline|points|, or use infinite limits.
+\item \textbf{The lesson:} an error estimate is also only an estimate. Plot the function before you integrate it.
+\end{itemize}
+%setup: import numpy as np
+%setup: from scipy.integrate import quad
+%setup: bell = lambda x: np.exp(-x**2 / 2) / np.sqrt(2 * np.pi)
+\begin{lstlisting}
+# quad and bell (the bell curve, total area 1) are ready
+>>> area, error = quad(bell, -10_000, 10_000)
+>>> print(round(area, 4), round(error, 4))
+0.0 0.0
+>>> print(round(quad(bell, -10_000, 10_000, points=[-10, 10])[0], 4))
+1.0
+\end{lstlisting}
 \end{frame}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{From Newton's Law to Code\coretag}
+A robot arm is lifted to one side and its motor is switched off. How does it swing?
+\begin{center}
+\adjustbox{width=0.9\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize]
+\draw[thick] (-0.6,0) -- (0.6,0);
+\foreach \x in {-0.5,-0.3,-0.1,0.1,0.3,0.5} \draw (\x,0) -- ++(0.1,0.13);
+\draw[dashed] (0,0) -- (0,-1.9);
+\draw[very thick] (0,0) -- (-50:1.8) coordinate (m);
+\fill (m) circle (3pt);
+\draw[->] (0,-0.9) arc (-90:-50:0.9);
+\node at (-70:1.15) {$\theta$};
+\node[above right] at (-50:0.85) {$L$};
+\node[right=3pt] at (m) {mass};
+\node[anchor=west, align=left] at (2.6,-0.35) {One equation with a second derivative:\\
+$\theta'' = -\frac{g}{L} \sin\theta - c\,\theta'$};
+\node[anchor=west, align=left] at (2.6,-1.5) {Two equations with first derivatives:\\
+$\theta' = \omega, \qquad \omega' = -\frac{g}{L}\sin\theta - c\,\omega$};
+\end{tikzpicture}}
 
+\footnotesize{}Arm length $L$, gravity $g = 9.81$ m/s$^2$, friction $c$. All mass is at the end.
+\end{center}
+\begin{itemize}
+\item The solver needs one thing only: \emph{if the state is this, how fast does it change?}
+\item The state has two numbers, the angle $\theta$ and the speed $\omega$. Both together are enough to predict the future.
+\item The rate of the angle is the speed. The rate of the speed comes from Newton's law.
+\item The same trick works for any second order equation: a spring, a car, a drone.
+\end{itemize}
+\end{frame}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Solve the Motion of the Arm\coretag}
+What is the angle after 1, 5 and 10 seconds, when the arm starts at 90 degrees?
 
+\begin{textside}
+\begin{itemize}
+\item \lstinline|joint| returns the two rates, in the same order as the state: angle, then speed.
+\item \lstinline|solve_ivp| gets the function, the time range and the start. \lstinline|t_eval| names the times to report.
+\item \lstinline|sol.y|: row 0 is the angle, row 1 is the speed, one column per time.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{scipy_joint_response}
+\end{pictureside}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from scipy.integrate import solve_ivp
+>>> def joint(t, y, g=9.81, L=0.5, c=0.5):
+...     angle, speed = y
+...     return [speed, -g / L * np.sin(angle) - c * speed]
+>>> start = [np.radians(90), 0]
+>>> sol = solve_ivp(joint, (0, 10), start, rtol=1e-8, t_eval=[0, 1, 5, 10])
+>>> np.degrees(sol.y[0]).round(1)
+array([ 90. , -54.2, -10.1,   3.1])
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: Is a Big Swing Slower?}
+School physics gives the time of one full swing without friction: $T = 2\pi\sqrt{L/g}$. For an arm of 0.5 m this is
+1.42 s. The start angle is not in the formula.
+\begin{itemize}
+\item We start the arm once at 10 degrees and once at 90 degrees. Is the time the same?
+\item What happens at 170 degrees, where the arm stands almost upright?
+\item Choose one for 90 degrees: the same, 18 percent longer, or 9 times longer?
+\end{itemize}
+Which word in the school derivation should make us careful?
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: Is a Big Swing Slower?}
+\begin{block}{Answer}
+At 90 degrees it takes 18 percent longer. The school formula replaces $\sin\theta$ by $\theta$, nearly true only for
+\textbf{small} angles. The solver keeps the sine.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``the same, the formula has no angle''. Every formula has a range where it is valid.
+\item An \textbf{event} notes each pass through the lowest point. A full swing has two passes, so we take
+\lstinline|hits[2] - hits[0]|.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from scipy.integrate import solve_ivp
+>>> swing = lambda t, y: [y[1], -9.81 / 0.5 * np.sin(y[0])]
+>>> bottom = lambda t, y: y[0]
+>>> for deg in (10, 90, 170):
+...     start = [np.radians(deg), 0]
+...     sol = solve_ivp(swing, (0, 10), start, events=bottom, rtol=1e-8)
+...     hits = sol.t_events[0]
+...     print(deg, "degrees:", (hits[2] - hits[0]).round(2), "s")
+10 degrees: 1.42 s
+90 degrees: 1.67 s
+170 degrees: 3.46 s
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Fit a Curve: Is CO$_2$ Rising Faster?\coretag}
+The air at Mauna Loa, Hawaii, has been measured since 1958. Does the yearly rise itself grow?
+
+\begin{textside}
+\begin{itemize}
+\item We choose the \emph{form}: trend plus yearly wave. \lstinline|curve_fit| finds the numbers.
+\item Rise per year, $b + 2ct$: 0.82 ppm in 1958, 1.85 in 2002. Yes, it grows.
+\item The leftover is about 1 ppm. Do not trust the curve far outside the data.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{scipy_co2_fit}
+\end{pictureside}
+%setup: import numpy as np
+%setup: from statsmodels.datasets import co2 as source
+%setup: table = source.load_pandas().data.dropna()
+%setup: t = (table.index.year + (table.index.dayofyear - 1) / 365.25).to_numpy() - 1958
+%setup: co2 = table["co2"].to_numpy()
+\begin{lstlisting}
+# np, t (years since 1958) and co2 (parts per million, ppm) are ready
+>>> from scipy.optimize import curve_fit
+>>> def model(t, a, b, c, d, e):
+...     wave = d * np.sin(2 * np.pi * t) + e * np.cos(2 * np.pi * t)
+...     return a + b * t + c * t**2 + wave
+>>> p, cov = curve_fit(model, t, co2)
+>>> a, b, c, d, e = p
+>>> print(b.round(2), (b + 2 * c * 44).round(2))
+0.82 1.85
+>>> print((co2 - model(t, *p)).std().round(2))
+0.96
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Lowest Point of a Curve}
+Which $x$ makes $f(x) = x^2 + 10 \sin x$ as small as possible?
+\begin{itemize}
+\item Think of a ball that rolls downhill. \lstinline|x0| is where you let it go.
+\item \lstinline|minimize| works for one unknown or for many, so \lstinline|x| is always an array.
+\item \lstinline|best.x| is the place, \lstinline|best.fun| is the height there, \lstinline|best.success| says whether it
+stopped normally.
+\item To find a \emph{maximum}, minimise $-f(x)$.
+\item Training a machine learning model is the same job: the unknowns are the weights and the height is the error.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from scipy.optimize import minimize
+>>> def f(x):
+...     return x[0]**2 + 10 * np.sin(x[0])
+>>> best = minimize(f, x0=[0])
+>>> best.x.round(2)
+array([-1.31])
+>>> print(round(best.fun, 2), best.success)
+-7.95 True
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: The Same Curve, Another Start}
+We look for the minimum of the same function, $f(x) = x^2 + 10 \sin x$. Starting at 0 gave $x = -1.31$ with the height
+$-7.95$.
+\begin{itemize}
+\item Now we start at 5. Do we get the same answer?
+\item Will \lstinline|success| be \lstinline|True| or \lstinline|False|?
+\item Sketch the curve from 0 to 6 before you decide. Four points help: $f(0) = 0$, $f(2) = 13.1$, $f(4) = 8.4$, $f(5) = 15.4$.
+\end{itemize}
+\begin{lstlisting}
+import numpy as np
+from scipy.optimize import minimize
+def f(x):
+    return x[0]**2 + 10 * np.sin(x[0])
+best = minimize(f, x0=[5])
+print(best.x, best.fun, best.success)     # your guess?
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: The Same Curve, Another Start}
+\begin{block}{Answer}
+It stops at $x = 3.84$ with the height $8.32$ and reports success. The nearer valley is a \textbf{local} minimum. The
+lowest valley of all is the \textbf{global} minimum.
+\end{block}
+\begin{textside}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``success means the best answer''. It only means ``I cannot go lower from here''.
+\item \textbf{The fix:} try several starts and keep the lowest, or use a global method on a fixed range.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{scipy_two_minima}
+\end{pictureside}
+%setup: import numpy as np
+%setup: from scipy.optimize import minimize
+%setup: f = lambda x: x[0]**2 + 10 * np.sin(x[0])
+\begin{lstlisting}
+# minimize and f (the function above) are ready
+>>> best = minimize(f, x0=[5])
+>>> print(best.x.round(2), round(best.fun, 2), best.success)
+[3.84] 8.32 True
+>>> from scipy.optimize import differential_evolution
+>>> differential_evolution(f, [(-10, 10)], seed=0).x.round(2)
+array([-1.31])
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Rhythm of the Sun\coretag}
+Dark spots on the sun come and go. This is the sunspot number of every year from 1700 to 2008.
+\begin{center}
+\includegraphics[width=0.8\linewidth]{scipy_sunspots}
+\end{center}
+\begin{itemize}
+\item \textbf{By eye:} 9 cycles from the peak of 1905 to the peak of 2000, so about $95/9 = 10.6$ years each.
+\item But the cycles are not equally long. Another century gives another answer.
+\item \textbf{Better:} use all 309 years at once. How strong is a rhythm of 9 years? Of 10? Of 11?
+\item The \textbf{Fourier transform} answers this. It splits a signal into waves and gives the size of each one. A tall peak is a
+strong rhythm.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Spectrum: How Long Is One Cycle?\coretag}
+Which wave is the strongest in the sunspot numbers?
+
+\begin{textside}
+\begin{itemize}
+\item First subtract the mean. Otherwise the peak at frequency 0 hides everything.
+\item \lstinline|d=1|: one year between two values. So frequency is in cycles per year, and $1/0.0906 = 11.0$ years.
+\item The steps are $1/309$ per year, so the neighbouring periods are 10.7 and 11.4 years. Do not claim ``11.04''.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{scipy_sunspot_fft}
+\end{pictureside}
+%setup: from statsmodels.datasets import sunspots
+%setup: spots = sunspots.load_pandas().data["SUNACTIVITY"].to_numpy()
+\begin{lstlisting}
+# spots (sunspot number of each year, 1700 to 2008) is ready
+>>> from scipy.fft import rfft, rfftfreq
+>>> size = abs(rfft(spots - spots.mean()))
+>>> freq = rfftfreq(len(spots), d=1)
+>>> k = size.argmax()
+>>> print(freq[k].round(4), (1 / freq[k]).round(1))
+0.0906 11.0
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Filter: Remove the Hum, Keep the Motion}
+A slow 3 Hz motion is covered by a 50 Hz hum from the mains. How do we get the motion back? (Made-up signal.)
+
+\begin{textside}
+\begin{itemize}
+\item A \textbf{low-pass} filter keeps slow changes. Our limit is 10 Hz.
+\item \lstinline|fs| is the number of samples per second. A wrong \lstinline|fs| gives a wrong filter, without any error.
+\item In the middle the error is almost zero. At the ends it reaches 0.49: the filter has no neighbours there.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{scipy_lowpass}
+\end{pictureside}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from scipy.signal import butter, sosfiltfilt
+>>> t = np.arange(1000) / 1000
+>>> slow = np.sin(2 * np.pi * 3 * t)
+>>> noisy = slow + 0.5 * np.sin(2 * np.pi * 50 * t)
+>>> low_pass = butter(4, 10, fs=1000, output="sos")
+>>> error = abs(sosfiltfilt(low_pass, noisy) - slow)
+>>> print(error.max().round(2), error[200:800].max().round(3))
+0.49 0.001
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Revision}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Tool When?\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+I want to & Use & Watch out for \\
+\midrule
+make a number range &\texttt{arange}, \texttt{linspace} & decimal steps in \texttt{arange} \\
+pick by position & \texttt{a[1:4, :]} & a view: the original changes too \\
+pick by condition & \texttt{a[a > 0]} & a copy; round brackets with \texttt{\&} \\
+one number per column & \texttt{mean(axis=0)} & the axis you name disappears \\
+change the grid & \texttt{reshape(n, -1)} & the total must stay the same \\
+skip missing values & \texttt{nanmean}, \texttt{isnan} & report how many were missing \\
+repeat an experiment & \texttt{default\_rng(seed)} & no seed, no repeat \\
+solve linear equations & \texttt{np.linalg.solve} & do not use \texttt{inv} \\
+\midrule
+add up a function & \texttt{quad} & narrow peaks can be missed \\
+predict a motion & \texttt{solve\_ivp} & order of the state, tolerance \\
+fit a formula & \texttt{curve\_fit} & do not use it outside the data \\
+find the best setting & \texttt{minimize} & may stop in a local minimum \\
+find a rhythm & \texttt{rfft}, \texttt{rfftfreq} & subtract the mean first \\
+remove noise & \texttt{butter}, \texttt{sosfiltfilt} & the two ends are wrong \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Question Bank}
+No computer. Say the answer and the reason.
+\begin{enumerate}
+\item What is the \lstinline|dtype| of \lstinline|np.array([1, 2.5, 3])|?
+\item Do \lstinline|np.arange(6).reshape(3, 2)| and \lstinline|np.arange(6).reshape(2, 3).T| give the same array?
+\item What does \lstinline|np.array([3, 1, 2]).argsort()| return?
+\item Shapes (2, 3, 4) and (3, 1) are added. What is the shape of the result?
+\item \lstinline|x| has shape (2, 3, 4). What is the shape of \lstinline|x.sum(axis=1)|?
+\item Why is \lstinline|0.1 + 0.2 == 0.3| false, and how do you compare decimals?
+\item \lstinline|np.std| gives 1.118 for the numbers 1, 2, 3, 4. Pandas gives 1.291. Who is right?
+\item You change \lstinline|a.T[0, 1]|. Which element of \lstinline|a| changes?
+\item A notebook works, but fails after a restart. What is the most likely cause?
+\item A fit has five parameters and only five data points. Why is a perfect fit no good news?
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Question Bank: Short Answers}
+\begin{enumerate}
+\item \lstinline|float64|. One decimal number turns the whole array into floats.
+\item No. \lstinline|reshape| fills row by row: 0 1, 2 3, 4 5. The transpose gives 0 3, 1 4, 2 5.
+\item \lstinline|[1 2 0]|: the smallest value is at position 1, then position 2, then position 0.
+\item (2, 3, 4). From the right: 4 with 1, 3 with 3, 2 with nothing.
+\item (2, 4). The axis of length 3 disappears.
+\item 0.1 has no exact binary form, so the sum is off by a tiny amount. Use \lstinline|np.isclose(0.1 + 0.2, 0.3)|.
+\item Both. NumPy divides by $n$ (all the data), Pandas by $n - 1$ (a sample). \lstinline|np.std(x, ddof=1)| gives 1.291.
+\item \lstinline|a[1, 0]|. The transpose is a view with the two axes swapped.
+\item A variable from a deleted cell, or cells that were run in another order.
+\item Five free numbers can usually follow any five points, noise included. It says nothing about new data.
+\end{enumerate}
+\end{frame}
+
+% [upgrade-deck: commented out 2027-01-02 | Task 2 | the slides before the rebuild; remove one % per line to restore]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{}
+%\begin{center}
+%{\Large Scipy}
+%
+%(Reference:
+%SciPy - Library of scientific algorithms for Python - Johansson )
+%\end{center}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Introduction}
+% \begin{itemize}
+%  \item The SciPy framework builds on top of the low-level NumPy framework
+%  \item Provides a large number of higher-level scientific algorithms.
+%  \item Algos:
+%   \begin{itemize}
+%  \item Special functions (scipy.special)
+%  \item Integration (scipy.integrate)
+%  \item Optimization (scipy.optimize)
+%  \item Interpolation (scipy.interpolate)
+%  \item Fourier Transforms (scipy.fft)
+%  \item Signal Processing (scipy.signal)
+%  \item Linear Algebra (scipy.linalg)
+%  \item Sparse Matrices and their Eigenvalue Problems (scipy.sparse)
+%  \item Statistics (scipy.stats)
+%  \item Multi-dimensional image processing (scipy.ndimage)
+%  \item File IO (scipy.io)
+% \end{itemize}
+% \end{itemize}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Intuition: NumPy vs.\ SciPy}
+%\begin{block}{Intuition}
+%If NumPy is a box of raw building blocks (arrays and basic math), SciPy is the fully-stocked
+%workshop built on top of it: specialized tools for integration, optimization, interpolation,
+%and signal processing, each one already knowing how to work with NumPy arrays out of the box.
+%\end{block}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Special functions}
+% \begin{itemize}
+%  \item A large number of mathematical special functions.
+%  \item Eg Bessel functions: jn, yn, jn\_zeros, yn\_zeros
+% \end{itemize}
+%\begin{lstlisting}
+%from pylab import *   # short names (linspace, sin, plt) for these slides
+%from scipy.special import jn, yn
+%
+%n = 0    # order
+%x = 0.0
+%
+%# Bessel function of first kind
+%print("J_%d(%f) = %f" % (n, x, jn(n, x)))
+%
+%x = 1.0
+%# Bessel function of second kind
+%print("Y_%d(%f) = %f" % (n, x, yn(n, x)))
+%
+%J_0(0.000000) = 1.000000
+%Y_0(1.000000) = 0.088257
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Bessel functions}
+% \begin{itemize}
+%  \item A large number of mathematical special functions.
+%  \item Eg Bessel functions: jn, yn, jn\_zeros, yn\_zeros
+% \end{itemize}
+%\begin{lstlisting}[belowskip=0pt]
+%x = linspace(0, 10, 100)
+%
+%fig, ax = plt.subplots()
+%for n, style in enumerate(['-', '--', ':', '-.']):
+%    ax.plot(x, jn(n, x), style, label=r"$J_%d(x)$" % n)
+%ax.legend();
+%\end{lstlisting}
+%\begin{center}
+%\includegraphics[width=0.5\linewidth,height=0.42\textheight,keepaspectratio]{bessel_line_styles}
+%\end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Numerical Integration}
+% \begin{itemize}
+%  \item  Called numerical quadrature, or simply quadature
+%  \item quad, dblquad and tplquad for single, double and triple integrals, respectively.
+% \end{itemize}
+%\begin{lstlisting}
+%from scipy.integrate import quad, dblquad, tplquad
+%# define a simple function for the integrand
+%def f(x):
+%    return x
+%
+%x_lower = 0 # the lower limit of x
+%x_upper = 1 # the upper limit of x
+%
+%val, abserr = quad(f, x_lower, x_upper)
+%
+%print("integral value =", val, ", absolute error =", abserr)
+%\end{lstlisting}
+%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Numerical Integration}
+%For simple functions we can use a lambda function (name-less function) instead of explicitly defining a function for the integrand:
+%\begin{lstlisting}
+%val, abserr = quad(lambda x: exp(-x ** 2), -np.inf, np.inf)
+%
+%print("numerical  =", val, abserr)
+%
+%analytical = sqrt(pi)
+%print("analytical =", analytical)
+%
+%numerical  = 1.7724538509055159 1.4202636756659625e-08
+%analytical = 1.7724538509055159
+%\end{lstlisting}
+%
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Ordinary differential equations (ODEs)}
+% \begin{itemize}
+%  \item  An API based on the function odeint, and
+%  \item object-oriented API based on the class ode.
+%  \item Once we have defined the Python function f and array $y_0$ (that is $f$ and $y(0)$ in the mathematical formulation), we can use the odeint function as:
+%$y_t = odeint(f, y_0, t)$
+%  \item For new code SciPy recommends solve\_ivp
+% \end{itemize}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Example: double pendulum}
+%\begin{center}
+%\begin{tikzpicture}[scale=1.0]
+%\fill (-1,0) rectangle (1,0.12);
+%\draw[dashed] (0,0) -- (0,-2.2);
+%\draw[very thick] (0,0) -- (-50:2.2) coordinate (m1);
+%\draw[dashed] (m1) -- ++(0,-2.2);
+%\draw[very thick] (m1) -- ++(-20:2.2) coordinate (m2);
+%\fill[black] (0,0) circle (2pt);
+%\fill[black] (m1) circle (2pt);
+%\draw[->] (0,-1) arc (-90:-50:1);
+%\node at (-70:1.3) {$\theta_1$};
+%\draw[->] (m1) ++(0,-0.9) arc (-90:-20:0.9);
+%\node at ([shift={(-55:1.2)}]m1) {$\theta_2$};
+%\node[above right] at (-50:1.1) {$L$};
+%\node[above] at ([shift={(-20:1.1)}]m1) {$L$};
+%\node[left=4pt] at (m1) {$m$};
+%\node[right=4pt] at (m2) {$m$};
+%\end{tikzpicture}
+%
+%\small Two uniform rods, each of length $L$ and mass $m$ (compound pendulum); the angles $\theta_1$, $\theta_2$ are measured from the vertical.
+%\end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Example: double pendulum}
+%\begin{lstlisting}
+%g = 9.82
+%L = 0.5
+%m = 0.1
+%
+%def dx(x, t):
+%    """
+%    The right-hand side of the pendulum ODE
+%    """
+%    x1, x2, x3, x4 = x[0], x[1], x[2], x[3]
+%
+%    dx1 = 6.0/(m*L**2) * (2 * x3 - 3 * cos(x1-x2) * x4)/(16 - 9 * cos(x1-x2)**2)
+%    dx2 = 6.0/(m*L**2) * (8 * x4 - 3 * cos(x1-x2) * x3)/(16 - 9 * cos(x1-x2)**2)
+%    dx3 = -0.5 * m * L**2 * ( dx1 * dx2 * sin(x1-x2) + 3 * (g/L) * sin(x1))
+%    dx4 = -0.5 * m * L**2 * (-dx1 * dx2 * sin(x1-x2) + (g/L) * sin(x2))
+%
+%    return [dx1, dx2, dx3, dx4]
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Example: double pendulum}
+%\begin{lstlisting}
+%from scipy.integrate import odeint
+%# choose an initial state
+%x0 = [pi/4, pi/2, 0, 0]
+%
+%# time coordinate to solve the ODE for: from 0 to 10 seconds
+%t = linspace(0, 10, 250)
+%
+%# solve the ODE problem
+%x = odeint(dx, x0, t)
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Example: double pendulum}
+%\begin{lstlisting}
+%# plot the angles as a function of time
+%
+%fig, axes = plt.subplots(1,2, figsize=(12,4))
+%axes[0].plot(t, x[:, 0], 'r--', label="theta1")
+%axes[0].plot(t, x[:, 1], 'b-', label="theta2")
+%axes[0].legend()
+%
+%x1 = + L * sin(x[:, 0])
+%y1 = - L * cos(x[:, 0])
+%
+%x2 = x1 + L * sin(x[:, 1])
+%y2 = y1 - L * cos(x[:, 1])
+%
+%axes[1].plot(x1, y1, 'r--', label="pendulum1")
+%axes[1].plot(x2, y2, 'b-', label="pendulum2")
+%axes[1].legend()
+%axes[1].set_ylim([-1, 0])
+%axes[1].set_xlim([1, -1]);
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Example: double pendulum}
+%\begin{center}
+%\includegraphics[width=\linewidth,keepaspectratio]{double_pendulum_line_styles}
+%\end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Fourier transform}
+%\begin{lstlisting}
+%from scipy.fft import fft, fftfreq
+%N = len(t)
+%dt = t[1]-t[0]
+%
+%# calculate the fast fourier transform
+%# y2 is pendulum 2's y-coordinate from the double pendulum example above
+%F = fft(y2)
+%
+%# calculate the frequencies for the components in F
+%w = fftfreq(N, dt)
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Fourier transform}
+%\begin{lstlisting}[belowskip=4pt]
+%
+%fig, ax = plt.subplots(figsize=(9,3))
+%ax.plot(w, abs(F));
+%\end{lstlisting}
+%\begin{center}
+%\includegraphics[width=\linewidth,keepaspectratio]{fft}
+%\end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Linear algebra}
+%Linear equation systems on the matrix form $A x = b$
+%\begin{lstlisting}
+%from scipy.linalg import *
+%A = array([[1,2,3], [4,5,6], [7,8,10]])
+%b = array([1,2,3])
+%x = solve(A, b)
+%
+%array([-0.33333333,  0.66666667, -0.        ])
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Eigenvalues and eigenvectors}
+%The eigenvalue problem for a matrix $A$:
+%$A v_n = \lambda_n v_n$
+%\begin{lstlisting}
+%evals = eigvals(A)
+%array([16.70749332+0.j, -0.90574018+0.j,  0.19824686+0.j])
+%
+%evals, evecs = eig(A)    # same eigenvalues, plus eigenvectors
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Matrix operations}
+%\begin{lstlisting}
+%# the matrix inverse
+%inv(A)
+%
+%array([[-0.66666667, -1.33333333,  1.        ],
+%       [-0.66666667,  3.66666667, -2.        ],
+%       [ 1.        , -2.        ,  1.        ]])
+%
+%# determinant
+%print(det(A))
+%-3.0
+%
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Interpolation}
+% \begin{itemize}
+%  \item  The interp1d function, when given arrays describing X and Y data, returns an object
+%  \item It behaves like a function that can be called for an arbitrary value of x (in the range covered by X)
+%  \item It returns the corresponding interpolated y value.
+%  \item interp1d is now legacy; new code can use make\_interp\_spline
+%   \end{itemize}
+%\begin{lstlisting}[basicstyle=\codefit\ttfamily,aboveskip=4pt]
+%from scipy.interpolate import *
+%def f(x):
+%    return sin(x)
+%n = arange(0, 10)
+%x = linspace(0, 9, 100)
+%y_meas = f(n) + 0.1 * randn(len(n)) # simulate measurement with noise
+%y_real = f(x)
+%
+%linear_interpolation = interp1d(n, y_meas)
+%y_interp1 = linear_interpolation(x)
+%cubic_interpolation = interp1d(n, y_meas, kind='cubic')
+%y_interp2 = cubic_interpolation(x)
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Interpolation}
+%\begin{lstlisting}[belowskip=4pt]
+%fig, ax = plt.subplots(figsize=(10,4))
+%ax.plot(n, y_meas, 'bs', label='noisy data')
+%ax.plot(x, y_real, 'k', lw=2, label='true function')
+%ax.plot(x, y_interp1, 'r--', label='linear interp')
+%ax.plot(x, y_interp2, 'g:', lw=2.5, label='cubic interp')
+%ax.legend(loc=3);
+%\end{lstlisting}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth,keepaspectratio]{interpolation_line_styles}
+%\end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Root finding using the bisection method}
+%\begin{lstlisting}
+%from scipy.optimize import bisect
+%
+%def f(x):
+%    """returns f(x)=x^3-2x^2. Has roots at
+%    x=0 (double root) and x=2"""
+%    return x ** 3 - 2 * x ** 2
+%
+%# main program starts here
+%x = bisect(f, 1.5, 3, xtol=1e-6)
+%
+%print("The root x is approximately x=%14.12g,\n"
+%      "the error is less than 1e-6." % (x))
+%print("The exact error is %g." % (2 - x))
+%
+%The root x is approximately x= 2.00000023842,
+%the error is less than 1e-6.
+%The exact error is -2.38419e-07.
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Optimization}
+%\begin{lstlisting}
+%from scipy import optimize
+%def f(x):
+%    return x**2 + 10*np.sin(x)
+%
+%grid = (-10, 10, 0.1)
+%xmin_global = optimize.brute(f, (grid,))
+%xmin_local = optimize.fminbound(f, 0, 10)
+%root = optimize.fsolve(f, 1)  # our initial guess is 1
+%root2 = optimize.fsolve(f, -2.5)
+%print(xmin_global, xmin_local, root, root2)
+%
+%[-1.30641113] 3.8374671194983834 [0.] [-2.47948183]
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Statistics}
+%\begin{lstlisting}
+%from scipy import stats
+%# create a (discrete) random variable with Poisson distribution
+%
+%X = stats.poisson(3.5) # photon distribution for a coherent state with n=3.5 photons
+%n = arange(0,15)
+%
+%fig, axes = plt.subplots(3,1, sharex=True)
+%
+%# plot the probability mass function (PMF)
+%axes[0].step(n, X.pmf(n))
+%
+%# plot the cumulative distribution function (CDF)
+%axes[1].step(n, X.cdf(n))
+%
+%# plot histogram of 1000 random realizations of the stochastic variable X
+%axes[2].hist(X.rvs(size=1000));
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Statistics: Poisson Distribution}
+%Top to bottom: PMF, CDF and histogram of 1000 random draws
+%\begin{center}
+%\includegraphics[width=0.8\linewidth,height=0.7\textheight,keepaspectratio]{poiss}
+%\end{center}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Statistics}
+%\begin{lstlisting}
+%# create a (continuous) random variable with normal distribution
+%Y = stats.norm()
+%x = linspace(-5,5,100)
+%
+%fig, axes = plt.subplots(3,1, sharex=True)
+%
+%# plot the probability density function (PDF)
+%axes[0].plot(x, Y.pdf(x))
+%
+%# plot the cumulative distribution function (CDF)
+%axes[1].plot(x, Y.cdf(x));
+%
+%# plot histogram of 1000 random realizations of the stochastic variable Y
+%axes[2].hist(Y.rvs(size=1000), bins=50);
+%\end{lstlisting}
+%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Statistics}
+%\begin{center}
+%\includegraphics[width=\linewidth,keepaspectratio]{norm}
+%\end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: SciPy}
+%\begin{block}{Think About It}
+%Both \lstinline{quad()} (numerical integration) and \lstinline{odeint()} (solving ODEs) take a
+%Python \emph{function} as an argument, not just data. Why does that matter?
+%\end{block}
+%\pause
+%\begin{block}{Answer}
+%Passing a function means \lstinline{quad}/\lstinline{odeint} can evaluate it at any point they
+%choose -- including adaptively sampling more densely wherever the function changes quickly, to
+%control error. That's the difference between ``integrate this fixed table of $(x,y)$ values''
+%and ``integrate this mathematical function as precisely as I ask for'' -- adaptive precision
+%isn't possible if all you have is a static table of numbers.
+%\end{block}
+%\end{frame}
+% [end of the commented-out slides]
