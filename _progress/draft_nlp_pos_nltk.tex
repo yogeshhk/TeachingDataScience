@@ -1,0 +1,308 @@
+% How taggers work, with NLTK: default, regular expressions, unigram, bigram, backoff, a probability by hand.
+% Shared topic file: every course that inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py; plots are drawn by Code/dscoep/nlp_taggingner/figures.py.
+\providecommand{\coretag}{}
+\input{topic_helpers}
+
+\lecturepart{How taggers work}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Would You Guess a Tag?\coretag}
+\begin{center}
+``The \rule{1.2cm}{0.4pt} is broken.'' \qquad ``We \rule{1.2cm}{0.4pt} the parts.''
+\end{center}
+\begin{itemize}
+\item You can guess the word class of each gap without knowing the word. How?
+\item What could a program use: the word itself, its spelling, the words around it?
+\end{itemize}
+We build taggers from the simplest to a good one, and measure each on text it has not seen.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Two Clues: the Word and Its Neighbours\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Clue & Question it answers & Example \\
+\midrule
+The word & which tag does it usually get? & \emph{flour}: mostly a noun \\
+The spelling & what does its ending suggest? & \emph{-ly}: often an adverb \\
+The neighbours & which tags follow each other? & after DT comes JJ or NN, rarely VB \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item A \textbf{rule-based tagger} uses rules that a person wrote.
+\item A \textbf{statistical tagger} counts in a \textbf{corpus} (a collection of text) that people have already tagged.
+\item Every tagger needs a \textbf{gold standard}: human tags, used to measure its accuracy.
+\item \textbf{Accuracy:} tokens with the correct tag, divided by all tokens.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Training and Test Sentences\coretag}
+Which text do we learn from, and which do we test on?
+\begin{itemize}
+\item The Treebank sample of NLTK: news sentences, each token tagged by people.
+\item We remove the \lstinline|-NONE-| marks, which are not words.
+\item The first 3500 sentences train the taggers. The rest stay hidden for testing.
+\end{itemize}
+\begin{lstlisting}
+>>> from nltk.corpus import treebank
+>>> sents = [[(w, t) for w, t in s if t != "-NONE-"]
+...          for s in treebank.tagged_sents()]
+>>> train, test = sents[:3500], sents[3500:]
+>>> len(train), len(test)
+>>> train[0][:3]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Baseline: Everything Is a Noun\coretag}
+What does a tagger with no knowledge score?
+\begin{itemize}
+\item It gives NN to every token, because NN is the most frequent tag.
+\item Any later tagger must beat this number. A \textbf{baseline} is the score to beat.
+\end{itemize}
+%setup: from nltk.corpus import treebank
+%setup: sents = [[(w, t) for w, t in s if t != "-NONE-"] for s in treebank.tagged_sents()]
+%setup: train, test = sents[:3500], sents[3500:]
+\begin{lstlisting}
+# test: the hidden Treebank sentences
+>>> import nltk
+>>> base = nltk.DefaultTagger("NN")
+>>> base.tag("The robot lifted the can".split())[:3]
+>>> print(f"{base.accuracy(test):.1%}")
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Rules From Spelling\coretag}
+Can the shape of a word tell us its tag?
+\begin{itemize}
+\item Each rule is a pattern and a tag. The \textbf{first} pattern that matches wins, so order matters.
+\item \lstinline|^| is the start and \lstinline|$| the end of the word. \lstinline|\.| is a real dot; a bare \lstinline|.| is any character.
+\item The last rule, \lstinline|.*|, catches everything else.
+\end{itemize}
+%setup: from nltk.corpus import treebank
+%setup: sents = [[(w, t) for w, t in s if t != "-NONE-"] for s in treebank.tagged_sents()]
+%setup: train, test = sents[:3500], sents[3500:]
+\begin{lstlisting}
+# test: the hidden Treebank sentences
+>>> import nltk
+>>> rules = [(r"^-?[0-9]+(\.[0-9]+)?$", "CD"),
+...          (r"^(The|the|A|a|An|an)$", "DT"),
+...          (r".*ing$", "VBG"), (r".*ed$", "VBD"),
+...          (r".*ly$", "RB"), (r".*s$", "NNS"),
+...          (r"^[A-Z].*$", "NNP"), (r".*", "NN")]
+>>> re_tagger = nltk.RegexpTagger(rules)
+>>> re_tagger.tag("Robots moved 2.5 tonnes slowly".split())
+>>> print(f"{re_tagger.accuracy(test):.1%}")
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: The Possessive Rule}
+The aim: tag words like \emph{robot's} with POS-like tag \lstinline|NN$|, and plurals with \lstinline|NNS|.
+\begin{itemize}
+\item The output shows the wrong tag for \emph{operator's}. Why?
+\item Which single change repairs it?
+\end{itemize}
+\begin{lstlisting}
+>>> import nltk
+>>> rules = [(r".*s$", "NNS"),
+...          (r".*'s$", "NN$"),
+...          (r".*", "NN")]
+>>> nltk.RegexpTagger(rules).tag(["operator's", "bolts"])
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: The Possessive Rule}
+\begin{block}{Answer}
+\emph{operator's} also ends in \emph{s}, so the plural rule matches first and the possessive rule is never reached. Put
+the \textbf{more specific} rule before the general one.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``the apostrophe must be escaped''. The apostrophe has no special meaning here.
+\end{itemize}
+\begin{lstlisting}
+>>> import nltk
+>>> rules = [(r".*'s$", "NN$"),
+...          (r".*s$", "NNS"),
+...          (r".*", "NN")]
+>>> nltk.RegexpTagger(rules).tag(["operator's", "bolts"])
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Unigram Tagger\coretag}
+What is the most common tag of each word in the training text?
+\begin{itemize}
+\item \textbf{Unigram:} the tag depends on the word alone, $\mbox{tag}(w) = \arg\max_t P(t \mid w)$.
+In words: pick the tag this word had most often.
+\item A word not seen in training gets \lstinline|None|.
+\item It ignores the neighbours, so \emph{book} always gets the same tag.
+\end{itemize}
+%setup: from nltk.corpus import treebank
+%setup: sents = [[(w, t) for w, t in s if t != "-NONE-"] for s in treebank.tagged_sents()]
+%setup: train, test = sents[:3500], sents[3500:]
+\begin{lstlisting}
+# train, test: the Treebank sentences
+>>> import nltk
+>>> uni = nltk.UnigramTagger(train)
+>>> uni.tag("I want to book a flight".split())
+>>> print(f"{uni.accuracy(test):.1%}")
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: 96 Percent, Then 86}
+The unigram tagger is tested two times.
+\begin{itemize}
+\item On its own training sentences it scores 96 percent.
+\item On hidden sentences it scores 86 percent.
+\item Which number would you report to a customer, and what causes the gap?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: 96 Percent, Then 86}
+\begin{block}{Answer}
+Report 86 percent. On the training text the tagger has seen every word and simply remembers it. New text has words it has
+never seen, which get \lstinline|None| and count as errors.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``the test set is harder''. It is ordinary text of the same newspaper.
+\item The rule for all models: measure on data that was \emph{not} used for training.
+\end{itemize}
+%setup: from nltk.corpus import treebank
+%setup: sents = [[(w, t) for w, t in s if t != "-NONE-"] for s in treebank.tagged_sents()]
+%setup: train, test = sents[:3500], sents[3500:]
+\begin{lstlisting}
+# train, test: the Treebank sentences
+>>> import nltk
+>>> uni = nltk.UnigramTagger(train)
+>>> print(f"{uni.accuracy(train):.1%}")
+>>> print(f"{uni.accuracy(test):.1%}")
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Backoff: Ask the Next Tagger\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, b/.style={draw, rounded corners, align=center, minimum height=0.8cm,
+  minimum width=1.9cm}]
+\node[b] (a) at (0,0) {Bigram\\previous tag + word};
+\node[b] (b) at (3.4,0) {Unigram\\word};
+\node[b] (c) at (6.3,0) {Rules\\spelling};
+\draw[->] (a) -- node[above] {no answer} (b);
+\draw[->] (b) -- node[above] {no answer} (c);
+\end{tikzpicture}}
+
+\footnotesize{}The most detailed tagger tries first. If it has no answer, a simpler one takes over.
+\end{center}
+\begin{itemize}
+\item \textbf{Bigram tagger:} chooses a tag from the previous tag and the current word.
+\item It is precise when it has seen that pair, and silent when it has not.
+\item The last step always answers, so no token is left without a tag.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: A Bigram Tagger Alone\coretag}
+The bigram tagger is trained on the same sentences, with \textbf{no} backoff.
+\begin{itemize}
+\item The word \emph{robot} never occurs in the training text. What do the tags look like after it?
+\item Guess the accuracy on hidden text: 95, 85, 50 or 13 percent?
+\end{itemize}
+\begin{lstlisting}
+import nltk
+bi = nltk.BigramTagger(train)
+bi.tag("the robot can lift the can".split())   # ?
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: A Bigram Tagger Alone\coretag}
+\begin{block}{Answer}
+\lstinline|None| from the first word it cannot place, to the end of the sentence. One unknown word breaks the chain,
+because the next step needs the previous tag. Accuracy on hidden text is about 13 percent.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``only the unknown word gets \lstinline|None|''.
+\end{itemize}
+%setup: from nltk.corpus import treebank
+%setup: sents = [[(w, t) for w, t in s if t != "-NONE-"] for s in treebank.tagged_sents()]
+%setup: train, test = sents[:3500], sents[3500:]
+\begin{lstlisting}
+# train, test: the Treebank sentences
+>>> import nltk
+>>> bi = nltk.BigramTagger(train)
+>>> tags = bi.tag("the robot can lift the can".split())
+>>> [t for w, t in tags]
+>>> print(f"{bi.accuracy(test):.1%}")
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Chain the Taggers\coretag}
+How good is the chain of all three?
+\begin{itemize}
+\item \lstinline|backoff=| names the tagger that answers when this one cannot.
+\item The chain now gets \emph{book} after \emph{to} right, which the unigram tagger could not.
+\item It still fails on words and patterns that it never saw.
+\end{itemize}
+%setup: import nltk
+%setup: from nltk.corpus import treebank
+%setup: sents = [[(w, t) for w, t in s if t != "-NONE-"] for s in treebank.tagged_sents()]
+%setup: train, test = sents[:3500], sents[3500:]
+%setup: rules = [(r"^-?[0-9]+(\.[0-9]+)?$", "CD"), (r"^(The|the|A|a|An|an)$", "DT"), (r".*ing$", "VBG"),
+%setup:          (r".*ed$", "VBD"), (r".*ly$", "RB"), (r".*s$", "NNS"), (r"^[A-Z].*$", "NNP"), (r".*", "NN")]
+%setup: re_tagger = nltk.RegexpTagger(rules)
+\begin{lstlisting}
+# nltk, train, test, re_tagger (spelling rules) are ready
+>>> uni = nltk.UnigramTagger(train, backoff=re_tagger)
+>>> bi = nltk.BigramTagger(train, backoff=uni)
+>>> bi.tag("I want to book a flight".split())[3]
+>>> print(f"{uni.accuracy(test):.1%}")
+>>> print(f"{bi.accuracy(test):.1%}")
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Compare the Taggers\coretag}
+\begin{center}
+\includegraphics[width=0.85\linewidth]{tagging_compare}
+
+\footnotesize{}Each added clue raises the accuracy. The chain with three clues is best.
+\end{center}
+\begin{itemize}
+\item Most of the gain comes from knowing the usual tag of each word.
+\item NLTK's \lstinline|pos_tag| is a stronger model that learns from many clues, but it still errs, as on \emph{can}.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Word \emph{race}: Noun or Verb?\coretag}
+``... expected to \textbf{race} tomorrow''. We know the previous tag is TO. Score each tag with two counts:
+\[ \mbox{score}(t) = P(t \mid \mbox{TO}) \times P(\mbox{race} \mid t) \]
+In words: how often tag $t$ follows TO, times how often tag $t$ is the word \emph{race}.
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Tag & $P(t \mid \mbox{TO})$ & $P(\mbox{race} \mid t)$ & score \\
+\midrule
+VB (verb) & 0.82 & 0.00012 & 0.000098 \\
+NN (noun) & 0.00040 & 0.00062 & 0.00000025 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item VB wins by a factor of about 400, although \emph{race} is mostly a noun (94 NN against 4 VB).
+\item The counts come from the Brown corpus, about one million tagged words of American English.
+\end{itemize}
+\end{frame}

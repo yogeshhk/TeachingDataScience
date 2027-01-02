@@ -1,985 +1,2216 @@
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Introduction to Pandas}
-  \end{center}
+% Pandas: Series and DataFrame, selecting, alignment and missing values, group, join, reshape, dates, text, files.
+% Shared topic file: every course that inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py; the plot is drawn by Code/dscoep/pandas/figures.py.
+\providecommand{\coretag}{}
+\input{topic_helpers}
+
+\lecturepart{Series and DataFrames}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Why Not Just an Array?\coretag}
+A passenger list of the Titanic has a name, a sex, an age, a fare and ``survived or not'' for each person.
+\begin{itemize}
+\item A NumPy array wants \textbf{one type}. This table mixes text, whole numbers and decimals.
+\item In an array you say ``column 5''. In a table you want to say ``Age''.
+\item Real tables have holes: 177 passengers have no age.
+\end{itemize}
+\textbf{pandas} gives us two containers for this, built on NumPy:
+\begin{itemize}
+\item \textbf{Series:} one column of values, each with a label.
+\item \textbf{DataFrame:} a table made of Series that share the same row labels.
+\end{itemize}
 \end{frame}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Pandas}
-\textbf{\textit{pandas}} introduces two new data structures to Python - \textbf{Series} and \textbf{DataFrame}, both of which are built on top of NumPy. Throughout this session, lines starting with \texttt{\textgreater\textgreater\textgreater} (or \texttt{...} for a continued line) are what you type at the Python prompt; everything else is the output pandas prints back.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Series Is a Column with Labels}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+ & NumPy array & pandas Series \\
+\midrule
+Find a value by & position & label or position \\
+Labels & none & the \textbf{index} \\
+Adding two of them matches & positions & labels \\
+Missing value & \texttt{nan}, floats only & \texttt{NaN}, skipped by default \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item If you give no index, pandas numbers the rows 0 to $N-1$, where $N$ is the length.
+\item A label can be a name, a date or a number. A number used as a label is still a label.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Anatomy of a DataFrame\coretag}
+\begin{center}
+\adjustbox{width=0.82\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, cell/.style={draw, minimum width=1.5cm, minimum height=0.5cm, inner sep=0pt},
+head/.style={cell, fill=black!15, font=\footnotesize\bfseries}]
+\foreach \h [count=\c from 0] in {Sex,Age,Fare} \node[head] at (1.5*\c,0) {\h};
+\foreach \r/\l/\a/\b/\v in {1/0/male/22.0/7.25, 2/1/female/38.0/71.28, 3/2/female/NaN/7.93} {
+  \node[head, minimum width=0.8cm] at (-1.15,-0.5*\r) {\l};
+  \node[cell] at (0,-0.5*\r) {\a};
+  \node[cell] at (1.5,-0.5*\r) {\b};
+  \node[cell] at (3,-0.5*\r) {\v};}
+\draw[line width=1.6pt] (0.75,0.28) rectangle (2.25,-1.78);
+\node[anchor=west] (col) at (4.0,0) {\textbf{columns}};
+\node[anchor=west] (ser) at (4.0,-1.4) {a \textbf{Series}};
+\node[anchor=east] (idx) at (-1.9,-1) {\textbf{index}};
+\draw[->] (col) -- (3.78,0);
+\draw[->] (ser) |- (2.25,-1.72);
+\draw[->] (idx) -- (-1.58,-1);
+\end{tikzpicture}}
+
+\footnotesize{}Every column has its own type. All columns share one index.
+\end{center}
+\begin{itemize}
+\item \textbf{Index} names the rows, \textbf{columns} names the columns, \textbf{values} are inside.
+\item \lstinline|NaN| (``not a number'') marks a missing value.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Build a Series and a DataFrame\coretag}
+How do we make a small table by hand?
+\begin{itemize}
+\item A dictionary gives labels (for a Series) or column names (for a DataFrame).
+\item Lines with \lstinline|>>>| are typed. The lines below them are the output.
+\item \lstinline|dtype| is the type of the column. Text shows as \lstinline|object|.
+\end{itemize}
 \begin{lstlisting}
 >>> import pandas as pd
->>> import numpy as np
->>> import matplotlib.pyplot as plt
->>> pd.set_option('display.max_columns', 50)
+>>> fare = pd.Series({"Braund": 7.25, "Cumings": 71.28})
+>>> fare
+Braund      7.25
+Cumings    71.28
+dtype: float64
+>>> print(fare["Cumings"])
+71.28
+>>> pd.DataFrame({"fare": fare, "class": [3, 1]})
+          fare  class
+Braund    7.25      3
+Cumings  71.28      1
 \end{lstlisting}
 \end{frame}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Series}
-Series is a one-dimensional labeled array capable of holding any data type (integers, strings, floating point numbers, Python objects, etc.). The axis labels are collectively referred to as the index. The basic method to create a Series is to call:
-
- Here, data can be many different things:
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Read a CSV File\coretag}
+Almost all data starts life in a file. What does \lstinline|read_csv| give us?
 \begin{itemize}
-\item a Python \texttt{dict}
-\item an \texttt{ndarray}
-\item a scalar value (like 5)
-\end{itemize}
-
-\begin{lstlisting}
->>> s = pd.Series(data, index=index)
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Creating a Series from a List}
-\begin{itemize}
-\item A Series is a one-dimensional object similar to an array, list, or column in a table.
-\item It will assign a labeled index to each item in the Series. \item By default, each item will receive an index label from 0 to N, where N is the length of the Series minus one.
+\item It reads the column names from the first line and guesses a type for each column.
+\item \lstinline|shape| is (rows, columns). \lstinline|head(3)| shows the first 3 rows.
+\item \lstinline|titanic.csv| is a classic public file: one row for each passenger.
 \end{itemize}
 \begin{lstlisting}
->>> # create a Series with an arbitrary list
->>> s = pd.Series([7, 'Heisenberg', 3.14, -1789710578, 'Happy Eating!'])
->>> s
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Series}
-\textbf{Output from Previous Slide}
-\begin{lstlisting}
-0                7
-1       Heisenberg
-2             3.14
-3      -1789710578
-4    Happy Eating!
-dtype: object
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Series with a Custom Index}
-Alternatively, you can specify an index to use when creating the Series.
-\begin{lstlisting}
->>> s = pd.Series([7, 'Heisenberg', 3.14, -1789710578,
-...    'Happy Eating!'],
-... index=['A', 'Z', 'C', 'Y', 'E'])
->>> s
-
-A                7
-Z       Heisenberg
-C             3.14
-Y      -1789710578
-E    Happy Eating!
-dtype: object
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Series}
-The Series constructor can convert a dictionary as well, using the keys of the dictionary as its index.
-\begin{lstlisting}
->>> d = {'Chicago': 1000, 'New York': 1300, 'Portland': 900, 'San Francisco': 1100,'Austin': 450, 'Boston': None}
->>> cities = pd.Series(d)
->>> cities
-Chicago          1000.0
-New York         1300.0
-Portland          900.0
-San Francisco    1100.0
-Austin            450.0
-Boston              NaN
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Series}
-You can use the index to select specific items from the Series
-\begin{lstlisting}
->>> print(cities['Chicago'])
-1000.0
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Series}
-\begin{lstlisting}
->>> cities[['Chicago', 'Portland', 'San Francisco']]
-Chicago          1000.0
-Portland          900.0
-San Francisco    1100.0
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Series}
-You can use \textbf{\textit{boolean indexing}} for selection.
-\begin{lstlisting}
->>> cities[cities < 1000]
-Portland    900.0
-Austin      450.0
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Boolean Indexing, Explained}
-That last one might be a little strange, so let's make it more clear - \texttt{cities < 1000} returns a Series of \texttt{True/False} values, which we then pass to our Series cities, returning the corresponding \texttt{True} items.
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Boolean Indexing: Selecting Values}
-\begin{lstlisting}
->>> less_than_1000 = cities < 1000
->>> print(less_than_1000)
->>> print('\n')
->>> print(cities[less_than_1000])
-Chicago          False
-New York         False
-Portland          True
-San Francisco    False
-Austin            True
-Boston           False
-dtype: bool
-
-Portland    900.0
-Austin      450.0
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Modifying Series Values by Index}
-You can also change the values in a Series on the fly.
-\begin{lstlisting}
->>> # changing based on the index
->>> print('Old value:', cities['Chicago'])
->>> cities['Chicago'] = 1400
->>> print('New value:', cities['Chicago'])
-Old value: 1000.0
-New value: 1400.0
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Modifying Values via Boolean Logic}
-Changing values using boolean logic
-\begin{lstlisting}
->>> print(cities[cities < 1000])
->>> print('\n')
->>> cities[cities < 1000] = 750
->>> print(cities[cities < 1000])
-Portland    900.0
-Austin      450.0
-dtype: float64
-
-Portland    750.0
-Austin      750.0
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Working with Series}
-What if you aren't sure whether an item is in the Series? You can check using idiomatic Python.
-\begin{lstlisting}
->>> print('Seattle' in cities)
->>> print('San Francisco' in cities)
-False
-True
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Series Arithmetic with Scalars}
-Mathematical operations can be done using scalars and functions.
-\begin{lstlisting}
->>> # divide city values by 3
->>> cities / 3
-Chicago          466.666667
-New York         433.333333
-Portland         250.000000
-San Francisco    366.666667
-Austin           250.000000
-Boston                  NaN
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Series Arithmetic with NumPy Functions}
-\begin{lstlisting}
->>> # square city values
->>> np.square(cities)
-Chicago          1960000.0
-New York         1690000.0
-Portland          562500.0
-San Francisco    1210000.0
-Austin            562500.0
-Boston                 NaN
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Adding Two Series Together}
-You can add two Series together, which returns a union of the two Series with the addition occurring on the shared index values. Values on either Series that did not have a shared index will produce a NULL/NaN (not a number).
-\begin{lstlisting}
->>> print(cities[['Chicago', 'New York', 'Portland']])
->>> print('\n')
->>> print(cities[['Austin', 'New York']])
->>> print('\n')
->>> print(cities[['Chicago', 'New York', 'Portland']] + cities[['Austin', 'New York']])
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Adding Two Series: Output}
-\begin{lstlisting}
-Chicago     1400.0
-New York    1300.0
-Portland     750.0
-dtype: float64
-
-Austin       750.0
-New York    1300.0
-dtype: float64
-
-Austin       NaN
-Chicago      NaN
-New York    2600.0
-Portland       NaN
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Working with Series}
-\textbf{NULL Checking}
-\begin{itemize}
-\item Notice that because Austin, Chicago, and Portland were not found in both Series, they were returned with NULL/NaN values.
-\item NULL checking can be performed with \texttt{isnull()} and \texttt{notnull()}.
-\end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Intuition: Index Alignment}
-\begin{block}{Intuition}
-Adding two Series is like matching up name tags at two different parties and adding values only
-where the \emph{same} name appears at both. Anyone who only showed up to one party (an index
-value present in just one Series) gets a NaN back: there's nothing on the other side to add
-them to.
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Checking for Non-Null Values}
-Return a boolean series indicating which values aren't NULL
-\begin{lstlisting}
->>> cities.notnull()
-
-Chicago           True
-New York          True
-Portland          True
-San Francisco     True
-Austin            True
-Boston           False
-dtype: bool
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Checking for Null Values}
-Using boolean logic to grab the NULL cities
-\begin{lstlisting}
->>> print(cities.isnull())
->>> print('\n')
->>> print(cities[cities.isnull()])
-Chicago          False
-New York         False
-Portland         False
-San Francisco    False
-Austin           False
-Boston            True
-dtype: bool
-
-Boston   NaN
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: Series}
-\begin{block}{Think About It}
-\lstinline{cities['Chicago']} returns a single value, but
-\lstinline{cities[['Chicago', 'Portland']]} returns a Series. What's the difference in the
-syntax, and why does it matter?
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: Series}
-\begin{block}{Answer}
-A single string key does scalar/label lookup and returns \emph{one} value. A \emph{list} of
-keys is fancy indexing and always returns a Series, even with just one element: the double
-brackets are doing two things at once: the outer \lstinline{[]} is the indexing operation, the
-inner \lstinline{[]} is a literal Python list being passed as the key.
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Dataframes in Pandas}
-  \end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Creating Dataframes}
-Creating a DataFrame by passing a numpy array, with a datetime index and labeled columns:
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df1}
-% \end{center}
-\begin{lstlisting}[basicstyle=\codefit\ttfamily]
->>> dates = pd.date_range('20130101', periods=6)
->>> dates
-DatetimeIndex(['2013-01-01', '2013-01-02', '2013-01-03', '2013-01-04',
-               '2013-01-05', '2013-01-06'],
-              dtype='datetime64[ns]', freq='D')
-
->>> df_demo = pd.DataFrame(np.random.randn(6, 4), index=dates, columns=list('ABCD'))
->>> df_demo
-                   A         B         C         D
-2013-01-01  0.469112 -0.282863 -1.509059 -1.135632
-2013-01-02  1.212112 -0.173215  0.119209 -1.044236
-2013-01-03 -0.861849 -2.104569 -0.494929  1.071804
-2013-01-04  0.721555 -0.706771 -1.039575  0.271860
-2013-01-05 -0.424972  0.567020  0.276232 -1.087401
-2013-01-06 -0.673690  0.113648 -1.478427  0.524988
-\end{lstlisting}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Creating Dataframes}
-Creating a DataFrame by passing a dict of objects that can be converted to series-like.
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df2}
-% \end{center}
-\begin{lstlisting}[basicstyle=\codefit\ttfamily]
->>> df2 = pd.DataFrame({'A': 1.,
-...                      'B': pd.Timestamp('20130102'),
-...                      'C': pd.Series(1, index=list(range(4)), dtype='float32'),
-...                      'D': np.array([3] * 4, dtype='int32'),
-...                      'E': pd.Categorical(["test", "train", "test", "train"]),
-...                      'F': 'foo'})
->>> df2
-     A          B    C  D      E    F
-0  1.0 2013-01-02  1.0  3   test  foo
-1  1.0 2013-01-02  1.0  3  train  foo
-2  1.0 2013-01-02  1.0  3   test  foo
-3  1.0 2013-01-02  1.0  3  train  foo
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Reading Data from Files}
-Every DataFrame so far has been typed in by hand. In practice, almost all data starts life in a file: \texttt{pd.read\_csv()} and \texttt{pd.read\_excel()} load it straight into a DataFrame, inferring column names and types automatically. \texttt{machine\_logs.csv} is provided upfront (no need to type it): copy it into your working folder before class.
-\begin{lstlisting}[basicstyle=\tiny\ttfamily]
->>> df = pd.read_csv('machine_logs.csv')
->>> df.head(3)
-
-  machine_id    shift  temperature  vibration operator_notes
-0         M1  Morning         72.5      0.021             ok
-1         M2  Morning         75.1      0.034  check bearing
-2         M1  Evening         78.3      0.041             ok
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Inspection}
-Before doing anything else with a newly loaded DataFrame, check its shape, column types, and non-null counts.
-\begin{lstlisting}
+>>> import pandas as pd
+>>> df = pd.read_csv("titanic.csv")
 >>> df.shape
-(6, 5)
-
->>> df.dtypes
-machine_id         object
-shift              object
-temperature       float64
-vibration         float64
-operator_notes     object
-dtype: object
+(891, 12)
+>>> list(df.columns[:6])
+['PassengerId', 'Survived', 'Pclass', 'Name', 'Sex', 'Age']
+>>> df[["Survived", "Pclass", "Sex", "Age"]].head(3)
+   Survived  Pclass     Sex   Age
+0         0       3    male  22.0
+1         1       1  female  38.0
+2         1       3  female  26.0
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Inspection: Full Structure}
-\texttt{df.info()} combines shape, dtypes, and non-null counts into one summary.
+\begin{frame}[fragile]\frametitle{First Look: Types and Holes\coretag}
+Before any calculation: which columns are numbers, and which have holes?
+\begin{itemize}
+\item \lstinline|info()| lists each column, its count of non-missing values and its type.
+\item \lstinline|Age| and \lstinline|Cabin| have fewer values than there are rows.
+\item A number column that shows as \lstinline|object| is a warning sign: it holds some text.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
 \begin{lstlisting}
->>> df.info()
+# df (the Titanic passengers) is ready
+>>> df[["Survived", "Age", "Cabin"]].info()
 <class 'pandas.core.frame.DataFrame'>
-RangeIndex: 6 entries, 0 to 5
-Data columns (total 5 columns):
- #   Column          Non-Null Count  Dtype
----  ------          --------------  -----
- 0   machine_id      6 non-null      object
- 1   shift           6 non-null      object
- 2   temperature     6 non-null      float64
- 3   vibration       6 non-null      float64
- 4   operator_notes  6 non-null      object
-dtypes: float64(2), object(3)
-memory usage: 368.0+ bytes
+RangeIndex: 891 entries, 0 to 890
+Data columns (total 3 columns):
+ #   Column    Non-Null Count  Dtype
+---  ------    --------------  -----
+ 0   Survived  891 non-null    int64
+ 1   Age       714 non-null    float64
+ 2   Cabin     204 non-null    object
+dtypes: float64(1), int64(1), object(1)
+memory usage: 21.0+ KB
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Viewing Data}
-See the top \& bottom rows of the frame
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df3}
-% \end{center}
+\begin{frame}[fragile]\frametitle{Why Is the Count Small?\coretag}
+\lstinline|describe()| gives a quick summary of the number columns. The table has 891 rows.
+\begin{itemize}
+\item Why is the \lstinline|count| of \lstinline|Age| only 714?
+\item Is the \lstinline|mean| of \lstinline|Age| the mean of 891 people?
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
 \begin{lstlisting}
->>> df_demo.head()
-                   A         B         C         D
-2013-01-01  0.469112 -0.282863 -1.509059 -1.135632
-2013-01-02  1.212112 -0.173215  0.119209 -1.044236
-2013-01-03 -0.861849 -2.104569 -0.494929  1.071804
-2013-01-04  0.721555 -0.706771 -1.039575  0.271860
-2013-01-05 -0.424972  0.567020  0.276232 -1.087401
-
->>> df_demo.tail(3)
-                   A         B         C         D
-2013-01-04  0.721555 -0.706771 -1.039575  0.271860
-2013-01-05 -0.424972  0.567020  0.276232 -1.087401
-2013-01-06 -0.673690  0.113648 -1.478427  0.524988
+# df (the Titanic passengers) is ready
+>>> df[["Age", "Fare"]].describe().round(1)
+         Age   Fare
+count  714.0  891.0
+mean    29.7   32.2
+std     14.5   49.7
+min      0.4    0.0
+25%     20.1    7.9
+50%     28.0   14.5
+75%     38.0   31.0
+max     80.0  512.3
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Viewing Data}
-Display the index, columns, and the underlying numpy data
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df4}
-% \end{center}
+\begin{frame}[fragile]\frametitle{Why Is the Count Small?\coretag}
+\begin{block}{Answer}
+\lstinline|count| counts the values that are \textbf{present}. $891 - 177 = 714$ passengers have a known age, and the mean
+29.7 years is the mean of those 714 only.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``the missing ages were counted as 0''. Then the mean would be about 23.8.
+\item pandas skips \lstinline|NaN| silently. Always report how many values a mean is based on.
+\item The median fare is 14.5, but the mean is 32.2: a few very expensive tickets pull the mean up.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
 \begin{lstlisting}
->>> df_demo.index
-DatetimeIndex(['2013-01-01', '2013-01-02', '2013-01-03', '2013-01-04',
-               '2013-01-05', '2013-01-06'],
-              dtype='datetime64[ns]', freq='D')
-
->>> df_demo.columns
-Index(['A', 'B', 'C', 'D'], dtype='object')
-
->>> df_demo.values
-array([[ 0.4691, -0.2829, -1.5091, -1.1356],
-       [ 1.2121, -0.1732,  0.1192, -1.0442],
-       [-0.8618, -2.1046, -0.4949,  1.0718],
-       [ 0.7216, -0.7068, -1.0396,  0.2719],
-       [-0.425 ,  0.567 ,  0.2762, -1.0874],
-       [-0.6737,  0.1136, -1.4784,  0.525 ]])
+# df (the Titanic passengers) is ready
+>>> print(len(df), df["Age"].count())
+891 714
+>>> print(round(df["Age"].sum() / len(df), 1))
+23.8
 \end{lstlisting}
 \end{frame}
 
+\lecturepart{Selecting}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Do I Pick Rows and Columns?\coretag}
+Most work with a table is picking: these columns, those rows, this one cell.
+\begin{itemize}
+\item \lstinline|df["Age"]|: a column by its name.
+\item \lstinline|df.loc[...]|: by \textbf{label}. \lstinline|df.iloc[...]|: by \textbf{position}.
+\item \lstinline|df[condition]|: the rows where something is true.
+\end{itemize}
+The two traps of this part:
+\begin{itemize}
+\item a number that is a label, not a position
+\item a change that never reaches the table
+\end{itemize}
+\end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Viewing Data}
-Describe shows a quick statistic summary of your data
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df5}
-% \end{center}
+\begin{frame}[fragile]\frametitle{loc and iloc\coretag}
+\begin{center}
+\adjustbox{width=0.7\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, cell/.style={draw, minimum width=1.3cm, minimum height=0.5cm, inner sep=0pt},
+head/.style={cell, fill=black!15, font=\footnotesize\bfseries}]
+\foreach \h [count=\c from 0] in {Name,Age} \node[head] at (1.3*\c,0) {\h};
+\foreach \r/\p/\l/\n/\a in {1/0/c/Asha/21, 2/1/a/Ravi/22, 3/2/b/Meera/20} {
+  \node[cell, dashed, minimum width=0.7cm] at (-1.8,-0.5*\r) {\p};
+  \node[head, minimum width=0.7cm] at (-1.0,-0.5*\r) {\l};
+  \node[cell] at (0,-0.5*\r) {\n};
+  \node[cell] at (1.3,-0.5*\r) {\a};}
+\node at (-2.1,0) {position};
+\node at (-0.95,0) {label};
+\node[anchor=west] at (-2.7,-2.1) {\texttt{df.iloc[1]} counts from 0: Ravi};
+\node[anchor=west] at (-2.7,-2.55) {\texttt{df.loc["b"]} reads the label: Meera};
+\end{tikzpicture}}
+
+\footnotesize{}The positions (dashed) are not written in the table. The labels are.
+\end{center}
+\begin{itemize}
+\item \lstinline|loc| slices \textbf{include} the end label: \lstinline|df.loc["c":"a"]| gives two rows.
+\item \lstinline|iloc| slices \textbf{leave out} the end position, like lists and NumPy.
+\item Write both axes as rows, then columns: \lstinline|df.loc["a", "Age"]|.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Mask: One Yes or No per Row}
+\begin{center}
+\adjustbox{width=0.74\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, cell/.style={draw, minimum width=1.2cm, minimum height=0.5cm, inner sep=0pt},
+head/.style={cell, fill=black!15, font=\footnotesize\bfseries}]
+\node[head] at (0,0) {Age};
+\node[head, minimum width=1.6cm] at (2.4,0) {Age $>$ 30};
+\node[head] at (5,0) {kept};
+\foreach \r/\a/\m in {1/22/False, 2/38/True, 3/26/False, 4/35/True} {
+  \node[cell] at (0,-0.5*\r) {\a};
+  \node[cell, minimum width=1.6cm] at (2.4,-0.5*\r) {\m};}
+\node[cell, line width=1.2pt] at (5,-0.5) {38};
+\node[cell, line width=1.2pt] at (5,-1) {35};
+\draw[->] (0.7,-1.25) -- (1.5,-1.25);
+\draw[->] (3.3,-1.25) -- (4.3,-1);
+\end{tikzpicture}}
+
+\footnotesize{}The comparison makes a column of True and False. Selecting keeps the True rows.
+\end{center}
+\begin{itemize}
+\item Combine masks with \lstinline|&| (and), \lstinline+|+ (or), \lstinline|~| (not).
+\item Put each comparison in round brackets: \lstinline|(df["Age"] > 30) & (df["Pclass"] == 1)|.
+\item \lstinline|mask.sum()| counts the True rows, \lstinline|mask.mean()| gives their share.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Column or a Smaller Table\coretag}
+What is the difference between one and two pairs of square brackets?
+\begin{itemize}
+\item \lstinline|df["Age"]|: one name gives a \textbf{Series}.
+\item \lstinline|df[["Age", "Fare"]]|: a \emph{list} of names gives a \textbf{DataFrame}, even for one name.
+\item The outer brackets select. The inner brackets make a Python list.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
 \begin{lstlisting}
->>> df_demo.describe()
-              A         B         C         D
-count  6.000000  6.000000  6.000000  6.000000
-mean   0.073711 -0.431125 -0.687758 -0.233103
-std    0.843157  0.922818  0.779887  0.973118
-min   -0.861849 -2.104569 -1.509059 -1.135632
-25%   -0.611510 -0.600794 -1.368714 -1.076610
-50%    0.022070 -0.228039 -0.767252 -0.386188
-75%    0.658444  0.041933 -0.034326  0.461706
-max    1.212112  0.567020  0.276232  1.071804
+# df (the Titanic passengers) is ready
+>>> type(df["Age"]).__name__
+'Series'
+>>> type(df[["Age"]]).__name__
+'DataFrame'
+>>> df[["Age", "Fare"]].head(2)
+    Age     Fare
+0  22.0   7.2500
+1  38.0  71.2833
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Viewing Data}
-Sorting by an axis
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df6}
-% \end{center}
+\begin{frame}[fragile]\frametitle{Select by Label with loc\coretag}
+Who are the passengers with the ids 4 to 6?
+\begin{itemize}
+\item \lstinline|set_index| turns a column into the index, so that we can ask by its values.
+\item \lstinline|loc[rows, columns]| takes labels. The slice \lstinline|4:6| includes 6.
+\item A single row label and column name give one value.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
 \begin{lstlisting}
->>> df_demo.sort_index(axis=1, ascending=False)
-                   D         C         B         A
-2013-01-01 -1.135632 -1.509059 -0.282863  0.469112
-2013-01-02 -1.044236  0.119209 -0.173215  1.212112
-2013-01-03  1.071804 -0.494929 -2.104569 -0.861849
-2013-01-04  0.271860 -1.039575 -0.706771  0.721555
-2013-01-05 -1.087401  0.276232  0.567020 -0.424972
-2013-01-06  0.524988 -1.478427  0.113648 -0.673690
+# df (the Titanic passengers) is ready
+>>> p = df.set_index("PassengerId")
+>>> p.loc[4:6, ["Sex", "Age", "Fare"]]
+                Sex   Age     Fare
+PassengerId
+4            female  35.0  53.1000
+5              male  35.0   8.0500
+6              male   NaN   8.4583
+>>> print(p.loc[2, "Fare"])
+71.2833
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Viewing Data}
-Sorting by values
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df7}
-% \end{center}
+\begin{frame}[fragile]\frametitle{Select by Position with iloc\coretag}
+What are the first three rows, whatever their labels are?
+\begin{itemize}
+\item Positions start at 0. The end of a slice is left out.
+\item Negative positions count from the end: \lstinline|iloc[-1]| is the last row.
+\item Names do not work here: use numbers, slices or lists of numbers.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
 \begin{lstlisting}
->>> df_demo.sort_values(by='B')
-                   A         B         C         D
-2013-01-03 -0.861849 -2.104569 -0.494929  1.071804
-2013-01-04  0.721555 -0.706771 -1.039575  0.271860
-2013-01-01  0.469112 -0.282863 -1.509059 -1.135632
-2013-01-02  1.212112 -0.173215  0.119209 -1.044236
-2013-01-06 -0.673690  0.113648 -1.478427  0.524988
-2013-01-05 -0.424972  0.567020  0.276232 -1.087401
+# df (the Titanic passengers) is ready
+>>> p = df.set_index("PassengerId")
+>>> p.iloc[0:3, [1, 3]]
+             Pclass     Sex
+PassengerId
+1                 3    male
+2                 1  female
+3                 3  female
+>>> print(p.iloc[-1]["Age"])
+32.0
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Value Counts}
-\texttt{value\_counts()} is the fastest way to see how a categorical column is distributed: here, how many readings each machine contributed.
+\begin{frame}[fragile]\frametitle{Filter Rows with Conditions\coretag}
+How many children travelled in third class?
+\begin{itemize}
+\item Each condition goes in round brackets, joined by \lstinline|&|.
+\item \lstinline|isin| asks ``is it one of these values?''.
+\item A comparison with a missing age is \lstinline|False|: unknown ages are left out.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
 \begin{lstlisting}
->>> df['machine_id'].value_counts()
-machine_id
-M1    2
-M2    2
-M3    2
+# df (the Titanic passengers) is ready
+>>> child = (df["Age"] < 12) & (df["Pclass"] == 3)
+>>> print(child.sum())
+47
+>>> print(df.loc[child, "Survived"].mean().round(3))
+0.404
+>>> print(df["Embarked"].isin(["C", "Q"]).sum())
+245
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Set Values Safely\coretag}
+Fares above 300 look suspicious. Mark those rows in a new column.
+\begin{itemize}
+\item Change a table with \textbf{one} \lstinline|loc| call: \lstinline|df.loc[rows, column] = value|.
+\item A new column is created by assigning to its name.
+\item Vectorised: no loop over the rows.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> df["check"] = "ok"
+>>> df.loc[df["Fare"] > 300, "check"] = "look"
+>>> df["check"].value_counts()
+check
+ok      888
+look      3
 Name: count, dtype: int64
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Selection of Data}
-Selecting a single column, which yields a Series, equivalent to df\_demo.A
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df8}
-% \end{center}
-\begin{lstlisting}
->>> df_demo['A']
-2013-01-01    0.469112
-2013-01-02    1.212112
-2013-01-03   -0.861849
-2013-01-04    0.721555
-2013-01-05   -0.424972
-2013-01-06   -0.673690
-Freq: D, Name: A, dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Selection of Data}
-Selecting via [], which slices the rows.
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df9}
-% \end{center}
-\begin{lstlisting}
->>> df_demo[0:3]
-                   A         B         C         D
-2013-01-01  0.469112 -0.282863 -1.509059 -1.135632
-2013-01-02  1.212112 -0.173215  0.119209 -1.044236
-2013-01-03 -0.861849 -2.104569 -0.494929  1.071804
-
->>> df_demo['20130102':'20130104']
-                   A         B         C         D
-2013-01-02  1.212112 -0.173215  0.119209 -1.044236
-2013-01-03 -0.861849 -2.104569 -0.494929  1.071804
-2013-01-04  0.721555 -0.706771 -1.039575  0.271860
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Selection of Data}
-Selecting on a multi-axis by label
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df10}
-% \end{center}
-\begin{lstlisting}
->>> df_demo.loc[:, ['A', 'B']]
-                   A         B
-2013-01-01  0.469112 -0.282863
-2013-01-02  1.212112 -0.173215
-2013-01-03 -0.861849 -2.104569
-2013-01-04  0.721555 -0.706771
-2013-01-05 -0.424972  0.567020
-2013-01-06 -0.673690  0.113648
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Selection of Data}
-By integer slices, acting similar to numpy/python
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df11}
-% \end{center}
-\begin{lstlisting}
->>> df_demo.iloc[3:5, 0:2]
-                   A         B
-2013-01-04  0.721555 -0.706771
-2013-01-05 -0.424972  0.567020
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Selection of Data}
-By lists of integer position locations, similar to the numpy/python style
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df12}
-% \end{center}
-\begin{lstlisting}
->>> df_demo.iloc[[1, 2, 4], [0, 2]]
-                   A         C
-2013-01-02  1.212112  0.119209
-2013-01-03 -0.861849 -0.494929
-2013-01-05 -0.424972  0.276232
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Intuition: Label vs. Position}
-\begin{block}{Intuition}
-Label-based selection is like finding a book by its title on the shelf: you ask for
-``Wednesday's row'' or ``column A,'' and pandas looks up that name. Position-based selection is
-like grabbing the third book from the left, regardless of what it's called. Both answer valid
-but different questions, so pandas gives you separate ways to ask each one instead of guessing
-your intent.
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Boolean Indexing}
-Using a single column's values to select data.
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df13}
-% \end{center}
-\begin{lstlisting}
->>> df_demo[df_demo.A > 0]
-                   A         B         C         D
-2013-01-01  0.469112 -0.282863 -1.509059 -1.135632
-2013-01-02  1.212112 -0.173215  0.119209 -1.044236
-2013-01-04  0.721555 -0.706771 -1.039575  0.271860
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Setting Values}
-Two changes happen here that carry into every slide from this point on: column \texttt{D} is
-overwritten entirely, and a new column \texttt{F} is added by assigning a Series that only
-covers \emph{some} of the dates: alignment (the same mechanism from the Series section) fills
-in the rest with NaN.
-\begin{lstlisting}
->>> df_demo.loc[:, 'D'] = np.array([5] * len(df_demo))
-
->>> s1 = pd.Series([1, 2, 3, 4, 5, 6], index=pd.date_range('20130102', periods=6))
->>> df_demo['F'] = s1
->>> df_demo
-                   A         B         C    D    F
-2013-01-01  0.469112 -0.282863 -1.509059  5.0  NaN
-2013-01-02  1.212112 -0.173215  0.119209  5.0  1.0
-2013-01-03 -0.861849 -2.104569 -0.494929  5.0  2.0
-2013-01-04  0.721555 -0.706771 -1.039575  5.0  3.0
-2013-01-05 -0.424972  0.567020  0.276232  5.0  4.0
-2013-01-06 -0.673690  0.113648 -1.478427  5.0  5.0
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Missing Data}
-Missing values show up as NaN. Blanking out an earlier value and reindexing to a smaller set
-of dates creates some gaps to demonstrate on:
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df14}
-% \end{center}
-\begin{lstlisting}[basicstyle=\tiny\ttfamily]
->>> df_demo.loc[dates[0], ['A', 'B']] = 0
->>> df1 = df_demo.reindex(index=dates[0:4], columns=list(df_demo.columns) + ['E'])
->>> df1.loc[dates[0]:dates[1], 'E'] = 1
->>> df1
-                   A         B         C    D    F    E
-2013-01-01  0.000000  0.000000 -1.509059  5.0  NaN  1.0
-2013-01-02  1.212112 -0.173215  0.119209  5.0  1.0  1.0
-2013-01-03 -0.861849 -2.104569 -0.494929  5.0  2.0  NaN
-2013-01-04  0.721555 -0.706771 -1.039575  5.0  3.0  NaN
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Missing Data: Drop}
-To drop any rows that have missing data:
-\begin{lstlisting}[basicstyle=\tiny\ttfamily]
->>> df1.dropna(how='any')
-                   A         B         C    D    F    E
-2013-01-02  1.212112 -0.173215  0.119209  5.0  1.0  1.0
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Missing Data: Fill}
-Filling missing data:
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df15}
-% \end{center}
-\begin{lstlisting}[basicstyle=\tiny\ttfamily]
->>> df1.fillna(value=5)
-                   A         B         C    D    F    E
-2013-01-01  0.000000  0.000000 -1.509059  5.0  5.0  1.0
-2013-01-02  1.212112 -0.173215  0.119209  5.0  1.0  1.0
-2013-01-03 -0.861849 -2.104569 -0.494929  5.0  2.0  5.0
-2013-01-04  0.721555 -0.706771 -1.039575  5.0  3.0  5.0
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Stats}
-Operations in general exclude missing data.
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df16}
-% \end{center}
-Performing a descriptive statistic:
-\begin{lstlisting}
->>> df_demo.mean()
-A   -0.004474
-B   -0.383981
-C   -0.687758
-D    5.000000
-F    3.000000
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Stats: The Other Axis}
-Same operation on the other axis:
-\begin{lstlisting}
->>> df_demo.mean(1)
-2013-01-01    0.872735
-2013-01-02    1.431621
-2013-01-03    0.707731
-2013-01-04    1.395042
-2013-01-05    1.883656
-2013-01-06    1.592306
-Freq: D, dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Apply}
-Applying functions to the data
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{df17}
-% \end{center}
-\begin{lstlisting}
->>> df_demo.apply(np.cumsum)
-                   A         B         C     D     F
-2013-01-01  0.000000  0.000000 -1.509059   5.0   NaN
-2013-01-02  1.212112 -0.173215 -1.389850  10.0   1.0
-2013-01-03  0.350263 -2.277784 -1.884779  15.0   3.0
-2013-01-04  1.071818 -2.984555 -2.924354  20.0   6.0
-2013-01-05  0.646846 -2.417535 -2.648122  25.0  10.0
-2013-01-06 -0.026844 -2.303886 -4.126549  30.0  15.0
-
->>> df_demo.apply(lambda x: x.max() - x.min())
-A    2.073961
-B    2.671590
-C    1.785291
-D    0.000000
-F    4.000000
-dtype: float64
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Renaming \& Dropping Columns}
-Cleaning up column names and removing ones you don't need is usually the first step of any real analysis.
-\begin{lstlisting}
->>> df = df.rename(columns={'vibration': 'vibration_mm_s'})
->>> df = df.drop(columns=['operator_notes'])
->>> df.columns
-Index(['machine_id', 'shift', 'temperature', 'vibration_mm_s'], dtype='object')
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Creating New Columns}
-New columns are computed from existing ones with plain vectorized arithmetic and comparisons, no loops needed.
-\begin{lstlisting}
->>> df['vibration_in'] = df['vibration_mm_s'] / 25.4
->>> df['high_vibration'] = df['vibration_mm_s'] > 0.025
->>> df[['machine_id', 'vibration_mm_s', 'high_vibration']]
-
-  machine_id  vibration_mm_s  high_vibration
-0         M1           0.021           False
-1         M2           0.034            True
-2         M1           0.041            True
-3         M2           0.028            True
-4         M3           0.019           False
-5         M3           0.052            True
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: DataFrames}
-\begin{block}{Think About It}
-\lstinline{df['A']} returns a Series (a column), but \lstinline{df[0:2]} returns a DataFrame
-(the first two rows). Same \lstinline{[]} operator, same object: why does pandas treat a
-string key and a slice so differently?
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: DataFrames}
-\begin{block}{Answer}
-The plain \lstinline{[]} operator on a DataFrame is intentionally overloaded: a single label
-looks up a \emph{column} (matching the \lstinline{df.A} shortcut), while a slice looks up
-\emph{rows}, mirroring plain Python/NumPy slicing. Pandas infers your intent from the
-\emph{type} of the key rather than a fixed row/column rule, which is exactly why
-\lstinline{.loc}/\lstinline{.iloc} exist: they remove the ambiguity by always meaning
-``by label'' or ``by position,'' regardless of what kind of key you pass.
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{GroupBy: Split-Apply-Combine}
-\texttt{groupby()} splits rows into groups by a key column. Nothing is computed until you chain on an aggregate.
-\begin{block}{Intuition}
-Think of \texttt{groupby()} as sorting mail into pigeonholes by recipient. Nothing gets read or
-totalled yet: that's just the sorting step. The real work happens when a clerk (an aggregate
-like \texttt{.mean()} or \texttt{.sum()}) processes each pigeonhole separately and the results
-are stacked back into a single tray.
-\end{block}
-\begin{lstlisting}
->>> df.groupby('machine_id')
-<pandas.core.groupby.generic.DataFrameGroupBy object at 0x...>
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{GroupBy with Aggregation}
-Chain \texttt{.mean()}, \texttt{.sum()}, or \texttt{.agg()} to actually run the per-group computation.
-\begin{lstlisting}
->>> df.groupby('machine_id')['temperature'].mean()
-machine_id
-M1    75.40
-M2    74.55
-M3    75.50
-Name: temperature, dtype: float64
-
->>> df.groupby('machine_id').agg({'temperature': 'mean', 'vibration_mm_s': 'max'})
-            temperature  vibration_mm_s
-machine_id
-M1                75.40            0.041
-M2                74.55            0.034
-M3                75.50            0.052
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: GroupBy}
-\begin{block}{Think About It}
-\lstinline{df.groupby('machine_id')} on its own prints only an object description, not a table
-of numbers. Why doesn't pandas compute anything at that point?
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: GroupBy}
-\begin{block}{Answer}
-\lstinline{groupby()} only performs the \emph{split}: it doesn't yet know what you want to
-\emph{apply} to each group. Waiting until you chain on \lstinline{.mean()}, \lstinline{.sum()},
-or \lstinline{.agg()} means the same grouped object can be reused for several different
-aggregations without repeating the split step, and pandas never computes a result you never
-asked for.
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Concatenating DataFrames}
-\texttt{pd.concat()} stacks DataFrames with the same columns on top of each other, useful when the same kind of data arrives in separate batches (e.g., one file per shift).
-\begin{lstlisting}
->>> morning = df[df['shift'] == 'Morning'][['machine_id', 'temperature']]
->>> evening = df[df['shift'] == 'Evening'][['machine_id', 'temperature']]
->>> pd.concat([morning, evening])
-  machine_id  temperature
-0         M1         72.5
-1         M2         75.1
-4         M3         69.8
-2         M1         78.3
-3         M2         74.0
-5         M3         81.2
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Merging DataFrames}
-\texttt{pd.merge()} joins two DataFrames on a shared key column: like a VLOOKUP, or a SQL JOIN.
-\begin{lstlisting}
->>> machine_info = pd.DataFrame({
-...     'machine_id': ['M1', 'M2', 'M3'],
-...     'machine_type': ['Lathe', 'Mill', 'Drill']
-... })
->>> pd.merge(df, machine_info, on='machine_id')[
-...     ['machine_id', 'machine_type', 'temperature']].head(3)
-  machine_id machine_type  temperature
-0         M1        Lathe         72.5
-1         M2         Mill         75.1
-2         M1        Lathe         78.3
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Plotting with Pandas}
-\texttt{.plot()} is a thin wrapper around the \texttt{matplotlib} imported all the way back on the very first Pandas slide, no separate charting library needed for a first look at the data.
-\begin{lstlisting}
->>> avg_temp = df.groupby('machine_id')['temperature'].mean()
->>> avg_temp.plot(kind='bar')
->>> plt.ylabel('Avg Temperature (deg C)')
->>> plt.show()
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Putting It Together: Machine Health Check}
-The same five-step pattern (read, inspect, clean, transform, summarize) shows up in almost every dataset you'll touch in this course.
-\begin{lstlisting}
->>> df = pd.read_csv('machine_logs.csv')
->>> df = df.rename(columns={'vibration': 'vibration_mm_s'})
->>> df = df.drop(columns=['operator_notes'])
->>> df['high_vibration'] = df['vibration_mm_s'] > 0.025
-
->>> summary = df.groupby('machine_id').agg(
-...     avg_temp=('temperature', 'mean'),
-...     flagged_readings=('high_vibration', 'sum')
-... )
->>> summary
-            avg_temp  flagged_readings
-machine_id
-M1             75.40                 1
-M2             74.55                 2
-M3             75.50                 1
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Putting It Together: Visualizing the Summary}
-One line turns the summary table into a chart flagging which machine needs a closer look.
-\begin{lstlisting}
->>> summary['avg_temp'].plot(kind='bar', color='steelblue')
->>> plt.title('Average Temperature by Machine')
->>> plt.ylabel('deg C')
->>> plt.show()
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Try It Yourself}
-Using the same \texttt{machine\_logs.csv} you already have, no new data or setup needed:
+\begin{frame}[fragile]\frametitle{Predict: Two Kinds of Zero\coretag}
+The labels of this Series are numbers, and they are not in order.
 \begin{itemize}
-\item Which machine has the highest average vibration?
-\item Filter the DataFrame to only the Evening shift rows.
-\item Add a column flagging rows where \texttt{temperature > 76}.
+\item What does \lstinline|s.loc[0]| give?
+\item What does \lstinline|s.iloc[0]| give?
+\end{itemize}
+\begin{lstlisting}
+import pandas as pd
+s = pd.Series([10, 20, 30], index=[2, 0, 1])
+print(s.loc[0], s.iloc[0])      # your guess?
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Two Kinds of Zero\coretag}
+\begin{block}{Answer}
+\lstinline|20 10|. \lstinline|loc[0]| looks for the \textbf{label} 0, which belongs to the second value.
+\lstinline|iloc[0]| takes the \textbf{first position}.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``both give 10''. That is only true when labels and positions agree.
+\item \textbf{When it bites:} after sorting or filtering, the labels stay with their rows.
+\item \textbf{The habit:} say \lstinline|loc| or \lstinline|iloc|, never plain \lstinline|s[0]|.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> s = pd.Series([10, 20, 30], index=[2, 0, 1])
+>>> print(s.loc[0], s.iloc[0])
+20 10
+>>> s.sort_index()
+0    20
+1    30
+2    10
+dtype: int64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: Two Conditions\coretag}
+We want the women in first class. Python stops with an error.
+\begin{itemize}
+\item Which word causes it?
+\item Why can Python not decide whether a whole column is ``true''?
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+%norun: it raises the error that the students must explain
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+df[df["Sex"] == "female" and df["Pclass"] == 1]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: Two Conditions\coretag}
+\begin{block}{Answer}
+\lstinline|and| needs one True or False from each side. A column has many, so pandas raises
+\lstinline|ValueError: The truth value of a Series is ambiguous|. Use \lstinline|&|, which works row by row.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``just replace \lstinline|and| by \lstinline|&|''. Keep the round brackets too:
+\lstinline|&| binds more strongly than \lstinline|==|.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> women1 = (df["Sex"] == "female") & (df["Pclass"] == 1)
+>>> print(women1.sum())
+94
+>>> print(df.loc[women1, "Survived"].mean().round(3))
+0.968
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Is Safer?}
+Both lines try to set the fare of first class passengers to 0.
+\begin{itemize}
+\item Line A: \lstinline|df[df["Pclass"] == 1]["Fare"] = 0|
+\item Line B: \lstinline|df.loc[df["Pclass"] == 1, "Fare"] = 0|
+\end{itemize}
+After each line alone, what is the total fare of the first class in \lstinline|df|?
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Is Safer?}
+\begin{block}{Answer}
+\textbf{Line B.} Line A first makes a new table of the selected rows, then changes that copy. \lstinline|df| is not
+changed, and pandas only warns you.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``they are the same thing written differently''.
+\item Two pairs of brackets one after the other is called \textbf{chained assignment}.
+\item If you want a separate table to change, say so: \lstinline|part = df[mask].copy()|.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> first = df["Pclass"] == 1
+>>> df[first]["Fare"] = 0
+>>> print(df.loc[first, "Fare"].sum().round(1))
+18177.4
+>>> df.loc[first, "Fare"] = 0
+>>> print(df.loc[first, "Fare"].sum().round(1))
+0.0
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Alignment and missing values}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{When Rows Do Not Match\coretag}
+Two lists of marks arrive from two teachers, each with different students and in a different order.
+\begin{itemize}
+\item Added as plain arrays, the first mark goes with the first mark: wrong students, no error.
+\item pandas matches \textbf{labels} instead. This is called \textbf{alignment}.
+\item A label that is on one side only gives a missing value.
+\end{itemize}
+In this part: where missing values come from, how to count them, and what to do with them.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Labels Align, Not Positions\coretag}
+\begin{center}
+\adjustbox{width=0.86\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, cell/.style={draw, minimum width=0.9cm, minimum height=0.5cm, inner sep=0pt},
+head/.style={cell, fill=black!15, font=\footnotesize\bfseries}]
+\foreach \x/\t in {0/{first}, 3.4/{second}, 6.8/{sum}} \node at (\x+0.45,0.1) {\textbf{\t}};
+\foreach \r/\l/\v in {1/a/1, 2/b/2, 3/c/{}} { \ifx\v\empty\else \node[head] (x\l) at (0,-0.5*\r) {\l}; \node[cell] (X\l) at (0.9,-0.5*\r) {\v}; \fi }
+\foreach \r/\l/\v in {2/b/20, 3/c/30} { \node[head] (y\l) at (3.4,-0.5*\r) {\l}; \node[cell] (Y\l) at (4.3,-0.5*\r) {\v}; }
+\foreach \r/\l/\v in {1/a/NaN, 2/b/22, 3/c/NaN} { \node[head] at (6.8,-0.5*\r) {\l}; \node[cell] at (7.7,-0.5*\r) {\v}; }
+\draw[<->] (Xb) -- (yb) node[midway, above=-1pt] {same label};
+\end{tikzpicture}}
+
+\footnotesize{}Only \lstinline|b| is on both sides. The result holds every label from either side.
+\end{center}
+\begin{itemize}
+\item The result has the \textbf{union} of the labels.
+\item Arithmetic with \lstinline|NaN| gives \lstinline|NaN|.
+\item The same rule works for column names of two DataFrames.
 \end{itemize}
 \end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Missing Is Not Zero}
+\lstinline|NaN| means ``we do not know'', not ``nothing''.
+\begin{itemize}
+\item \textbf{Where it comes from:} an empty cell in a file, a label that did not match, a failed conversion.
+\item A whole number column with a hole becomes a float column, because \lstinline|NaN| is a float.
+\item \textbf{Three choices:} keep it, drop the row or column, or fill in a value.
+\item Every choice changes the result. Write down which one you made and why.
+\item \textbf{Never} test with \lstinline|== np.nan|: \lstinline|NaN| is not equal to anything. Use \lstinline|isna()|.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Add Series with Different Labels}
+How do we add marks when a student is missing in one list?
+\begin{itemize}
+\item Plain \lstinline|+| gives \lstinline|NaN| for a student who is on one side only.
+\item \lstinline|add(..., fill_value=0)| uses 0 for the missing side.
+\item Use 0 only if ``not in the list'' really means zero marks.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> test1 = pd.Series({"Asha": 8, "Ravi": 6})
+>>> test2 = pd.Series({"Meera": 9, "Asha": 7})
+>>> test1.add(test2, fill_value=0)
+Asha     15.0
+Meera     9.0
+Ravi      6.0
+dtype: float64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Count the Holes\coretag}
+Which columns of the passenger list have missing values, and how many?
+\begin{itemize}
+\item \lstinline|isna()| gives True or False for each cell. \lstinline|sum()| counts the True cells per column.
+\item \lstinline|Cabin| is mostly empty: 687 of 891.
+\item \lstinline|[lambda s: s > 0]| keeps only the columns with holes.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> df.isna().sum()[lambda s: s > 0]
+Age         177
+Cabin       687
+Embarked      2
+dtype: int64
+>>> print((df["Cabin"].isna().mean() * 100).round(1))
+77.1
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Fill or Drop}
+What can we do with the missing ages?
+\begin{itemize}
+\item \lstinline|fillna| puts in a value: here the median age, which extreme values do not move much.
+\item \lstinline|dropna(subset=["Age"])| removes only the rows without an age.
+\item Both return a \textbf{new} object. Assign it, or nothing changes.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> age = df["Age"].fillna(df["Age"].median())
+>>> print(df["Age"].median(), age.isna().sum())
+28.0 0
+>>> print(df["Age"].mean().round(2), age.mean().round(2))
+29.7 29.36
+>>> df.dropna(subset=["Age"]).shape
+(714, 12)
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Add Two Series\coretag}
+\lstinline|x| has the labels \lstinline|a, b|. \lstinline|y| has the labels \lstinline|b, c|.
+\begin{itemize}
+\item How many values does \lstinline|x + y| have?
+\item What are they?
+\end{itemize}
+\begin{lstlisting}
+import pandas as pd
+x = pd.Series([1, 2], index=["a", "b"])
+y = pd.Series([19, 30], index=["b", "c"])
+print(x + y)        # your guess?
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Add Two Series\coretag}
+\begin{block}{Answer}
+Three values: \lstinline|NaN|, 21, \lstinline|NaN|. Labels are matched, and only \lstinline|b| is on both sides.
+The type becomes \lstinline|float64| to hold \lstinline|NaN|.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``20 and 32'', adding by position as NumPy would.
+\item \textbf{To add by position:} use \lstinline|x.to_numpy() + y.to_numpy()|, and be sure the order is right.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> x = pd.Series([1, 2], index=["a", "b"])
+>>> y = pd.Series([19, 30], index=["b", "c"])
+>>> x + y
+a     NaN
+b    21.0
+c     NaN
+dtype: float64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: Drop Every Hole}
+The passenger list has 891 rows and 12 columns. We call \lstinline|df.dropna()| with no argument.
+\begin{itemize}
+\item Guess: how many rows are left? About 800, 700, 400 or 200?
+\item Missing: 177 ages, 687 cabins, 2 ports.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: Drop Every Hole}
+\begin{block}{Answer}
+Only 183 rows. A row is dropped if \textbf{any} column is missing, and \lstinline|Cabin| alone is missing in 687 rows.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} $891 - 177 = 714$. That drops only the rows without an age.
+\item The survivors are not a fair sample: a known cabin goes mostly with first class.
+\item \textbf{Safer:} name the columns that you need in \lstinline|subset|, or drop the empty column first.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> kept = df.dropna()
+>>> len(kept)
+183
+>>> print((df["Pclass"] == 1).mean().round(2))
+0.24
+>>> print((kept["Pclass"] == 1).mean().round(2))
+0.86
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Group, join, reshape}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Do I Compare and Combine?\coretag}
+Did women survive more often than men? Did the class matter? Which port did they board at?
+\begin{itemize}
+\item \textbf{Group:} one answer for each group.
+\item \textbf{Join:} add columns from a second table, matched on a key.
+\item \textbf{Stack:} add rows from a second table.
+\item \textbf{Reshape:} the same numbers, laid out wide or long.
+\end{itemize}
+These four steps make up a large part of everyday data work.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Split, Apply, Combine\coretag}
+\begin{center}
+\adjustbox{width=0.87\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, cell/.style={draw, minimum width=1.2cm, minimum height=0.45cm, inner sep=0pt},
+head/.style={cell, fill=black!15, font=\footnotesize\bfseries}]
+\foreach \r/\k/\v in {0/F/1, 1/M/0, 2/F/1, 3/M/1} { \node[cell, minimum width=0.6cm] at (0,-0.45*\r) {\k}; \node[cell, minimum width=0.6cm] at (0.6,-0.45*\r) {\v}; }
+\foreach \r/\k/\v in {0/F/1, 1/F/1} { \node[cell, minimum width=0.6cm] at (2.6,0.3-0.45*\r) {\k}; \node[cell, minimum width=0.6cm] at (3.2,0.3-0.45*\r) {\v}; }
+\foreach \r/\k/\v in {0/M/0, 1/M/1} { \node[cell, dashed, minimum width=0.6cm] at (2.6,-1.2-0.45*\r) {\k}; \node[cell, dashed, minimum width=0.6cm] at (3.2,-1.2-0.45*\r) {\v}; }
+\node[cell, minimum width=1.5cm] (mf) at (5.6,0.075) {mean 1.0};
+\node[cell, dashed, minimum width=1.5cm] (mm) at (5.6,-1.425) {mean 0.5};
+\node[cell] at (8.2,-0.45) {F \quad 1.0};
+\node[cell] at (8.2,-0.9) {M \quad 0.5};
+\draw[->] (1.1,-0.5) -- (2.1,0.05);
+\draw[->] (1.1,-0.85) -- (2.1,-1.4);
+\draw[->] (3.7,0.075) -- (mf);
+\draw[->] (3.7,-1.425) -- (mm);
+\draw[->] (mf) -- (7.4,-0.5);
+\draw[->] (mm) -- (7.4,-0.85);
+\node at (0.3,0.75) {data};
+\node at (2.9,0.75) {\textbf{split}};
+\node at (5.6,0.75) {\textbf{apply}};
+\node at (8.2,0.75) {\textbf{combine}};
+\end{tikzpicture}}
+
+\footnotesize{}\lstinline|df.groupby("Sex")["Survived"].mean()| does all three steps in one line.
+\end{center}
+\begin{itemize}
+\item \lstinline|groupby| alone only splits. Nothing is calculated until you ask for a result.
+\item The group names become the index of the result.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Rows Does a Join Keep?\coretag}
+\begin{center}
+\adjustbox{width=0.95\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize]
+\foreach \x/\name/\a/\b/\c [count=\i from 0] in {0/inner/0/1/0, 2.35/left/1/1/0, 4.7/right/0/1/1, 7.05/outer/1/1/1} {
+  \begin{scope}[shift={(\x,0)}]
+    \ifnum\a=1 \fill[black!25] (0,0) circle (0.6); \fi
+    \ifnum\c=1 \fill[black!25] (0.7,0) circle (0.6); \fi
+    \ifnum\b=1 \begin{scope} \clip (0,0) circle (0.6); \fill[black!25] (0.7,0) circle (0.6); \end{scope} \fi
+    \draw (0,0) circle (0.6);
+    \draw (0.7,0) circle (0.6);
+    \node at (0.35,-0.95) {\texttt{how="\name"}};
+  \end{scope}}
+\end{tikzpicture}}
+
+\footnotesize{}Left circle: keys of the first table. Right circle: keys of the second. Shaded keys are kept.
+\end{center}
+\begin{itemize}
+\item \lstinline|inner| (the default): keys in \textbf{both}. Other rows vanish without a message.
+\item \lstinline|left|: every row of the first table; no match gives \lstinline|NaN|.
+\item \lstinline|outer|: everything from both.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Stack or Match?}
+\begin{center}
+\adjustbox{width=0.86\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw, minimum width=1.6cm, minimum height=0.6cm, inner sep=0pt}]
+\node[box] at (0,0) {May};
+\node[box, dashed] at (0,-0.6) {June};
+\node at (0,-1.3) {\texttt{concat}: more rows};
+\node[box] at (4,-0.3) {passengers};
+\node[box, dashed] at (5.6,-0.3) {port name};
+\node at (4.8,-1.3) {\texttt{merge}: more columns, matched on a key};
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item \lstinline|pd.concat([a, b])| puts tables one below the other. It matches \textbf{column names}.
+\item \lstinline|pd.merge(a, b, on="key")| finds for each row the rows with the same key.
+\item \textbf{Same kind of records} in two files: concat. \textbf{Extra facts} about the records: merge.
+\item After either one, check \lstinline|len| against what you expect.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Wide and Long\coretag}
+\begin{center}
+\adjustbox{width=0.86\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, cell/.style={draw, minimum width=1.1cm, minimum height=0.45cm, inner sep=0pt},
+head/.style={cell, fill=black!15, font=\footnotesize\bfseries}]
+\foreach \h [count=\c from 0] in {sex,1,2} \node[head] at (1.1*\c,0) {\h};
+\foreach \r/\a/\b/\c in {1/F/0.97/0.92, 2/M/0.37/0.16} { \node[cell] at (0,-0.45*\r) {\a}; \node[cell] at (1.1,-0.45*\r) {\b}; \node[cell] at (2.2,-0.45*\r) {\c}; }
+\foreach \h [count=\c from 0] in {sex,class,rate} \node[head] at (6+1.1*\c,0) {\h};
+\foreach \r/\a/\b/\c in {1/F/1/0.97, 2/M/1/0.37, 3/F/2/0.92, 4/M/2/0.16} { \node[cell] at (6,-0.45*\r) {\a}; \node[cell] at (7.1,-0.45*\r) {\b}; \node[cell] at (8.2,-0.45*\r) {\c}; }
+\draw[->] (3,-0.3) -- (5.3,-0.3) node[midway, above] {\texttt{melt}};
+\draw[<-, dashed] (3,-0.9) -- (5.3,-0.9) node[midway, below] {\texttt{pivot\_table}};
+\end{tikzpicture}}
+
+\footnotesize{}Survival rate by sex and class: the same four numbers in two shapes.
+\end{center}
+\begin{itemize}
+\item \textbf{Wide:} one row per group, one column per category. Easy to read.
+\item \textbf{Long:} one row per number. Easy to filter, group and plot.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Group and Take the Mean\coretag}
+Did the sex of a passenger matter for survival?
+\begin{itemize}
+\item \lstinline|Survived| is 0 or 1, so its mean is the share that survived.
+\item About 74 of 100 women survived, and 19 of 100 men.
+\item This shows a difference. It does not show the cause.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> df.groupby("Sex")["Survived"].mean().round(3)
+Sex
+female    0.742
+male      0.189
+Name: Survived, dtype: float64
+>>> df["Sex"].value_counts()
+Sex
+male      577
+female    314
+Name: count, dtype: int64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Several Summaries at Once\coretag}
+For each class: how many people, what share survived, what was the usual fare?
+\begin{itemize}
+\item In \lstinline|agg|, each argument reads as \emph{new name} = (\emph{column}, \emph{function}).
+\item \lstinline|size| counts rows; \lstinline|count| would skip missing values.
+\item The median fare of first class is more than seven times that of third class.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> df.groupby("Pclass").agg(
+...     people=("Survived", "size"),
+...     rate=("Survived", "mean"),
+...     fare=("Fare", "median")).round(2)
+        people  rate   fare
+Pclass
+1          216  0.63  60.29
+2          184  0.47  14.25
+3          491  0.24   8.05
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Join with a Lookup Table\coretag}
+The column \lstinline|Embarked| holds one letter. How do we add the port name?
+\begin{itemize}
+\item \lstinline|how="left"| keeps all 891 passengers, also the 2 without a port.
+\item \lstinline|validate="many_to_one"| stops with an error if a letter appears twice in \lstinline|ports|.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# pd and df (the Titanic passengers) are ready
+>>> ports = pd.DataFrame({"Embarked": ["S", "C", "Q"],
+...     "port": ["Southampton", "Cherbourg", "Queenstown"]})
+>>> both = pd.merge(df, ports, on="Embarked", how="left",
+...                 validate="many_to_one")
+>>> print(len(both), both["port"].isna().sum())
+891 2
+>>> both["port"].value_counts()
+port
+Southampton    644
+Cherbourg      168
+Queenstown      77
+Name: count, dtype: int64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Stack Two Months}
+The air quality file of New York has one row per day. How do we put two months together?
+\begin{itemize}
+\item \lstinline|concat| keeps the old row labels. \lstinline|ignore_index=True| numbers the rows again.
+\item May has 31 days and June 30.
+\end{itemize}
+%setup: import pandas as pd
+\begin{lstlisting}
+# pd is ready
+>>> air = pd.read_csv("ozone.csv")
+>>> may = air[air["Month"] == 5]
+>>> june = air[air["Month"] == 6]
+>>> two = pd.concat([may, june], ignore_index=True)
+>>> print(may.shape, june.shape, two.shape)
+(31, 6) (30, 6) (61, 6)
+>>> two.groupby("Month")["Temp"].mean().round(1)
+Month
+5    65.5
+6    79.1
+Name: Temp, dtype: float64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Two-way Table with pivot\_table\coretag}
+Did the class matter in the same way for women and men?
+\begin{itemize}
+\item \lstinline|index| gives the rows, \lstinline|columns| the columns, \lstinline|values| what is summarised.
+\item The summary is the mean unless you set \lstinline|aggfunc|.
+\item Third class women (0.50) survived more often than first class men (0.37).
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> df.pivot_table(index="Sex", columns="Pclass",
+...                values="Survived").round(2)
+Pclass     1     2     3
+Sex
+female  0.97  0.92  0.50
+male    0.37  0.16  0.14
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{From Wide to Long with melt}
+A plotting tool wants one row per number. How do we turn the table back?
+\begin{itemize}
+\item \lstinline|id_vars| are the columns that stay. The other column names become values.
+\item \lstinline|var_name| and \lstinline|value_name| name the two new columns.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> wide = pd.DataFrame({"sex": ["F", "M"],
+...     "c1": [0.97, 0.37],
+...     "c2": [0.92, 0.16]})
+>>> wide.melt(id_vars="sex", var_name="class",
+...           value_name="rate")
+  sex class  rate
+0   F    c1  0.97
+1   M    c1  0.37
+2   F    c2  0.92
+3   M    c2  0.16
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Repeated Keys\coretag}
+\lstinline|left| has 3 rows. We join it with \lstinline|right| on \lstinline|k|.
+\begin{itemize}
+\item How many rows does the result have?
+\item Which row of \lstinline|left| appears more than once?
+\end{itemize}
+\begin{lstlisting}
+import pandas as pd
+left = pd.DataFrame({"k": ["x", "y", "z"],
+                     "qty": [1, 2, 3]})
+right = pd.DataFrame({"k": ["x", "y", "y", "z"],
+                      "price": [5, 6, 7, 8]})
+print(len(pd.merge(left, right, on="k")))    # your guess?
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Repeated Keys\coretag}
+\begin{block}{Answer}
+4 rows. Key \lstinline|y| is twice in \lstinline|right|, so the \lstinline|y| row of \lstinline|left| is matched twice.
+A sum of \lstinline|qty| now gives 8 instead of 6.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``3, as many as in the left table''.
+\item \textbf{The habit:} add \lstinline|validate="one_to_one"| or \lstinline|"many_to_one"| to every merge.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> left = pd.DataFrame({"k": ["x", "y", "z"],
+...                      "qty": [1, 2, 3]})
+>>> right = pd.DataFrame({"k": ["x", "y", "y", "z"],
+...                       "price": [5, 6, 7, 8]})
+>>> m = pd.merge(left, right, on="k")
+>>> print(len(m), m["qty"].sum())
+4 8
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose the Tool: Value per Row}
+For each passenger we want to know: was the fare above the usual fare \emph{of that class}?
+\begin{itemize}
+\item \lstinline|df.groupby("Pclass")["Fare"].median()| gives how many values?
+\item We need one value for each of the 891 rows. Which method: \lstinline|agg| or \lstinline|transform|?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose the Tool: Value per Row}
+\begin{block}{Answer}
+\textbf{transform.} \lstinline|agg| gives one value per class (3 values). \lstinline|transform| repeats the class value on
+every row of that class, with the same index as \lstinline|df|.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} \lstinline|agg|, followed by a comparison of 891 rows with 3 values.
+\item The same tool fills missing ages with the median age of the group.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> by = df.groupby("Pclass")["Fare"]
+>>> usual = by.transform("median")
+>>> print(len(by.median()), len(usual))
+3 891
+>>> print((df["Fare"] > usual).sum())
+418
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Two Averages\coretag}
+Women: survival rate 0.742. Men: 0.189. A report says: ``so the rate for all passengers is the average, 0.465''.
+\begin{itemize}
+\item Is that right?
+\item There were 314 women and 577 men.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Two Averages\coretag}
+\begin{block}{Answer}
+No. The rate for all is 0.384. The groups have different sizes, so each rate must be weighted by its group:
+$(0.742 \times 314 + 0.189 \times 577) / 891 = 0.384$.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``the average of the averages is the average''. Only for groups of equal size.
+\item \textbf{The habit:} report the group sizes beside every group mean.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# df (the Titanic passengers) is ready
+>>> rates = df.groupby("Sex")["Survived"].mean()
+>>> print(rates.mean().round(3))
+0.465
+>>> print(df["Survived"].mean().round(3))
+0.384
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Dates, text, files}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Dates and Prices as Text\coretag}
+A file stores everything as text: \lstinline|"2011-01-01 05:00:00"|, \lstinline|"$2.39 "|.
+\begin{itemize}
+\item Text cannot be added, and a text date does not know its month.
+\item \lstinline|pd.to_datetime| makes real dates; then \lstinline|.dt| takes them apart.
+\item \lstinline|.str| works on every text value of a column at once.
+\item At the end the result goes back to a file.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Resample: From Hours to Months}
+A shared bicycle system counts rentals every hour. \lstinline|resample("MS")| groups the rows by calendar month.
+\begin{center}
+\includegraphics[width=0.94\linewidth]{pandas_bike_monthly}
+
+\footnotesize{}Mean rentals per hour in each month: a yearly rhythm, and more use in the second year.
+\end{center}
+\begin{itemize}
+\item \textbf{Resample} is ``group by time''. It needs dates as the index.
+\item This file holds only the first 19 days of each month, so we take means, not totals.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Two Changes in pandas 3}
+The outputs on these slides are from pandas 2.2. pandas 3.0 (January 2026) behaves differently in two places.
+\begin{itemize}
+\item \textbf{Text:} a text column gets the type \lstinline|str|, no longer \lstinline|object|. A missing text is still
+\lstinline|NaN|.
+\item Code that asks ``is the type \lstinline|object|?'' to find text columns must be changed.
+\item \textbf{Copies:} any selection behaves as a copy. Chained assignment never changes the original.
+\item The rule of this lecture works in both versions: change data with one \lstinline|df.loc[rows, col] = value|.
+\end{itemize}
+\footnotesize{}Source: pandas documentation, ``What's new in 3.0.0''.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Dates as an Index\coretag}
+At which hour of the day are the most bicycles rented?
+\begin{itemize}
+\item \lstinline|parse_dates| turns the text into dates while reading.
+\item \lstinline|.index.hour|, \lstinline|.month| and \lstinline|.dayofweek| take a date apart.
+\item The peak is at 17:00, when people leave work.
+\end{itemize}
+%setup: import pandas as pd
+\begin{lstlisting}
+# pd is ready
+>>> b = pd.read_csv("bikeshare.csv",
+...     parse_dates=["datetime"], index_col="datetime")
+>>> b.index.min().day_name()
+'Saturday'
+>>> print(b.groupby(b.index.hour)["count"].mean().idxmax())
+17
+>>> b["count"].resample("YS").mean().round(1)
+datetime
+2011-01-01    144.2
+2012-01-01    238.6
+Freq: YS-JAN, Name: count, dtype: float64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Clean a Text Column}
+Restaurant orders store the price as text with a dollar sign. How do we add them up?
+\begin{itemize}
+\item \lstinline|strip| removes spaces, \lstinline|lstrip("$")| removes the sign, \lstinline|astype(float)| converts.
+\item \lstinline|str.contains| gives a mask, like any other condition.
+\end{itemize}
+%setup: import pandas as pd
+\begin{lstlisting}
+# pd is ready
+>>> orders = pd.read_csv("chipotle.tsv", sep="\t")
+>>> orders["item_price"].iloc[0]
+'$2.39 '
+>>> price = orders["item_price"].str.strip().str.lstrip("$")
+>>> price = price.astype(float)
+>>> print(price.max(), round(price.sum(), 2))
+44.25 34500.16
+>>> print(orders["item_name"].str.contains("Bowl").sum())
+1331
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Write a CSV and Read It Back}
+Why does a new column appear after saving and loading?
+\begin{itemize}
+\item \lstinline|to_csv| also writes the index, as a column without a name.
+\item Use \lstinline|index=False| when the index is only the row number.
+\item A CSV file stores no types: dates come back as text unless you ask with \lstinline|parse_dates|.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> t = pd.DataFrame({"city": ["Pune", "Goa"],
+...                   "temp": [31, 29]})
+>>> t.to_csv("a.csv")
+>>> list(pd.read_csv("a.csv").columns)
+['Unnamed: 0', 'city', 'temp']
+>>> t.to_csv("b.csv", index=False)
+>>> list(pd.read_csv("b.csv").columns)
+['city', 'temp']
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Which Day Is This?}
+A logbook written in India says \lstinline|03/04/2027|, meaning 3 April.
+\begin{itemize}
+\item Which month does \lstinline|pd.to_datetime| choose?
+\item What would you add to the call?
+\end{itemize}
+\begin{lstlisting}
+import pandas as pd
+print(pd.to_datetime("03/04/2027").month_name())  # guess?
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Which Day Is This?}
+\begin{block}{Answer}
+March. By default the first number is read as the month. No error appears, and the date is wrong by a month.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``pandas sees the locale of my computer''. It does not.
+\item \textbf{The fix:} state the layout with \lstinline|format=|, the safest way, or set \lstinline|dayfirst=True|.
+\item A day above 12 is not a safe test: it hides the problem until such a day is missing.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> pd.to_datetime("03/04/2027").month_name()
+'March'
+>>> day = pd.to_datetime("03/04/2027", format="%d/%m/%Y")
+>>> day.month_name()
+'April'
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Revision}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Tool When?\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+I want to & Use & Watch out for \\
+\midrule
+see what a file holds & \texttt{head}, \texttt{info}, \texttt{describe} & \texttt{count} skips holes \\
+pick by name & \texttt{loc} & the end label is included \\
+pick by position & \texttt{iloc} & the end is left out \\
+pick by condition & \texttt{df[mask]} & \texttt{\&} and round brackets \\
+change some cells & \texttt{loc[mask, col] =} & no chained assignment \\
+handle holes & \texttt{isna}, \texttt{fillna}, \texttt{dropna} & say what you did \\
+\midrule
+one number per group & \texttt{groupby}, \texttt{agg} & report group sizes \\
+group value on each row & \texttt{transform} & same length as input \\
+add columns by key & \texttt{merge} & repeated keys add rows \\
+add rows & \texttt{concat} & column names must agree \\
+two-way summary & \texttt{pivot\_table}, \texttt{melt} & empty combinations \\
+work with dates & \texttt{to\_datetime}, \texttt{resample} & day and month order \\
+work with text & \texttt{.str} & spaces and signs \\
+save & \texttt{to\_csv(index=False)} & types are not stored \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Question Bank}
+No computer. Say the answer and the reason.
+\begin{enumerate}
+\item What type is \lstinline|df["Fare"]|, and what type is \lstinline|df[["Fare"]]|?
+\item A Series has the index \lstinline|5, 6, 7|. What do \lstinline|s.loc[5]| and \lstinline|s.iloc[-1]| give?
+\item How many rows can \lstinline|df.iloc[2:5]| return at most?
+\item Why is \lstinline|df["Age"] == np.nan| False on every row?
+\item Which join keeps passengers whose port is unknown?
+\item \lstinline|df.fillna(0)| was run, but \lstinline|df| still has holes. Why?
+\item What does \lstinline|df.groupby("Sex").size()| count that \lstinline|count()| may not?
+\item A merge of 100 rows returns 130 rows. What is the likely cause?
+\item Which call turns a wide table into a long one?
+\item After \lstinline|to_csv| and \lstinline|read_csv| there is a column \lstinline|Unnamed: 0|. What happened?
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Question Bank: Short Answers}
+\begin{enumerate}
+\item A Series; a DataFrame with one column.
+\item The value with the label 5 (the first one); the last value.
+\item Three: positions 2, 3 and 4.
+\item \lstinline|NaN| is not equal to anything, not even to itself. Use \lstinline|isna()|.
+\item A left join with the passengers as the left table.
+\item It returns a new table. Write \lstinline|df = df.fillna(0)|.
+\item All rows, including those with missing values.
+\item Repeated keys in the other table.
+\item \lstinline|melt|.
+\item The index was written to the file. Use \lstinline|index=False|.
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% [upgrade-deck: commented out 2027-01-02 | Task 2 | the slides before the rebuild; remove one % per line to restore]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}
+%  \begin{center}
+%    {\Large Introduction to Pandas}
+%  \end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Pandas}
+%\textbf{\textit{pandas}} introduces two new data structures to Python - \textbf{Series} and \textbf{DataFrame}, both of which are built on top of NumPy. Throughout this session, lines starting with \texttt{\textgreater\textgreater\textgreater} (or \texttt{...} for a continued line) are what you type at the Python prompt; everything else is the output pandas prints back.
+%\begin{lstlisting}
+%>>> import pandas as pd
+%>>> import numpy as np
+%>>> import matplotlib.pyplot as plt
+%>>> pd.set_option('display.max_columns', 50)
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Series}
+%Series is a one-dimensional labeled array capable of holding any data type (integers, strings, floating point numbers, Python objects, etc.). The axis labels are collectively referred to as the index. The basic method to create a Series is to call:
+%
+% Here, data can be many different things:
+%\begin{itemize}
+%\item a Python \texttt{dict}
+%\item an \texttt{ndarray}
+%\item a scalar value (like 5)
+%\end{itemize}
+%
+%\begin{lstlisting}
+%>>> s = pd.Series(data, index=index)
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Creating a Series from a List}
+%\begin{itemize}
+%\item A Series is a one-dimensional object similar to an array, list, or column in a table.
+%\item It will assign a labeled index to each item in the Series. \item By default, each item will receive an index label from 0 to N, where N is the length of the Series minus one.
+%\end{itemize}
+%\begin{lstlisting}
+%>>> # create a Series with an arbitrary list
+%>>> s = pd.Series([7, 'Heisenberg', 3.14, -1789710578, 'Happy Eating!'])
+%>>> s
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Series}
+%\textbf{Output from Previous Slide}
+%\begin{lstlisting}
+%0                7
+%1       Heisenberg
+%2             3.14
+%3      -1789710578
+%4    Happy Eating!
+%dtype: object
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Series with a Custom Index}
+%Alternatively, you can specify an index to use when creating the Series.
+%\begin{lstlisting}
+%>>> s = pd.Series([7, 'Heisenberg', 3.14, -1789710578,
+%...    'Happy Eating!'],
+%... index=['A', 'Z', 'C', 'Y', 'E'])
+%>>> s
+%
+%A                7
+%Z       Heisenberg
+%C             3.14
+%Y      -1789710578
+%E    Happy Eating!
+%dtype: object
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Series}
+%The Series constructor can convert a dictionary as well, using the keys of the dictionary as its index.
+%\begin{lstlisting}
+%>>> d = {'Chicago': 1000, 'New York': 1300, 'Portland': 900, 'San Francisco': 1100,'Austin': 450, 'Boston': None}
+%>>> cities = pd.Series(d)
+%>>> cities
+%Chicago          1000.0
+%New York         1300.0
+%Portland          900.0
+%San Francisco    1100.0
+%Austin            450.0
+%Boston              NaN
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Series}
+%You can use the index to select specific items from the Series
+%\begin{lstlisting}
+%>>> print(cities['Chicago'])
+%1000.0
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Series}
+%\begin{lstlisting}
+%>>> cities[['Chicago', 'Portland', 'San Francisco']]
+%Chicago          1000.0
+%Portland          900.0
+%San Francisco    1100.0
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Series}
+%You can use \textbf{\textit{boolean indexing}} for selection.
+%\begin{lstlisting}
+%>>> cities[cities < 1000]
+%Portland    900.0
+%Austin      450.0
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Boolean Indexing, Explained}
+%That last one might be a little strange, so let's make it more clear - \texttt{cities < 1000} returns a Series of \texttt{True/False} values, which we then pass to our Series cities, returning the corresponding \texttt{True} items.
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Boolean Indexing: Selecting Values}
+%\begin{lstlisting}
+%>>> less_than_1000 = cities < 1000
+%>>> print(less_than_1000)
+%>>> print('\n')
+%>>> print(cities[less_than_1000])
+%Chicago          False
+%New York         False
+%Portland          True
+%San Francisco    False
+%Austin            True
+%Boston           False
+%dtype: bool
+%
+%Portland    900.0
+%Austin      450.0
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Modifying Series Values by Index}
+%You can also change the values in a Series on the fly.
+%\begin{lstlisting}
+%>>> # changing based on the index
+%>>> print('Old value:', cities['Chicago'])
+%>>> cities['Chicago'] = 1400
+%>>> print('New value:', cities['Chicago'])
+%Old value: 1000.0
+%New value: 1400.0
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Modifying Values via Boolean Logic}
+%Changing values using boolean logic
+%\begin{lstlisting}
+%>>> print(cities[cities < 1000])
+%>>> print('\n')
+%>>> cities[cities < 1000] = 750
+%>>> print(cities[cities < 1000])
+%Portland    900.0
+%Austin      450.0
+%dtype: float64
+%
+%Portland    750.0
+%Austin      750.0
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Working with Series}
+%What if you aren't sure whether an item is in the Series? You can check using idiomatic Python.
+%\begin{lstlisting}
+%>>> print('Seattle' in cities)
+%>>> print('San Francisco' in cities)
+%False
+%True
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Series Arithmetic with Scalars}
+%Mathematical operations can be done using scalars and functions.
+%\begin{lstlisting}
+%>>> # divide city values by 3
+%>>> cities / 3
+%Chicago          466.666667
+%New York         433.333333
+%Portland         250.000000
+%San Francisco    366.666667
+%Austin           250.000000
+%Boston                  NaN
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Series Arithmetic with NumPy Functions}
+%\begin{lstlisting}
+%>>> # square city values
+%>>> np.square(cities)
+%Chicago          1960000.0
+%New York         1690000.0
+%Portland          562500.0
+%San Francisco    1210000.0
+%Austin            562500.0
+%Boston                 NaN
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Adding Two Series Together}
+%You can add two Series together, which returns a union of the two Series with the addition occurring on the shared index values. Values on either Series that did not have a shared index will produce a NULL/NaN (not a number).
+%\begin{lstlisting}
+%>>> print(cities[['Chicago', 'New York', 'Portland']])
+%>>> print('\n')
+%>>> print(cities[['Austin', 'New York']])
+%>>> print('\n')
+%>>> print(cities[['Chicago', 'New York', 'Portland']] + cities[['Austin', 'New York']])
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Adding Two Series: Output}
+%\begin{lstlisting}
+%Chicago     1400.0
+%New York    1300.0
+%Portland     750.0
+%dtype: float64
+%
+%Austin       750.0
+%New York    1300.0
+%dtype: float64
+%
+%Austin       NaN
+%Chicago      NaN
+%New York    2600.0
+%Portland       NaN
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Working with Series}
+%\textbf{NULL Checking}
+%\begin{itemize}
+%\item Notice that because Austin, Chicago, and Portland were not found in both Series, they were returned with NULL/NaN values.
+%\item NULL checking can be performed with \texttt{isnull()} and \texttt{notnull()}.
+%\end{itemize}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Intuition: Index Alignment}
+%\begin{block}{Intuition}
+%Adding two Series is like matching up name tags at two different parties and adding values only
+%where the \emph{same} name appears at both. Anyone who only showed up to one party (an index
+%value present in just one Series) gets a NaN back: there's nothing on the other side to add
+%them to.
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Checking for Non-Null Values}
+%Return a boolean series indicating which values aren't NULL
+%\begin{lstlisting}
+%>>> cities.notnull()
+%
+%Chicago           True
+%New York          True
+%Portland          True
+%San Francisco     True
+%Austin            True
+%Boston           False
+%dtype: bool
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Checking for Null Values}
+%Using boolean logic to grab the NULL cities
+%\begin{lstlisting}
+%>>> print(cities.isnull())
+%>>> print('\n')
+%>>> print(cities[cities.isnull()])
+%Chicago          False
+%New York         False
+%Portland         False
+%San Francisco    False
+%Austin           False
+%Boston            True
+%dtype: bool
+%
+%Boston   NaN
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: Series}
+%\begin{block}{Think About It}
+%\lstinline{cities['Chicago']} returns a single value, but
+%\lstinline{cities[['Chicago', 'Portland']]} returns a Series. What's the difference in the
+%syntax, and why does it matter?
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: Series}
+%\begin{block}{Answer}
+%A single string key does scalar/label lookup and returns \emph{one} value. A \emph{list} of
+%keys is fancy indexing and always returns a Series, even with just one element: the double
+%brackets are doing two things at once: the outer \lstinline{[]} is the indexing operation, the
+%inner \lstinline{[]} is a literal Python list being passed as the key.
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}
+%  \begin{center}
+%    {\Large Dataframes in Pandas}
+%  \end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Creating Dataframes}
+%Creating a DataFrame by passing a numpy array, with a datetime index and labeled columns:
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df1}
+%% \end{center}
+%\begin{lstlisting}[basicstyle=\codefit\ttfamily]
+%>>> dates = pd.date_range('20130101', periods=6)
+%>>> dates
+%DatetimeIndex(['2013-01-01', '2013-01-02', '2013-01-03', '2013-01-04',
+%               '2013-01-05', '2013-01-06'],
+%              dtype='datetime64[ns]', freq='D')
+%
+%>>> df_demo = pd.DataFrame(np.random.randn(6, 4), index=dates, columns=list('ABCD'))
+%>>> df_demo
+%                   A         B         C         D
+%2013-01-01  0.469112 -0.282863 -1.509059 -1.135632
+%2013-01-02  1.212112 -0.173215  0.119209 -1.044236
+%2013-01-03 -0.861849 -2.104569 -0.494929  1.071804
+%2013-01-04  0.721555 -0.706771 -1.039575  0.271860
+%2013-01-05 -0.424972  0.567020  0.276232 -1.087401
+%2013-01-06 -0.673690  0.113648 -1.478427  0.524988
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Creating Dataframes}
+%Creating a DataFrame by passing a dict of objects that can be converted to series-like.
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df2}
+%% \end{center}
+%\begin{lstlisting}[basicstyle=\codefit\ttfamily]
+%>>> df2 = pd.DataFrame({'A': 1.,
+%...                      'B': pd.Timestamp('20130102'),
+%...                      'C': pd.Series(1, index=list(range(4)), dtype='float32'),
+%...                      'D': np.array([3] * 4, dtype='int32'),
+%...                      'E': pd.Categorical(["test", "train", "test", "train"]),
+%...                      'F': 'foo'})
+%>>> df2
+%     A          B    C  D      E    F
+%0  1.0 2013-01-02  1.0  3   test  foo
+%1  1.0 2013-01-02  1.0  3  train  foo
+%2  1.0 2013-01-02  1.0  3   test  foo
+%3  1.0 2013-01-02  1.0  3  train  foo
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Reading Data from Files}
+%Every DataFrame so far has been typed in by hand. In practice, almost all data starts life in a file: \texttt{pd.read\_csv()} and \texttt{pd.read\_excel()} load it straight into a DataFrame, inferring column names and types automatically. \texttt{machine\_logs.csv} is provided upfront (no need to type it): copy it into your working folder before class.
+%\begin{lstlisting}[basicstyle=\tiny\ttfamily]
+%>>> df = pd.read_csv('machine_logs.csv')
+%>>> df.head(3)
+%
+%  machine_id    shift  temperature  vibration operator_notes
+%0         M1  Morning         72.5      0.021             ok
+%1         M2  Morning         75.1      0.034  check bearing
+%2         M1  Evening         78.3      0.041             ok
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Inspection}
+%Before doing anything else with a newly loaded DataFrame, check its shape, column types, and non-null counts.
+%\begin{lstlisting}
+%>>> df.shape
+%(6, 5)
+%
+%>>> df.dtypes
+%machine_id         object
+%shift              object
+%temperature       float64
+%vibration         float64
+%operator_notes     object
+%dtype: object
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Inspection: Full Structure}
+%\texttt{df.info()} combines shape, dtypes, and non-null counts into one summary.
+%\begin{lstlisting}
+%>>> df.info()
+%<class 'pandas.core.frame.DataFrame'>
+%RangeIndex: 6 entries, 0 to 5
+%Data columns (total 5 columns):
+% #   Column          Non-Null Count  Dtype
+%---  ------          --------------  -----
+% 0   machine_id      6 non-null      object
+% 1   shift           6 non-null      object
+% 2   temperature     6 non-null      float64
+% 3   vibration       6 non-null      float64
+% 4   operator_notes  6 non-null      object
+%dtypes: float64(2), object(3)
+%memory usage: 368.0+ bytes
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Viewing Data}
+%See the top \& bottom rows of the frame
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df3}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo.head()
+%                   A         B         C         D
+%2013-01-01  0.469112 -0.282863 -1.509059 -1.135632
+%2013-01-02  1.212112 -0.173215  0.119209 -1.044236
+%2013-01-03 -0.861849 -2.104569 -0.494929  1.071804
+%2013-01-04  0.721555 -0.706771 -1.039575  0.271860
+%2013-01-05 -0.424972  0.567020  0.276232 -1.087401
+%
+%>>> df_demo.tail(3)
+%                   A         B         C         D
+%2013-01-04  0.721555 -0.706771 -1.039575  0.271860
+%2013-01-05 -0.424972  0.567020  0.276232 -1.087401
+%2013-01-06 -0.673690  0.113648 -1.478427  0.524988
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Viewing Data}
+%Display the index, columns, and the underlying numpy data
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df4}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo.index
+%DatetimeIndex(['2013-01-01', '2013-01-02', '2013-01-03', '2013-01-04',
+%               '2013-01-05', '2013-01-06'],
+%              dtype='datetime64[ns]', freq='D')
+%
+%>>> df_demo.columns
+%Index(['A', 'B', 'C', 'D'], dtype='object')
+%
+%>>> df_demo.values
+%array([[ 0.4691, -0.2829, -1.5091, -1.1356],
+%       [ 1.2121, -0.1732,  0.1192, -1.0442],
+%       [-0.8618, -2.1046, -0.4949,  1.0718],
+%       [ 0.7216, -0.7068, -1.0396,  0.2719],
+%       [-0.425 ,  0.567 ,  0.2762, -1.0874],
+%       [-0.6737,  0.1136, -1.4784,  0.525 ]])
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Viewing Data}
+%Describe shows a quick statistic summary of your data
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df5}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo.describe()
+%              A         B         C         D
+%count  6.000000  6.000000  6.000000  6.000000
+%mean   0.073711 -0.431125 -0.687758 -0.233103
+%std    0.843157  0.922818  0.779887  0.973118
+%min   -0.861849 -2.104569 -1.509059 -1.135632
+%25%   -0.611510 -0.600794 -1.368714 -1.076610
+%50%    0.022070 -0.228039 -0.767252 -0.386188
+%75%    0.658444  0.041933 -0.034326  0.461706
+%max    1.212112  0.567020  0.276232  1.071804
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Viewing Data}
+%Sorting by an axis
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df6}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo.sort_index(axis=1, ascending=False)
+%                   D         C         B         A
+%2013-01-01 -1.135632 -1.509059 -0.282863  0.469112
+%2013-01-02 -1.044236  0.119209 -0.173215  1.212112
+%2013-01-03  1.071804 -0.494929 -2.104569 -0.861849
+%2013-01-04  0.271860 -1.039575 -0.706771  0.721555
+%2013-01-05 -1.087401  0.276232  0.567020 -0.424972
+%2013-01-06  0.524988 -1.478427  0.113648 -0.673690
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Viewing Data}
+%Sorting by values
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df7}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo.sort_values(by='B')
+%                   A         B         C         D
+%2013-01-03 -0.861849 -2.104569 -0.494929  1.071804
+%2013-01-04  0.721555 -0.706771 -1.039575  0.271860
+%2013-01-01  0.469112 -0.282863 -1.509059 -1.135632
+%2013-01-02  1.212112 -0.173215  0.119209 -1.044236
+%2013-01-06 -0.673690  0.113648 -1.478427  0.524988
+%2013-01-05 -0.424972  0.567020  0.276232 -1.087401
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Value Counts}
+%\texttt{value\_counts()} is the fastest way to see how a categorical column is distributed: here, how many readings each machine contributed.
+%\begin{lstlisting}
+%>>> df['machine_id'].value_counts()
+%machine_id
+%M1    2
+%M2    2
+%M3    2
+%Name: count, dtype: int64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Selection of Data}
+%Selecting a single column, which yields a Series, equivalent to df\_demo.A
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df8}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo['A']
+%2013-01-01    0.469112
+%2013-01-02    1.212112
+%2013-01-03   -0.861849
+%2013-01-04    0.721555
+%2013-01-05   -0.424972
+%2013-01-06   -0.673690
+%Freq: D, Name: A, dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Selection of Data}
+%Selecting via [], which slices the rows.
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df9}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo[0:3]
+%                   A         B         C         D
+%2013-01-01  0.469112 -0.282863 -1.509059 -1.135632
+%2013-01-02  1.212112 -0.173215  0.119209 -1.044236
+%2013-01-03 -0.861849 -2.104569 -0.494929  1.071804
+%
+%>>> df_demo['20130102':'20130104']
+%                   A         B         C         D
+%2013-01-02  1.212112 -0.173215  0.119209 -1.044236
+%2013-01-03 -0.861849 -2.104569 -0.494929  1.071804
+%2013-01-04  0.721555 -0.706771 -1.039575  0.271860
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Selection of Data}
+%Selecting on a multi-axis by label
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df10}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo.loc[:, ['A', 'B']]
+%                   A         B
+%2013-01-01  0.469112 -0.282863
+%2013-01-02  1.212112 -0.173215
+%2013-01-03 -0.861849 -2.104569
+%2013-01-04  0.721555 -0.706771
+%2013-01-05 -0.424972  0.567020
+%2013-01-06 -0.673690  0.113648
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Selection of Data}
+%By integer slices, acting similar to numpy/python
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df11}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo.iloc[3:5, 0:2]
+%                   A         B
+%2013-01-04  0.721555 -0.706771
+%2013-01-05 -0.424972  0.567020
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Selection of Data}
+%By lists of integer position locations, similar to the numpy/python style
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df12}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo.iloc[[1, 2, 4], [0, 2]]
+%                   A         C
+%2013-01-02  1.212112  0.119209
+%2013-01-03 -0.861849 -0.494929
+%2013-01-05 -0.424972  0.276232
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Intuition: Label vs. Position}
+%\begin{block}{Intuition}
+%Label-based selection is like finding a book by its title on the shelf: you ask for
+%``Wednesday's row'' or ``column A,'' and pandas looks up that name. Position-based selection is
+%like grabbing the third book from the left, regardless of what it's called. Both answer valid
+%but different questions, so pandas gives you separate ways to ask each one instead of guessing
+%your intent.
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Boolean Indexing}
+%Using a single column's values to select data.
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df13}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo[df_demo.A > 0]
+%                   A         B         C         D
+%2013-01-01  0.469112 -0.282863 -1.509059 -1.135632
+%2013-01-02  1.212112 -0.173215  0.119209 -1.044236
+%2013-01-04  0.721555 -0.706771 -1.039575  0.271860
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Setting Values}
+%Two changes happen here that carry into every slide from this point on: column \texttt{D} is
+%overwritten entirely, and a new column \texttt{F} is added by assigning a Series that only
+%covers \emph{some} of the dates: alignment (the same mechanism from the Series section) fills
+%in the rest with NaN.
+%\begin{lstlisting}
+%>>> df_demo.loc[:, 'D'] = np.array([5] * len(df_demo))
+%
+%>>> s1 = pd.Series([1, 2, 3, 4, 5, 6], index=pd.date_range('20130102', periods=6))
+%>>> df_demo['F'] = s1
+%>>> df_demo
+%                   A         B         C    D    F
+%2013-01-01  0.469112 -0.282863 -1.509059  5.0  NaN
+%2013-01-02  1.212112 -0.173215  0.119209  5.0  1.0
+%2013-01-03 -0.861849 -2.104569 -0.494929  5.0  2.0
+%2013-01-04  0.721555 -0.706771 -1.039575  5.0  3.0
+%2013-01-05 -0.424972  0.567020  0.276232  5.0  4.0
+%2013-01-06 -0.673690  0.113648 -1.478427  5.0  5.0
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Missing Data}
+%Missing values show up as NaN. Blanking out an earlier value and reindexing to a smaller set
+%of dates creates some gaps to demonstrate on:
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df14}
+%% \end{center}
+%\begin{lstlisting}[basicstyle=\tiny\ttfamily]
+%>>> df_demo.loc[dates[0], ['A', 'B']] = 0
+%>>> df1 = df_demo.reindex(index=dates[0:4], columns=list(df_demo.columns) + ['E'])
+%>>> df1.loc[dates[0]:dates[1], 'E'] = 1
+%>>> df1
+%                   A         B         C    D    F    E
+%2013-01-01  0.000000  0.000000 -1.509059  5.0  NaN  1.0
+%2013-01-02  1.212112 -0.173215  0.119209  5.0  1.0  1.0
+%2013-01-03 -0.861849 -2.104569 -0.494929  5.0  2.0  NaN
+%2013-01-04  0.721555 -0.706771 -1.039575  5.0  3.0  NaN
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Missing Data: Drop}
+%To drop any rows that have missing data:
+%\begin{lstlisting}[basicstyle=\tiny\ttfamily]
+%>>> df1.dropna(how='any')
+%                   A         B         C    D    F    E
+%2013-01-02  1.212112 -0.173215  0.119209  5.0  1.0  1.0
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Missing Data: Fill}
+%Filling missing data:
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df15}
+%% \end{center}
+%\begin{lstlisting}[basicstyle=\tiny\ttfamily]
+%>>> df1.fillna(value=5)
+%                   A         B         C    D    F    E
+%2013-01-01  0.000000  0.000000 -1.509059  5.0  5.0  1.0
+%2013-01-02  1.212112 -0.173215  0.119209  5.0  1.0  1.0
+%2013-01-03 -0.861849 -2.104569 -0.494929  5.0  2.0  5.0
+%2013-01-04  0.721555 -0.706771 -1.039575  5.0  3.0  5.0
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Stats}
+%Operations in general exclude missing data.
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df16}
+%% \end{center}
+%Performing a descriptive statistic:
+%\begin{lstlisting}
+%>>> df_demo.mean()
+%A   -0.004474
+%B   -0.383981
+%C   -0.687758
+%D    5.000000
+%F    3.000000
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Stats: The Other Axis}
+%Same operation on the other axis:
+%\begin{lstlisting}
+%>>> df_demo.mean(1)
+%2013-01-01    0.872735
+%2013-01-02    1.431621
+%2013-01-03    0.707731
+%2013-01-04    1.395042
+%2013-01-05    1.883656
+%2013-01-06    1.592306
+%Freq: D, dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Apply}
+%Applying functions to the data
+%% \begin{center}
+%% \includegraphics[width=\linewidth,keepaspectratio]{df17}
+%% \end{center}
+%\begin{lstlisting}
+%>>> df_demo.apply(np.cumsum)
+%                   A         B         C     D     F
+%2013-01-01  0.000000  0.000000 -1.509059   5.0   NaN
+%2013-01-02  1.212112 -0.173215 -1.389850  10.0   1.0
+%2013-01-03  0.350263 -2.277784 -1.884779  15.0   3.0
+%2013-01-04  1.071818 -2.984555 -2.924354  20.0   6.0
+%2013-01-05  0.646846 -2.417535 -2.648122  25.0  10.0
+%2013-01-06 -0.026844 -2.303886 -4.126549  30.0  15.0
+%
+%>>> df_demo.apply(lambda x: x.max() - x.min())
+%A    2.073961
+%B    2.671590
+%C    1.785291
+%D    0.000000
+%F    4.000000
+%dtype: float64
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Renaming \& Dropping Columns}
+%Cleaning up column names and removing ones you don't need is usually the first step of any real analysis.
+%\begin{lstlisting}
+%>>> df = df.rename(columns={'vibration': 'vibration_mm_s'})
+%>>> df = df.drop(columns=['operator_notes'])
+%>>> df.columns
+%Index(['machine_id', 'shift', 'temperature', 'vibration_mm_s'], dtype='object')
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Creating New Columns}
+%New columns are computed from existing ones with plain vectorized arithmetic and comparisons, no loops needed.
+%\begin{lstlisting}
+%>>> df['vibration_in'] = df['vibration_mm_s'] / 25.4
+%>>> df['high_vibration'] = df['vibration_mm_s'] > 0.025
+%>>> df[['machine_id', 'vibration_mm_s', 'high_vibration']]
+%
+%  machine_id  vibration_mm_s  high_vibration
+%0         M1           0.021           False
+%1         M2           0.034            True
+%2         M1           0.041            True
+%3         M2           0.028            True
+%4         M3           0.019           False
+%5         M3           0.052            True
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: DataFrames}
+%\begin{block}{Think About It}
+%\lstinline{df['A']} returns a Series (a column), but \lstinline{df[0:2]} returns a DataFrame
+%(the first two rows). Same \lstinline{[]} operator, same object: why does pandas treat a
+%string key and a slice so differently?
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: DataFrames}
+%\begin{block}{Answer}
+%The plain \lstinline{[]} operator on a DataFrame is intentionally overloaded: a single label
+%looks up a \emph{column} (matching the \lstinline{df.A} shortcut), while a slice looks up
+%\emph{rows}, mirroring plain Python/NumPy slicing. Pandas infers your intent from the
+%\emph{type} of the key rather than a fixed row/column rule, which is exactly why
+%\lstinline{.loc}/\lstinline{.iloc} exist: they remove the ambiguity by always meaning
+%``by label'' or ``by position,'' regardless of what kind of key you pass.
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{GroupBy: Split-Apply-Combine}
+%\texttt{groupby()} splits rows into groups by a key column. Nothing is computed until you chain on an aggregate.
+%\begin{block}{Intuition}
+%Think of \texttt{groupby()} as sorting mail into pigeonholes by recipient. Nothing gets read or
+%totalled yet: that's just the sorting step. The real work happens when a clerk (an aggregate
+%like \texttt{.mean()} or \texttt{.sum()}) processes each pigeonhole separately and the results
+%are stacked back into a single tray.
+%\end{block}
+%\begin{lstlisting}
+%>>> df.groupby('machine_id')
+%<pandas.core.groupby.generic.DataFrameGroupBy object at 0x...>
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{GroupBy with Aggregation}
+%Chain \texttt{.mean()}, \texttt{.sum()}, or \texttt{.agg()} to actually run the per-group computation.
+%\begin{lstlisting}
+%>>> df.groupby('machine_id')['temperature'].mean()
+%machine_id
+%M1    75.40
+%M2    74.55
+%M3    75.50
+%Name: temperature, dtype: float64
+%
+%>>> df.groupby('machine_id').agg({'temperature': 'mean', 'vibration_mm_s': 'max'})
+%            temperature  vibration_mm_s
+%machine_id
+%M1                75.40            0.041
+%M2                74.55            0.034
+%M3                75.50            0.052
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: GroupBy}
+%\begin{block}{Think About It}
+%\lstinline{df.groupby('machine_id')} on its own prints only an object description, not a table
+%of numbers. Why doesn't pandas compute anything at that point?
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: GroupBy}
+%\begin{block}{Answer}
+%\lstinline{groupby()} only performs the \emph{split}: it doesn't yet know what you want to
+%\emph{apply} to each group. Waiting until you chain on \lstinline{.mean()}, \lstinline{.sum()},
+%or \lstinline{.agg()} means the same grouped object can be reused for several different
+%aggregations without repeating the split step, and pandas never computes a result you never
+%asked for.
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Concatenating DataFrames}
+%\texttt{pd.concat()} stacks DataFrames with the same columns on top of each other, useful when the same kind of data arrives in separate batches (e.g., one file per shift).
+%\begin{lstlisting}
+%>>> morning = df[df['shift'] == 'Morning'][['machine_id', 'temperature']]
+%>>> evening = df[df['shift'] == 'Evening'][['machine_id', 'temperature']]
+%>>> pd.concat([morning, evening])
+%  machine_id  temperature
+%0         M1         72.5
+%1         M2         75.1
+%4         M3         69.8
+%2         M1         78.3
+%3         M2         74.0
+%5         M3         81.2
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Merging DataFrames}
+%\texttt{pd.merge()} joins two DataFrames on a shared key column: like a VLOOKUP, or a SQL JOIN.
+%\begin{lstlisting}
+%>>> machine_info = pd.DataFrame({
+%...     'machine_id': ['M1', 'M2', 'M3'],
+%...     'machine_type': ['Lathe', 'Mill', 'Drill']
+%... })
+%>>> pd.merge(df, machine_info, on='machine_id')[
+%...     ['machine_id', 'machine_type', 'temperature']].head(3)
+%  machine_id machine_type  temperature
+%0         M1        Lathe         72.5
+%1         M2         Mill         75.1
+%2         M1        Lathe         78.3
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Plotting with Pandas}
+%\texttt{.plot()} is a thin wrapper around the \texttt{matplotlib} imported all the way back on the very first Pandas slide, no separate charting library needed for a first look at the data.
+%\begin{lstlisting}
+%>>> avg_temp = df.groupby('machine_id')['temperature'].mean()
+%>>> avg_temp.plot(kind='bar')
+%>>> plt.ylabel('Avg Temperature (deg C)')
+%>>> plt.show()
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Putting It Together: Machine Health Check}
+%The same five-step pattern (read, inspect, clean, transform, summarize) shows up in almost every dataset you'll touch in this course.
+%\begin{lstlisting}
+%>>> df = pd.read_csv('machine_logs.csv')
+%>>> df = df.rename(columns={'vibration': 'vibration_mm_s'})
+%>>> df = df.drop(columns=['operator_notes'])
+%>>> df['high_vibration'] = df['vibration_mm_s'] > 0.025
+%
+%>>> summary = df.groupby('machine_id').agg(
+%...     avg_temp=('temperature', 'mean'),
+%...     flagged_readings=('high_vibration', 'sum')
+%... )
+%>>> summary
+%            avg_temp  flagged_readings
+%machine_id
+%M1             75.40                 1
+%M2             74.55                 2
+%M3             75.50                 1
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Putting It Together: Visualizing the Summary}
+%One line turns the summary table into a chart flagging which machine needs a closer look.
+%\begin{lstlisting}
+%>>> summary['avg_temp'].plot(kind='bar', color='steelblue')
+%>>> plt.title('Average Temperature by Machine')
+%>>> plt.ylabel('deg C')
+%>>> plt.show()
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Try It Yourself}
+%Using the same \texttt{machine\_logs.csv} you already have, no new data or setup needed:
+%\begin{itemize}
+%\item Which machine has the highest average vibration?
+%\item Filter the DataFrame to only the Evening shift rows.
+%\item Add a column flagging rows where \texttt{temperature > 76}.
+%\end{itemize}
+%\end{frame}
+% [end of the commented-out slides]

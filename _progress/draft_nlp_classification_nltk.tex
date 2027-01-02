@@ -1,0 +1,404 @@
+% Text classification: NLTK features, a linear model for sentiment, and reading the errors. Shared topic file: every
+% course that inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py; plots by Code/dscoep/nlp_classificationclustering/figures.py.
+\providecommand{\coretag}{}
+\input{topic_helpers}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Your Own Features in NLTK: Names}
+Can a name's last letter tell whether it is a man's or a woman's name?
+\begin{itemize}
+\item In NLTK you write the features yourself: one dictionary for each example.
+\item The \texttt{names} corpus holds English names. A fixed seed makes the shuffle, and so the result, repeatable.
+\item It is a toy task: a name does not fix a person's gender. ``Yogesh'' is called female here.
+\end{itemize}
+\begin{lstlisting}
+>>> import nltk, random
+>>> from nltk.corpus import names
+>>> data = [({'last': n[-1]}, g) for g in ('male', 'female')
+...         for n in names.words(g + '.txt')]
+>>> random.Random(0).shuffle(data)
+>>> model = nltk.NaiveBayesClassifier.train(data[500:])
+>>> print(nltk.classify.accuracy(model, data[:500]))
+0.768
+>>> model.classify({'last': 'Yogesh'[-1]})
+'female'
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Linear model and sentiment}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Is This Review Happy or Angry?\coretag}
+``The food was not good.'' A person reads this in a second. A program that only sees the word ``good'' gets it wrong.
+\begin{itemize}
+\item \textbf{Sentiment analysis}: classify a text as positive or negative.
+\item Our data: 1000 restaurant reviews, half of them liked (1) and half not (0).
+\item We give every word a \textbf{weight} and add the weights.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{TF-IDF and Logistic Regression\coretag}
+\begin{textside}
+\begin{itemize}
+\item \textbf{TF-IDF} turns a text into one number per word: high if the word is frequent in this text and rare in the
+others.
+\item \textbf{Logistic regression} multiplies each number by a learned weight $w_i$ and adds: $z = b + \sum_i w_i x_i$.
+\item The S curve $P = 1/(1+e^{-z})$ turns the score into a probability.
+\item Worked: $z = 1.2$ gives $P = 1/(1+0.30) = 0.77$.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{textclass_sigmoid}
+
+\scriptsize{}A score of 0 means undecided: $P = 0.5$.
+\end{pictureside}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Train the Sentiment Model\coretag}
+How many unseen reviews does a linear model get right?
+\begin{itemize}
+\item One pipeline: TF-IDF, then logistic regression. It is fitted on 750 reviews and tested on 250.
+\item Half of the reviews are positive, so guessing gives about 0.5.
+\end{itemize}
+%setup: import pandas as pd
+%setup: data = pd.read_csv('Restaurant_Reviews.tsv', sep='\t', quoting=3)
+\begin{lstlisting}
+# data (columns Review, Liked) is ready
+>>> from sklearn.feature_extraction.text import TfidfVectorizer
+>>> from sklearn.linear_model import LogisticRegression
+>>> from sklearn.model_selection import train_test_split
+>>> from sklearn.pipeline import make_pipeline
+>>> train, test, y_train, y_test = train_test_split(data.Review,
+...     data.Liked, test_size=0.25, random_state=0, stratify=data.Liked)
+>>> model = make_pipeline(TfidfVectorizer(), LogisticRegression())
+>>> model = model.fit(train, y_train)
+>>> print(round(model.score(test, y_test), 3))
+0.812
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Ask the Model About New Sentences}
+How sure is the model about sentences it has never seen?
+\begin{itemize}
+\item \lstinline|predict_proba| gives $P(\text{not liked})$ and $P(\text{liked})$. We print the second.
+\item Read the third line with care: ``Not bad at all!'' is praise, but the model says no.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.pipeline import make_pipeline
+%setup: data = pd.read_csv('Restaurant_Reviews.tsv', sep='\t', quoting=3)
+%setup: train, test, y_train, y_test = train_test_split(data.Review, data.Liked, test_size=0.25, random_state=0, stratify=data.Liked)
+%setup: model = make_pipeline(TfidfVectorizer(), LogisticRegression()).fit(train, y_train)
+\begin{lstlisting}
+# model (TF-IDF and logistic regression, fitted) is ready
+>>> new = ['The food was good.', 'The food was not good.',
+...        'Not bad at all!']
+>>> for text, p in zip(new, model.predict_proba(new)[:, 1]):
+...     print(round(p, 2), text)
+0.71 The food was good.
+0.31 The food was not good.
+0.09 Not bad at all!
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Words Decide?\coretag}
+\begin{textside}
+\begin{itemize}
+\item A linear model can be read: one weight per word.
+\item ``great'' pushes hardest towards liked, ``not'' towards not liked.
+\item Check such a list always. Odd words near the top show chance patterns in the data.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{textclass_review_weights}
+
+\scriptsize{}The five largest weights on each side.
+\end{pictureside}
+%setup: import pandas as pd
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.pipeline import make_pipeline
+%setup: data = pd.read_csv('Restaurant_Reviews.tsv', sep='\t', quoting=3)
+%setup: train, test, y_train, y_test = train_test_split(data.Review, data.Liked, test_size=0.25, random_state=0, stratify=data.Liked)
+%setup: model = make_pipeline(TfidfVectorizer(), LogisticRegression()).fit(train, y_train)
+\begin{lstlisting}
+# model (TF-IDF and logistic regression, fitted) is ready
+>>> words = model[0].get_feature_names_out()
+>>> order = model[1].coef_[0].argsort()
+>>> print(*words[order[:5]])
+not wasn there worst bad
+>>> print(*words[order[-5:]])
+awesome amazing delicious good great
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Stop Word Trap: Keep ``not''\coretag}
+Many tutorials remove ``stop words'', the very common words. What is lost?
+\begin{itemize}
+\item scikit-learn's English list contains ``not'', ``no'' and ``never''.
+\item The accuracy changes little, but the meaning of a complaint flips.
+\item For sentiment, keep them: start without a stop word list.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.pipeline import make_pipeline
+%setup: data = pd.read_csv('Restaurant_Reviews.tsv', sep='\t', quoting=3)
+%setup: train, test, y_train, y_test = train_test_split(data.Review, data.Liked, test_size=0.25, random_state=0, stratify=data.Liked)
+\begin{lstlisting}
+# train, y_train, test, y_test, TfidfVectorizer, LogisticRegression
+# and make_pipeline are ready
+>>> from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+>>> print([w in ENGLISH_STOP_WORDS for w in ['not', 'no', 'never']])
+[True, True, True]
+>>> short = make_pipeline(TfidfVectorizer(stop_words='english'),
+...                       LogisticRegression()).fit(train, y_train)
+>>> print(round(short.score(test, y_test), 3))
+0.808
+>>> print(short.predict_proba(['The food was not good.'])[:, 1].round(2))
+[0.71]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Word Pairs: ``not good'' as One Feature}
+Does the model improve when it also sees pairs of neighbouring words?
+\begin{itemize}
+\item \lstinline|ngram_range=(1, 2)| adds every pair, such as ``not good''. The number of features grows four times.
+\item 0.832 against 0.812 is a difference of 5 reviews out of 250: too small to call a win from one split.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.pipeline import make_pipeline
+%setup: data = pd.read_csv('Restaurant_Reviews.tsv', sep='\t', quoting=3)
+%setup: train, test, y_train, y_test = train_test_split(data.Review, data.Liked, test_size=0.25, random_state=0, stratify=data.Liked)
+\begin{lstlisting}
+# train, y_train, test, y_test, TfidfVectorizer, LogisticRegression
+# and make_pipeline are ready
+>>> for pairs in [(1, 1), (1, 2)]:
+...     model = make_pipeline(TfidfVectorizer(ngram_range=pairs),
+...                           LogisticRegression()).fit(train, y_train)
+...     size = len(model[0].vocabulary_)
+...     print(size, round(model.score(test, y_test), 3))
+1731 0.812
+6976 0.832
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Is Safer: Vocabulary Before or After the Split?\coretag}
+Two students prepare the reviews.
+\begin{itemize}
+\item \textbf{A} fits \lstinline|TfidfVectorizer| on all 1000 reviews, then splits into training and test part.
+\item \textbf{B} splits first, then fits the vectorizer on the training part only.
+\end{itemize}
+Both report a test accuracy. Whose number would you trust, and why?
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Is Safer: Vocabulary Before or After the Split?\coretag}
+\begin{block}{Answer}
+\textbf{B}. In A the word list and the rarity of each word are computed from the test reviews too, so the test is no
+longer about unseen text. This is \textbf{data leakage}.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``no labels were used, so it is fine''. The test texts still shaped the features.
+\item The effect may be small here, but nobody can tell without the clean split.
+\item A pipeline does B for you, also inside cross validation.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: An Unknown Word}
+The fitted TF-IDF model meets a review made only of words that are not in its vocabulary, say ``Zxqv blorp''.
+\begin{itemize}
+\item What numbers does the model receive for this review?
+\item What is the score $z = b + \sum w_i x_i$? Which probability comes out?
+\item Does the model raise an error?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: An Unknown Word}
+\begin{block}{Answer}
+Every number is zero, so $z = b$, the intercept. The model answers with a probability near 0.5 and gives no warning.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``it raises an error''. A classifier always picks a label.
+\item Marathi, Hindi or spelling mistakes can end up this way. Count how many words of a text the model knows.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.pipeline import make_pipeline
+%setup: data = pd.read_csv('Restaurant_Reviews.tsv', sep='\t', quoting=3)
+%setup: train, test, y_train, y_test = train_test_split(data.Review, data.Liked, test_size=0.25, random_state=0, stratify=data.Liked)
+%setup: model = make_pipeline(TfidfVectorizer(), LogisticRegression()).fit(train, y_train)
+\begin{lstlisting}
+# model (TF-IDF and logistic regression, fitted) is ready
+>>> x = model[0].transform(['Zxqv blorp'])
+>>> print(x.nnz)
+0
+>>> print(model.predict_proba(['Zxqv blorp']).round(2))
+[[0.54 0.46]]
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Reading the errors}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Reviews Does It Get Wrong?\coretag}
+A score of 0.812 says that 47 of 250 reviews are wrong. It does not say which ones, or why.
+\begin{itemize}
+\item First count the \emph{kinds} of error.
+\item Then \textbf{read} the wrong ones. Ten minutes of reading tells more than a day of tuning.
+\item Then decide: more data, other features, or another tool.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Confusion Matrix\coretag}
+\begin{textside}
+\begin{itemize}
+\item Rows are the true labels, columns are the predictions.
+\item The hatched cells are errors: 21 complaints called liked, 26 praises called not liked.
+\item Precision of ``liked'': $99/(99+21) = 0.825$. Recall: $99/125 = 0.792$.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{textclass_confusion}
+
+\scriptsize{}The two kinds of error are counted apart.
+\end{pictureside}
+%setup: import pandas as pd
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.pipeline import make_pipeline
+%setup: data = pd.read_csv('Restaurant_Reviews.tsv', sep='\t', quoting=3)
+%setup: train, test, y_train, y_test = train_test_split(data.Review, data.Liked, test_size=0.25, random_state=0, stratify=data.Liked)
+%setup: model = make_pipeline(TfidfVectorizer(), LogisticRegression()).fit(train, y_train)
+\begin{lstlisting}
+# model, test and y_test are ready
+>>> from sklearn.metrics import confusion_matrix
+>>> print(confusion_matrix(y_test, model.predict(test)))
+[[104  21]
+ [ 26  99]]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Read the Worst Mistakes}
+Where is the model most sure and still wrong?
+\begin{itemize}
+\item Sort the wrong answers by their distance from 0.5.
+\item ``could not be happier'' and ``won't be disappointed'' are praise written with negative words.
+\item The model adds word weights. It does not see which word ``not'' belongs to.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.pipeline import make_pipeline
+%setup: data = pd.read_csv('Restaurant_Reviews.tsv', sep='\t', quoting=3)
+%setup: train, test, y_train, y_test = train_test_split(data.Review, data.Liked, test_size=0.25, random_state=0, stratify=data.Liked)
+%setup: model = make_pipeline(TfidfVectorizer(), LogisticRegression()).fit(train, y_train)
+\begin{lstlisting}
+# pd, model, test and y_test are ready
+>>> p = model.predict_proba(test)[:, 1]
+>>> t = pd.DataFrame({'text': test, 'true': y_test, 'p': p})
+>>> wrong = t[(t.p > 0.5) != t.true]
+>>> worst = wrong.sort_values('p', key=lambda s: -abs(s - 0.5))
+>>> for row in worst.head(3).itertuples():
+...     print(row.true, round(row.p, 2), row.text[:56])
+1 0.25 I found this place by accident and I could not be happie
+1 0.29 You won't be disappointed.
+1 0.31 To summarize... the food was incredible, nay, transcenda
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Negation and Sarcasm\coretag}
+Which hard sentences fool the model?
+\begin{itemize}
+\item Make your own small \textbf{test set of hard cases} and run it after every change.
+\item The sarcastic line contains ``great'', the strongest positive word. The model has no idea about the tone.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.pipeline import make_pipeline
+%setup: data = pd.read_csv('Restaurant_Reviews.tsv', sep='\t', quoting=3)
+%setup: train, test, y_train, y_test = train_test_split(data.Review, data.Liked, test_size=0.25, random_state=0, stratify=data.Liked)
+%setup: model = make_pipeline(TfidfVectorizer(), LogisticRegression()).fit(train, y_train)
+\begin{lstlisting}
+# model is ready
+>>> hard = ['Oh great, another cold soup.', 'I would not go back.',
+...         'Not bad at all!']
+>>> for text, p in zip(hard, model.predict_proba(hard)[:, 1]):
+...     print(round(p, 2), text)
+0.57 Oh great, another cold soup.
+0.14 I would not go back.
+0.09 Not bad at all!
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose the Tool: Sarcasm at Scale\coretag}
+A company finds that many of its complaints are sarcastic: ``Lovely, it broke on the first day.''
+\begin{itemize}
+\item A: add the words ``lovely'' and ``great'' to a negative list.
+\item B: collect many labelled sarcastic examples and use a model that reads word order.
+\item C: tune the regularisation of the logistic regression.
+\end{itemize}
+Which would you try, and what would you check first?
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose the Tool: Sarcasm at Scale\coretag}
+\begin{block}{Answer}
+\textbf{B}, after checking how large the problem is: label a random sample and count the sarcastic complaints. The signal
+is in the contrast between words, which adding one weight per word cannot express.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} A. ``great food'' would then turn negative.
+\item C moves the weights a little. It cannot add what the features do not contain.
+\item Even large language models miss sarcasm at times. Keep a person in the loop for costly cases.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Two Kinds of Error}
+The same sentiment model is used to pick reviews that a manager must answer.
+\begin{itemize}
+\item A complaint called ``liked'' is never shown to the manager.
+\item A praise called ``not liked'' is shown, and wastes a minute.
+\item The threshold is 0.5 now. Would you raise it or lower it for ``liked''?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Two Kinds of Error}
+\begin{block}{Answer}
+\textbf{Raise it}, say to 0.7: a review counts as liked only when the model is sure. Fewer complaints are missed, and the
+manager reads more praise by mistake.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``0.5 is the correct threshold''. It is only the default. The cost of each error
+sets it.
+\item Choose the threshold on a validation part, not on the test part.
+\end{itemize}
+\end{frame}

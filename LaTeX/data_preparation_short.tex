@@ -1,1210 +1,2472 @@
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% Divider commented out: every frame under it is also commented out in this
-% _short variant (unlike the parent data_preparation.tex, where "Getting Data"
-% is still live), so an active divider here would render with nothing under it.
-%\begin{frame}
-%  \begin{center}
-%    {\Large Data Reading}
-%  \end{center}
-%\end{frame}
+% Data munging: look first, types and units, duplicates, missing values and outliers, reshape and join, preparing
+% columns for a model. Shared topic file: every course that inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py; plots are drawn by Code/dscoep/datamunging/figures.py.
+\providecommand{\coretag}{}
+\input{topic_helpers}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Getting Data}
-% \begin{itemize}
-% \item In order to be a data scientist you need data.
-% \item Most of the time you are  acquiring, cleaning, and transforming data. 
-% \item Will see ways to acquire data, first
-% \end{itemize}
-% \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Files I/O (Recap)}
-% \begin{lstlisting}
-% # 'r' means read-only
-% file_for_reading = open('reading_file.txt', 'r')
-
-% # 'w' is write -- will destroy the file if already exists!
-% file_for_writing = open('writing_file.txt', 'w')
-
-% # 'a' is append -- for adding to the end of the file
-% file_for_appending = open('appending_file.txt', 'a')
-
-% # don't forget to close your files when you're done
-% file_for_writing.close()
-% \end{lstlisting}
-% \end{frame}
-
-%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%\begin{frame}[fragile]\frametitle{Reading File (Recap)}
-%%\begin{lstlisting}
-%%def get_domain(email_address):
-%%    """split on '@' and return the last piece"""
-%%    return email_address.lower().split("@")[-1]
-%%    
-%%with open('email_addresses.txt', 'r') as f:
-%%    domain_counts = Counter(get_domain(line.strip())
-%%                            for line in f
-%%                            if "@" in line)
-%%\end{lstlisting}
-%%\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%\begin{frame}[fragile]\frametitle{Reading File (Recap)}
-%%\begin{lstlisting}
-%%def get_domain(email_address):
-%%    """split on '@' and return the last piece"""
-%%    return email_address.lower().split("@")[-1]
-%%    
-%%with open('email_addresses.txt', 'r') as f:
-%%    domain_counts = Counter(get_domain(line.strip())
-%%                            for line in f
-%%                            if "@" in line)
-%%\end{lstlisting}
-%%\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Assignment: Reading File}
-% \begin{itemize}
-% \item Open 'tab\_delimited\_stock\_prices.txt'
-% \item Read using csv.reader from csv module
-% \item Print date, stock symbol and price
-% \end{itemize}
-% \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Solution: Reading File}
-% \begin{lstlisting}
-% with open('data/tab_delimited_stock_prices.txt', 'r') as f:
-%     reader = csv.reader(f, delimiter='\t')
-%     for row in reader:
-%         date = row[0]
-%         symbol = row[1]
-%         closing_price = float(row[2])
-%         print("Date {}, Stock {} Price{}".format(date, symbol, closing_price))
-% \end{lstlisting}
-
-% \begin{lstlisting}
-% Date 6/20/2014, Stock AAPL Price90.91
-% Date 6/20/2014, Stock MSFT Price41.68
-% Date 6/20/2014, Stock FB Price64.5
-% Date 6/19/2014, Stock AAPL Price91.86
-% Date 6/19/2014, Stock MSFT Price41.51
-% Date 6/19/2014, Stock FB Price64.34
-% \end{lstlisting}
-% \end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Assignment: Reading File}
-% \begin{itemize}
-% \item Open 'colon\_delimited\_stock\_prices.txt'
-% \item Get each row as a  dict  (with the headers as keys) by using  csv.DictReader
-% \item Print date, stock symbol and price
-% \end{itemize}
-% \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Solution: Reading File}
-% \begin{lstlisting}
-%     reader = csv.DictReader(f, delimiter=':')
-%     for row in reader:
-%         date = row["date"]
-%         symbol = row["symbol"]
-%         closing_price = float(row["closing_price"])
-%         print("Date {}, Stock {} Price {}".format(date, symbol, closing_price))
-% \end{lstlisting}
-% \begin{lstlisting}
-% Date 6/20/2014, Stock AAPL Price 90.9
-% Date 16/20/2014, Stock MSFT Price 41.68
-% Date 6/20/2014, Stock FB Price 64.5
-% \end{lstlisting}
-% \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Data Preprocessing}	
+\lecturepart{Look first}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Is in This Table?\coretag}
+You receive a file and are asked for an average by tomorrow. The code takes one line. Can you trust the number?
 \begin{itemize}
-\item Data Exploration phase results in finding data quality issues. Outliers, missing values, etc
-\item Feature Engineering is the way to prepare data.
-
+\item \textbf{Data munging} (or wrangling): turning data as received into data that can be used.
+\item Real files have text where numbers should be, mixed units, gaps and repeated rows.
+\item Most of these raise \textbf{no error}. The program runs and the answer is wrong.
+\end{itemize}
+In this part:
+\begin{itemize}
+\item the path from a raw file to a model
+\item a short list of checks to run before any calculation
 \end{itemize}
 \end{frame}
 
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Feature Engineering}
-  \end{center}
-\end{frame}
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{The Art of Feature Engineering}
-What is Feature Engineering? 
-	\begin{itemize}
-	\item The science (and art) of extracting more information from existing data. 
-\item E.g. To predict footfall in a mall, if you collect data date wise, it may not have meaningful insight, but if you collect day-of-the-week wise, may get some patterns.
-\item This is done as part of Data Preparation, before doing Machine Learning modeling.
-	\end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Feature Engineering: The Process}
-What is the process of Feature Engineering ?
-	\begin{itemize}
-	\item Variable transformation.
-	\item Variable / Feature creation.
-	\end{itemize}
+\begin{frame}[fragile]\frametitle{The Data Pipeline\coretag}
 \begin{center}
-\adjustbox{max width=\linewidth}{
+\adjustbox{width=0.9\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw, rounded corners=2pt, minimum width=2.4cm,
+    minimum height=0.9cm, align=center}]
+\node[box] (raw) at (0,0) {Raw files\\(keep as is)};
+\node[box] (look) at (3.2,0) {Look\\shape, types};
+\node[box] (clean) at (6.4,0) {Clean\\types, units};
+\node[box] (shape) at (6.4,-1.6) {Reshape\\and join};
+\node[box] (check) at (3.2,-1.6) {Validate\\rules};
+\node[box] (model) at (0,-1.6) {Model or\\report};
+\draw[->] (raw) -- (look);
+\draw[->] (look) -- (clean);
+\draw[->] (clean) -- (shape);
+\draw[->] (shape) -- (check);
+\draw[->] (check) -- (model);
+\draw[->, dashed] (check) -- node[right] {a rule fails} (look);
+\end{tikzpicture}}
+
+\footnotesize{}Solid arrows: the normal path. Dashed arrow: a failed check sends you back to look again.
+\end{center}
+\begin{itemize}
+\item Never edit the raw file by hand. Every change is a line of code that can be run again.
+\item When next week's file arrives, the same code cleans it.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Checklist Before Any Calculation\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
 \begin{tabular}{lll}
 \toprule
-Original Column & Transformation & Creation \\
+Question & Command & Warning sign \\
 \midrule
-Income (skewed) & $\log(\text{Income})$ & -- \\
-Order Date & -- & Day-of-week, Is-weekend \\
+How big? & \texttt{df.shape} & too few rows \\
+What types? & \texttt{df.dtypes} & numbers as \texttt{object} \\
+What is missing? & \texttt{df.isna().sum()} & half-empty columns \\
+Repeated rows? & \texttt{df.duplicated().sum()} & one event twice \\
+Which values? & \texttt{value\_counts()} & two spellings \\
+Sensible ranges? & \texttt{df.describe()} & age 999, price 0 \\
+What shape? & a histogram & long tail, two humps \\
 \bottomrule
-\end{tabular}
-}
+\end{tabular}}
 \end{center}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{The Art of Feature Engineering}
-% What is Variable Transformation? 
-% 	\begin{itemize}
-% 	\item  refers to the replacement of a variable by a function.
-% \item For 
-% instance, replacing a variable x by the square / cube root or logarithm x is a transformation.
-
-% 	\end{itemize}
-% \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{The Art of Feature Engineering}
-% What are the common methods of Variable Transformation? 
-% 	\begin{itemize}
-% 	\item logarithm: skewed distribution to normal
-% 	\item sq root, cube root
-% 	\item Binning
-% 	\item Change the scale
-% \item  Transform complex non-linear relationships into linear relationships
-% 	\end{itemize}
-	
-	
-% \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Data Processing: Variable Transformations}
-  \end{center}
-\end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{PreProcessing Techniques}
-Changing the way data is represented just to make it more compatible with certain machine learning algorithms:
-
 \begin{itemize}
-\item Scaling: Normalization, Standardization 
-\item Missing value replacement
-\item Binning 
-\item Sampling 
-\item Feature Selection
-\item Dimensionality Reduction: PCA
-\item Encoding
+\item Run these first, every time. They take a minute.
+\item Write down what you find. It is the list of cleaning steps.
 \end{itemize}
 \end{frame}
 
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Scaling}
-  \end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Normalization}	
-Typical ranges used for normalizing feature values are [0,1] and [-1,1].
-
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Size and Types of a Restaurant File\coretag}
+What did we receive? The data: orders of a restaurant chain (Chipotle), a classic practice file.
 \begin{itemize}
-\item Change a continuous feature to fall within a specified range while maintaining the relative differences between the values for the feature
-\item Example:
-Customer ages in a data-set: [16, 96]
-Customer salaries: [10000, 100000]
-\item Range Normalization: convert a feature value into the range [low , high] 
-\item Re-parametrization to the new range.
+\item \texttt{object} means text. The price is text, so it cannot be added yet.
+\item \texttt{choice\_description} is empty in more than a quarter of the rows. A side of chips needs no choice.
 \end{itemize}
-Sensitive to the presence of Outliers in a data-set.
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Sklearn Min-Max Scaling}
-Range normalization to [0,1]: subtract the column minimum, divide by (max - min).
+%setup: import pandas as pd
+%setup: c = pd.read_csv('chipotle.tsv', sep='\t')
 \begin{lstlisting}
-from sklearn import preprocessing
-import numpy as np
-
-X = np.array([[ 1., -1.,  2.],
-              [ 2.,  0.,  0.],
-              [ 0.,  1., -1.]])
-
-scaler = preprocessing.MinMaxScaler()   # default range (0, 1)
-print(scaler.fit_transform(X).round(3))
-
-[[0.5   0.    1.   ]
- [1.    0.5   0.333]
- [0.    1.    0.   ]]
+# pd and c (the orders) are ready
+>>> c.shape
+(4622, 5)
+>>> c.dtypes
+order_id               int64
+quantity               int64
+item_name             object
+choice_description    object
+item_price            object
+dtype: object
+>>> print(c.isna().sum().max())
+1246
 \end{lstlisting}
 \end{frame}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Sklearn Unit-Length Scaling}
-A different idea: rescale each \emph{row} to length 1, not each column to a range.
-	\begin{itemize}
-	\item Use sklearn.preprocessing.normalize(), or the class \texttt{Normalizer}
-	\item norm: l1 (absolute values sum to 1) or l2 (squares sum to 1)
-	\item axis: whether to normalize by row or column
-	\end{itemize}
-\begin{lstlisting}[basicstyle=\scriptsize\ttfamily]
-# same X as on the previous slide
-X_normalized = preprocessing.normalize(X, norm='l2')
-print(X_normalized.round(3))
-
-[[ 0.408 -0.408  0.816]
- [ 1.     0.     0.   ]
- [ 0.     0.707 -0.707]]
-\end{lstlisting}
-\end{frame}
-
-
-
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Standardization}
-Standardization: To transform data so that it has zero mean and unit variance. Also called scaling.
-Done by removing the mean value from all points, then scale it by dividing with the standard deviation.
-	\begin{itemize}
-	\item Use function sklearn.preprocessing.scale()
-	\item  X: Data to be scaled.
-	\item with\_mean: Boolean. Make zero mean or not.
-	\item with\_std: Make unit standard deviation or not.
-	\end{itemize}
-\end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Standardization: Z-Score}
-Majority of feature values will be in a range of [-1, 1].
-
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Values Occur?}
+Where did the Titanic passengers board? C, Q and S are three ports.
 \begin{itemize}
-\item Measures how many standard deviations a feature value is from the mean for that feature
-\item  Mean = 0, Standard deviation = 1 
-\item  $Standard Scores = a'_i = \frac{a_i - \bar{a}}{sd(a)}$
+\item \lstinline|value_counts| counts each different value. It leaves out missing ones.
+\item Add \lstinline|dropna=False| to see them. Otherwise two passengers silently disappear.
 \end{itemize}
-Standardization assumes the feature values are normally distributed. If not, standardization may introduce some distortions.
-
-% \begin{block}{Intuition}
-% A z-score of $+2$ just means ``two standard deviations above average for this feature'' -- so a
-% z-score of 3 for machining tolerance and a z-score of 3 for temperature are directly comparable,
-% even though the raw units (mm vs. degrees) never would be. That's the whole point of
-% standardizing before feeding features to a distance- or gradient-based model.
-% \end{block}
-
+%setup: import pandas as pd
+%setup: t = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# pd and t (the Titanic passengers) are ready
+>>> t["Embarked"].value_counts(dropna=False)
+Embarked
+S      644
+C      168
+Q       77
+NaN      2
+Name: count, dtype: int64
+\end{lstlisting}
 \end{frame}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{First Plot: One Column\coretag}
+What does the ticket fare look like?
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Standardization Example}
+\begin{textside}
+\begin{itemize}
+\item Most fares are small. A few are very large: a \textbf{long tail}.
+\item The mean (32.2) is far above the median (14.5). The large fares pull it.
+\item A mean of such a column is not the ``typical'' value.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{munging_fare_hist}
+\end{pictureside}
+%setup: import pandas as pd
+%setup: t = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# pd and t (the Titanic passengers) are ready
+>>> f = t["Fare"]
+>>> print(f.mean().round(1), f.median().round(1), f.max())
+32.2 14.5 512.3292
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain: No Missing Values?\coretag}
+The Pima diabetes data records medical measurements of 768 women.
+\begin{itemize}
+\item \lstinline|isna| finds nothing at all. Is the data complete?
+\item Look at the minimum of \texttt{Insulin}. What do you think?
+\end{itemize}
+%setup: import pandas as pd
+%setup: d = pd.read_csv('diabetes.csv')
+\begin{lstlisting}
+# pd and d (Pima diabetes) are ready
+>>> print(d.isna().sum().sum())
+0
+>>> d[["Insulin", "BMI", "Glucose"]].min()
+Insulin    0.0
+BMI        0.0
+Glucose    0.0
+dtype: float64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain: No Missing Values?\coretag}
+\begin{block}{Answer}
+No. A living person cannot have zero body mass index or zero glucose. Here 0 was written where nothing was measured: a
+\textbf{hidden missing value}. Almost half of the insulin values are 0.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``\lstinline|isna| returned 0, so all is well''. It only finds \texttt{NaN}.
+\item The same trap: \texttt{-1}, \texttt{999}, \texttt{N/A} typed as text.
+\end{itemize}
+%setup: import numpy as np
+%setup: import pandas as pd
+%setup: d = pd.read_csv('diabetes.csv')
+\begin{lstlisting}
+# np, pd and d (Pima diabetes) are ready
+>>> print((d["Insulin"] == 0).sum())
+374
+>>> real = d["Insulin"].replace(0, np.nan)
+>>> print(d["Insulin"].mean().round(1), real.mean().round(1))
+79.8 155.5
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Types, text, units, duplicates}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Why Does the Sum Look Strange?\coretag}
+A computer does exactly what the type says. Add the text \texttt{"2"} to the text \texttt{"3"} and you get
+\texttt{"23"}.
+\begin{itemize}
+\item Numbers, dates, categories and text each need their own type.
+\item One stray entry such as \texttt{ERR} turns a whole number column into text.
+\end{itemize}
+In this part:
+\begin{itemize}
+\item text to numbers and to dates
+\item one unit and one spelling for one thing
+\item repeated rows: which to remove, which to keep
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Symptoms of a Wrong Type}
 \begin{center}
-\includegraphics[width=0.8\linewidth,keepaspectratio]{stdex}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+You see & Likely cause & Convert with \\
+\midrule
+sorting gives 10, 2, 9 & numbers stored as text & \texttt{to\_numeric} \\
+\texttt{mean} raises an error & a symbol such as \$ or \% & \texttt{str.strip} first \\
+no month or weekday available & dates stored as text & \texttt{to\_datetime} \\
+average of PIN codes & a code stored as a number & \texttt{astype(str)} \\
+\texttt{"Yes"}, \texttt{"yes"}, \texttt{"Y"} & free typing & \texttt{str.lower}, \texttt{map} \\
+\bottomrule
+\end{tabular}}
 \end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Sklearn Standardization/Scaling}
-This function-based form is handy for a quick one-off transform; for a real pipeline (fit on
-train, reuse on test) use the class-based \texttt{StandardScaler} from
-Scikit-Learn.
-\begin{lstlisting}
-from sklearn import preprocessing
-import numpy as np
-
-X = np.array([[ 1., -1.,  2.],
-              [ 2.,  0.,  0.],
-              [ 0.,  1., -1.]])
-
-X_scaled = preprocessing.scale(X)
-
-print(X_scaled.round(3))
-
-[[ 0.    -1.225  1.336]
- [ 1.225  0.    -0.267]
- [-1.225  1.225 -1.069]]
-\end{lstlisting}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Binning}
-  \end{center}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Binning}	
 \begin{itemize}
-\item Converting a continuous feature into a categorical feature
-\item Define a series of ranges (called bins) for the continuous feature that correspond to the levels of the new categorical feature
-\item Approaches: 
-	\begin{itemize}
-	\item equal-width binning 
-	\item equal-frequency binning 
-	\end{itemize}
-\item Need to ``manually'' decide the number of bins:
-	\begin{itemize}
-	\item Choosing a low number may lose a lot of information
-	\item Choosing a very high number might result in a very few instances in each bin or empty bins
-	\end{itemize}
+\item Convert early, then check \lstinline|dtypes| again.
+\item A PIN code or a roll number is a \textbf{name}, not a quantity.
 \end{itemize}
 \end{frame}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Before and After Cleaning\coretag}
+A maintenance log typed by several people (made up):
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{llll}
+\toprule
+date & machine & temperature & status \\
+\midrule
+2024-03-05 & Arm-1 & 71.5 C & OK \\
+05/03/2024 & arm-1\textvisiblespace & 160 F & ok \\
+5 Mar 2024 & ARM 1 & 68 C & Fault \\
+5 Mar 2024 & ARM 1 & 68 C & Fault \\
+\bottomrule
+\end{tabular}}
+
+$\downarrow$
+
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{llll}
+\toprule
+date & machine & temperature\_c & status \\
+\midrule
+2024-03-05 & arm1 & 71.5 & ok \\
+2024-03-05 & arm1 & 71.1 & ok \\
+2024-03-05 & arm1 & 68.0 & fault \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item One date format, one name per machine, one unit (now in the column name), no repeated entry.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Prices Stored as Text\coretag}
+What is the total sale value? The price column holds strings such as \texttt{'\$2.39 '}.
+\begin{itemize}
+\item \lstinline|str.strip("$ ")| removes dollar signs and spaces from both ends, then \lstinline|astype| converts.
+\item A quantity of 2 shows a price of 16.98. Is it per item or per line? Ask before you multiply.
+\end{itemize}
+%setup: import pandas as pd
+%setup: c = pd.read_csv('chipotle.tsv', sep='\t')
+\begin{lstlisting}
+# pd and c (restaurant orders) are ready
+>>> c["item_price"].head(3).tolist()
+['$2.39 ', '$3.39 ', '$3.39 ']
+>>> price = c["item_price"].str.strip("$ ").astype(float)
+>>> print(price.dtype, price.sum().round(2))
+float64 34500.16
+>>> print(*c.loc[4, ["quantity", "item_name", "item_price"]])
+2 Chicken Bowl $16.98
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Numbers with Junk in Them\coretag}
+A sensor export (made up) mixes readings with error words and a decimal comma.
+\begin{itemize}
+\item \lstinline|errors="coerce"| turns what cannot be read into \texttt{NaN} instead of stopping.
+\item Always look at \emph{what} became \texttt{NaN}. Here \texttt{22,1} was a good reading, lost.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> s = pd.Series(["21.5", "22,1", "n/a", "ERR", "23"])
+>>> num = pd.to_numeric(s, errors="coerce")
+>>> s[num.isna()].tolist()
+['22,1', 'n/a', 'ERR']
+>>> fixed = pd.to_numeric(s.str.replace(",", "."),
+...                       errors="coerce")
+>>> fixed.tolist()
+[21.5, 22.1, nan, nan, 23.0]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Two Units in One Column}
+Some technicians write Celsius, some Fahrenheit (made up). What is the average temperature?
+\begin{itemize}
+\item Split the text into a number and a unit, then convert: $C = (F - 32) \times 5 / 9$.
+\item Without the unit text you can only guess from the size of the value. Ask the source.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> s = pd.Series(["71.5 C", "160 F", "68 C", "154.4 F"])
+>>> value = s.str.split().str[0].astype(float)
+>>> unit = s.str.split().str[1]
+>>> celsius = value.where(unit == "C", (value - 32) * 5 / 9)
+>>> celsius.round(1).tolist()
+[71.5, 71.1, 68.0, 68.0]
+>>> print(value.mean().round(1), celsius.mean().round(1))
+113.5 69.7
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Mixed Date Formats}
+Three people wrote the same day in three ways (made up).
+\begin{itemize}
+\item Try one known format at a time. What does not match becomes \texttt{NaT} (``not a time'').
+\item \lstinline|fillna| takes the next attempt only where the earlier one failed.
+\item A guessing parser is risky: it may read day and month the wrong way round.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> s = pd.Series(["2024-03-05", "05/03/2024", "5 Mar 2024"])
+>>> def read(form):
+...     return pd.to_datetime(s, format=form, errors="coerce")
+...
+>>> iso, slash = read("%Y-%m-%d"), read("%d/%m/%Y")
+>>> words = read("%d %b %Y")
+>>> iso.fillna(slash).fillna(words)
+0   2024-03-05
+1   2024-03-05
+2   2024-03-05
+dtype: datetime64[ns]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Thing, Many Spellings\coretag}
+Reports of unidentified flying objects (UFO) in the USA: free text typed by the public.
+\begin{itemize}
+\item \texttt{Ca} and \texttt{CA} are one state, but counted twice.
+\item Strip spaces and fix the case \textbf{before} counting or grouping.
+\item Case fixes do not catch typing mistakes. Those need a list of correct names.
+\end{itemize}
+%setup: import pandas as pd
+%setup: u = pd.read_csv('ufo.csv')
+\begin{lstlisting}
+# pd and u (UFO reports) are ready
+>>> print(u["State"].nunique(), u["State"].str.upper().nunique())
+52 50
+>>> city = u["City"].str.strip().str.lower()
+>>> print(u["City"].nunique(), city.nunique())
+13503 13310
+>>> u.loc[city == "bel air", "City"].unique()
+array(['Bel Air', 'Bel AIr'], dtype=object)
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Repeated Rows}
+How many rows are exact copies of an earlier row?
+\begin{itemize}
+\item \lstinline|duplicated| marks the second and later copies. \lstinline|keep=False| marks all of them.
+\item \lstinline|subset=| compares only some columns, for example an order number and an item.
+\item Fix spellings first: \texttt{ARM 1} and \texttt{arm-1} are not equal to the computer.
+\end{itemize}
+%setup: import pandas as pd
+%setup: c = pd.read_csv('chipotle.tsv', sep='\t')
+\begin{lstlisting}
+# pd and c (restaurant orders) are ready
+>>> print(c.duplicated().sum(), c.duplicated(keep=False).sum())
+59 115
+>>> print(c.duplicated(subset=["order_id", "item_name"]).sum())
+330
+>>> print(len(c), len(c.drop_duplicates()))
+4622 4563
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Sorting Numbers\coretag}
+These three values came from a CSV file with one bad row, so they are text.
+\begin{itemize}
+\item In which order will they be printed?
+\item And what is the largest, according to \lstinline|max|?
+\end{itemize}
+\begin{lstlisting}
+import pandas as pd
+s = pd.Series(["10", "2", "9"])
+print(s.sort_values().tolist())   # your guess?
+print(s.max())                    # your guess?
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Sorting Numbers\coretag}
+\begin{block}{Answer}
+\texttt{['10', '2', '9']}, and the maximum is \texttt{'9'}. Text is compared letter by letter, and \texttt{1} comes
+before \texttt{2}.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} 2, 9, 10. That needs numbers.
+\item No error appears, so a ``highest reading'' report can be quietly wrong.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> s = pd.Series(["10", "2", "9"])
+>>> print(s.sort_values().tolist(), s.max())
+['10', '2', '9'] 9
+>>> n = s.astype(int)
+>>> print(n.sort_values().tolist(), n.max())
+[2, 9, 10] 10
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Is Safer: Reading a Date}
+A log from a supplier has the entry \texttt{05/03/2024}.
+\begin{itemize}
+\item Is it 5 March or 3 May?
+\item \textbf{A:} call \lstinline|pd.to_datetime| on it and accept the result.
+\item \textbf{B:} state the format, such as \lstinline|format="%d/%m/%Y"|.
+\item Which is safer, and what else would you do?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Is Safer: Reading a Date}
+\begin{block}{Answer}
+B. Without a format, pandas assumes the month comes first and reads 3 May. No warning is given for this value.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``the library will detect it''. One date cannot show its own order.
+\item Also ask the supplier, and look for a value above 12 in the first position.
+\item Store dates as \texttt{2024-03-05} (ISO 8601). It sorts correctly even as text.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> pd.to_datetime("05/03/2024")
+Timestamp('2024-05-03 00:00:00')
+>>> pd.to_datetime("05/03/2024", format="%d/%m/%Y")
+Timestamp('2024-03-05 00:00:00')
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose: Two Identical Burritos}
+One order of the restaurant file contains these rows. Rows 234 and 238 look the same.
+\begin{itemize}
+\item \textbf{A:} delete one, it is a duplicate.
+\item \textbf{B:} keep both.
+\item What would you need to know to be sure?
+\end{itemize}
+%setup: import pandas as pd
+%setup: c = pd.read_csv('chipotle.tsv', sep='\t')
+\begin{lstlisting}
+# pd and c (restaurant orders) are ready
+>>> rows = c[c["order_id"] == 103]
+>>> name = rows["item_name"].str[:16]
+>>> rows[["quantity", "item_price"]].assign(item=name)
+     quantity item_price              item
+234         1    $11.75      Steak Burrito
+235         2     $5.90   Chips and Tomati
+236         1     $9.25      Steak Burrito
+237         1     $9.25   Carnitas Soft Ta
+238         1    $11.75      Steak Burrito
+>>> print(c.loc[234].equals(c.loc[238]))
+True
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose: Two Identical Burritos}
+\begin{block}{Answer}
+B, keep both. Two people in one order can easily want the same burrito. Each row is a real sale, and the table has no
+line number that could tell them apart.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``\lstinline|drop_duplicates| is always part of cleaning''.
+\item Delete only when one event was recorded twice, for example the same transaction ID.
+\item Ask: what does one row stand for? What makes two rows different events?
+\end{itemize}
+\end{frame}
+
+\lecturepart{Missing values and outliers}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Is Missing, and What Is Odd?\coretag}
+An empty cell and a very large value raise the same question: what happened at the source?
+\begin{itemize}
+\item \textbf{Missing value:} nothing was recorded. pandas shows \texttt{NaN}.
+\item \textbf{Outlier:} a value far from the others. It may be a fault or a real event.
+\end{itemize}
+In this part:
+\begin{itemize}
+\item why values are missing, and why it matters
+\item filling without hiding that you filled
+\item a simple rule to find outliers, and what to do next
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Why Is It Missing?\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Kind & Missing depends on & Example \\
+\midrule
+Completely at random & nothing & lost network packets \\
+At random & a recorded column & old loggers fail more \\
+Not at random & the value itself & sensor dies when hot \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item The last kind is the dangerous one: the gaps are exactly where the interesting values were.
+\item The table alone rarely tells you which kind you have. Ask how the data was collected.
+\item Statisticians call these MCAR, MAR and MNAR.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Drop, Fill or Flag?\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Choice & Good when & Cost \\
+\midrule
+drop the rows & few, random gaps & data lost, bias \\
+drop the column & mostly empty & information lost \\
+fill mean or median & quick baseline & spread shrinks \\
+fill by group & a column explains it & still a guess \\
+add a flag & a gap means something & one more column \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Median is safer than mean when the column has a long tail.
+\item Filling invents data. Report how much you filled.
+\item In scikit-learn the class is \texttt{SimpleImputer}.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Box Plot Rule for Outliers\coretag}
+\begin{center}
+\includegraphics[width=0.75\linewidth]{munging_iqr}
+
+\footnotesize{}Daily ozone, New York, 1973. Two days (crosses) lie beyond the upper limit.
+\end{center}
+\begin{itemize}
+\item Q1 and Q3: a quarter and three quarters of the values lie below them.
+\item \textbf{IQR} (interquartile range) $= Q3 - Q1$, the width of the box.
+\item Limits: $Q1 - 1.5 \times IQR$ and $Q3 + 1.5 \times IQR$.
+\item Here: $Q1 = 18$, $Q3 = 63.25$, so the upper limit is $63.25 + 1.5 \times 45.25 = 131.1$.
+\item A point outside is a \textbf{question}, not a verdict.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Missing by Group\coretag}
+Are ages and cabins missing equally for all passengers?
+
+\begin{textside}
+\begin{itemize}
+\item Cabin is missing for almost everyone in the third class.
+\item So ``no cabin recorded'' also says something about class. It is not missing at random.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{munging_missing}
+\end{pictureside}
+%setup: import pandas as pd
+%setup: t = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# pd and t (the Titanic passengers) are ready
+>>> gaps = t[["Age", "Cabin"]].isna()
+>>> print(gaps.sum().tolist())
+[177, 687]
+>>> gaps.groupby(t["Pclass"]).mean().round(2)
+         Age  Cabin
+Pclass
+1       0.14   0.19
+2       0.06   0.91
+3       0.28   0.98
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Fill with the Median of a Group\coretag}
+What age should an unknown passenger get?
+\begin{itemize}
+\item The typical age differs by class and sex, so use the median of the same group.
+\item \lstinline|transform| returns one value per row, ready for \lstinline|fillna|.
+\end{itemize}
+%setup: import pandas as pd
+%setup: t = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# pd and t (the Titanic passengers) are ready
+>>> g = t.groupby(["Pclass", "Sex"])["Age"]
+>>> g.median()
+Pclass  Sex
+1       female    35.0
+        male      40.0
+2       female    28.0
+        male      30.0
+3       female    21.5
+        male      25.0
+Name: Age, dtype: float64
+>>> t["Age"] = t["Age"].fillna(g.transform("median"))
+>>> print(t["Age"].isna().sum())
+0
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Keep a Flag of What Was Missing\coretag}
+Does the fact that an age is missing tell us anything?
+\begin{itemize}
+\item Make the flag \textbf{before} filling. Afterwards the gaps cannot be found.
+\item Passengers without an age survived less often. The gap itself carries information.
+\end{itemize}
+%setup: import pandas as pd
+%setup: t = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# pd and t (the Titanic passengers) are ready
+>>> t["age_missing"] = t["Age"].isna()
+>>> t["Age"] = t["Age"].fillna(t["Age"].median())
+>>> t.groupby("age_missing")["Survived"].mean().round(3)
+age_missing
+False    0.406
+True     0.294
+Name: Survived, dtype: float64
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Filling Does to the Spread}
+We filled the unknown ages with one number. What changed?
+\begin{itemize}
+\item The median stays. The \textbf{standard deviation} (typical distance from the mean) shrinks.
+\item 177 passengers now have exactly the same age, a spike that never existed.
+\item Later models will see people as more alike than they were.
+\end{itemize}
+%setup: import pandas as pd
+%setup: t = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# pd and t (the Titanic passengers) are ready
+>>> age = t["Age"]
+>>> filled = age.fillna(age.median())
+>>> print(age.count(), age.std().round(2))
+714 14.53
+>>> print(filled.count(), filled.std().round(2))
+891 13.02
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find Outliers with the Box Plot Rule\coretag}
+Which ozone days are unusual?
+\begin{itemize}
+\item The same rule as the picture, in four lines. \lstinline|quantile| skips missing values.
+\item Both days were warm with little wind. That suggests real pollution, not a broken meter.
+\end{itemize}
+%setup: import pandas as pd
+%setup: o = pd.read_csv('ozone.csv')
+\begin{lstlisting}
+# pd and o (New York air quality) are ready
+>>> q1, q3 = o["Ozone"].quantile([0.25, 0.75])
+>>> high = q3 + 1.5 * (q3 - q1)
+>>> print(q1, q3, high)
+18.0 63.25 131.125
+>>> o.loc[o["Ozone"] > high, ["Month", "Day", "Ozone", "Wind"]]
+     Month  Day  Ozone  Wind
+61       7    1  135.0   4.1
+116      8   25  168.0   3.4
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose: A Sensor Stuck at Zero}
+A motor temperature sensor sent zeros for a short time while the motor was running (made up).
+\begin{itemize}
+\item What would you put there: 0, the mean of the column, or something else?
+\item How much does the mean change in each case?
+\end{itemize}
+\begin{lstlisting}
+import pandas as pd
+temp = pd.Series([70.2, 70.4, 0.0, 0.0, 70.9, 71.1])
+print(temp.mean().round(1))   # with the zeros: your guess?
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose: A Sensor Stuck at Zero}
+\begin{block}{Answer}
+Mark the zeros as missing and keep a flag. For a short gap in a slowly changing signal, take values between the
+neighbours (\textbf{interpolation}). A long gap stays missing.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answers:} keep 0 (a motor at 0 degrees is a fault report), or fill with a mean that already
+contains the zeros.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> import pandas as pd
+>>> temp = pd.Series([70.2, 70.4, 0.0, 0.0, 70.9, 71.1])
+>>> clean = temp.replace(0.0, np.nan)
+>>> print(temp.mean().round(1), clean.mean().round(2))
+47.1 70.65
+>>> clean.interpolate().round(2).tolist()
+[70.2, 70.4, 70.57, 70.73, 70.9, 71.1]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Fault or Real: A Very Large Fare\coretag}
+The largest Titanic fare is 512.33. The box plot limit for fares is 65.6.
+\begin{itemize}
+\item Delete it, cap it, or keep it?
+\item What would you look at before deciding?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Fault or Real: A Very Large Fare\coretag}
+\begin{block}{Answer}
+Keep it. Three first class passengers share one ticket number and one fare, and two of them have cabins recorded. It
+looks like one expensive ticket for a group, not a typing error.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``outside the limit, so delete''. The limit flags 116 of 891 fares.
+\item If a model is upset by large values, cap or use a log, and say that you did.
+\end{itemize}
+%setup: import pandas as pd
+%setup: t = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# pd and t (the Titanic passengers) are ready
+>>> t.loc[t["Fare"] > 500, ["Ticket", "Pclass", "Cabin"]]
+       Ticket  Pclass        Cabin
+258  PC 17755       1          NaN
+679  PC 17755       1  B51 B53 B55
+737  PC 17755       1         B101
+>>> print((t["Fare"] > 65.6344).sum())
+116
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: Dropping Rows}
+A table has 30 columns. Each column misses 5 percent of its values, independently of the others.
+\begin{itemize}
+\item You drop every row with at least one gap.
+\item Guess first: about what share of rows is lost? 5, 30 or 80 percent?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: Dropping Rows}
+\begin{block}{Answer}
+About 79 percent. A row survives only if all 30 cells are present: $0.95^{30} = 0.21$.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} 5 percent. That is the share of missing \emph{cells}.
+\item Real gaps are rarely independent, so measure it: \lstinline|df.dropna().shape|.
+\end{itemize}
+\begin{lstlisting}
+>>> print(round(1 - 0.95 ** 30, 3))
+0.785
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Reshape, join, validate}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Is the Table in the Right Shape?\coretag}
+Clean values can still sit in the wrong layout, or in two different files.
+\begin{itemize}
+\item \textbf{Reshape:} move information between columns and rows.
+\item \textbf{Join:} add columns from another table by a shared key.
+\item \textbf{Validate:} write down what must be true, and let the code check it.
+\end{itemize}
+A join that silently adds or loses rows is one of the costliest mistakes in data work.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Wide and Long\coretag}
+The same four temperatures, in two layouts (made up):
+\begin{center}
+\adjustbox{valign=t}{%
+\begin{tabular}{lrr}
+\toprule
+machine & Mon & Tue \\
+\midrule
+arm1 & 71 & 73 \\
+arm2 & 65 & 66 \\
+\bottomrule
+\end{tabular}}
+\quad
+\adjustbox{valign=t}{%
+\begin{tabular}{llr}
+\toprule
+machine & day & temp \\
+\midrule
+arm1 & Mon & 71 \\
+arm2 & Mon & 65 \\
+arm1 & Tue & 73 \\
+arm2 & Tue & 66 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{Wide} (left): one row per machine. Easy for people to read.
+\item \textbf{Long} (right): one row per measurement. Easy to filter, group and plot.
+\item \lstinline|melt| goes from wide to long. \lstinline|pivot| goes back.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Joining on a Key}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{ll}
+\toprule
+\texttt{how=} & Rows kept \\
+\midrule
+\texttt{"inner"} & only keys found in both tables \\
+\texttt{"left"} & every row of the left table; no match gives \texttt{NaN} \\
+\texttt{"right"} & every row of the right table \\
+\texttt{"outer"} & every key from either table \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item The \textbf{key} is the shared column, for example a port code or a machine ID.
+\item \textbf{Many to one:} many passengers, one row per port. The row count stays.
+\item If the lookup table repeats a key, each match multiplies the row.
+\item Compare the row count before and after every join.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Melt: Wide to Long}
+Two days of air quality have one column per measurement. We want one row per measurement.
+\begin{itemize}
+\item \lstinline|id_vars| stay as they are. All other columns are stacked.
+\end{itemize}
+%setup: import pandas as pd
+%setup: o = pd.read_csv('ozone.csv')
+\begin{lstlisting}
+# pd and o (New York air quality) are ready
+>>> wide = o[["Month", "Day", "Ozone", "Temp"]].head(2)
+>>> wide.melt(id_vars=["Month", "Day"], var_name="measure")
+   Month  Day measure  value
+0      5    1   Ozone   41.0
+1      5    2   Ozone   36.0
+2      5    1    Temp   67.0
+3      5    2    Temp   72.0
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Join and Check the Relation\coretag}
+Add the full port name to each passenger.
+\begin{itemize}
+\item \lstinline|validate="many_to_one"| stops with an error if a port appears twice in the lookup table.
+\item \lstinline|indicator=True| adds a column saying where each row came from.
+\end{itemize}
+%setup: import pandas as pd
+%setup: t = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# pd and t (the Titanic passengers) are ready
+>>> ports = pd.DataFrame({"Embarked": ["C", "Q", "S"],
+...     "port": ["Cherbourg", "Queenstown", "Southampton"]})
+>>> m = t.merge(ports, on="Embarked", how="left",
+...             validate="many_to_one", indicator=True)
+>>> print(len(t), len(m))
+891 891
+>>> print(m["_merge"].value_counts().to_dict())
+{'both': 889, 'left_only': 2, 'right_only': 0}
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Write the Rules as Checks}
+What must be true for this table? Let the program check it.
+\begin{itemize}
+\item \lstinline|assert| does nothing when the test is true, and stops the script when it is false.
+\item The failing rule finds something real: 15 passengers have fare 0. Crew, free tickets or missing? Ask.
+\end{itemize}
+%setup: import pandas as pd
+%setup: t = pd.read_csv('titanic.csv')
+\begin{lstlisting}
+# pd and t (the Titanic passengers) are ready
+>>> assert t["PassengerId"].is_unique
+>>> assert t["Age"].dropna().between(0, 100).all()
+>>> assert set(t["Sex"]) <= {"male", "female"}
+>>> assert (t["Fare"] > 0).all(), "some fares are 0"
+AssertionError: some fares are 0
+>>> print((t["Fare"] == 0).sum())
+15
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: How Many Rows After the Join?}
+Three readings, and a lookup table of machine owners (made up). Someone entered machine B twice.
+\begin{itemize}
+\item How many rows does the left join give?
+\item Which rows are repeated?
+\end{itemize}
+\begin{lstlisting}
+import pandas as pd
+log = pd.DataFrame({"m": ["A", "B", "A"], "t": [70, 65, 72]})
+who = pd.DataFrame({"m": ["A", "B", "B"],
+                    "owner": ["Asha", "Ravi", "Ravi"]})
+print(len(log.merge(who, on="m", how="left")))   # your guess?
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: How Many Rows After the Join?}
+\begin{block}{Answer}
+4. The reading of machine B matches two rows in the lookup table, so it appears twice. Sums and counts are now too high.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} 3, because ``a left join keeps the left table''. It keeps at least those rows.
+\item With \lstinline|validate|, the mistake stops the program.
+\end{itemize}
+%setup: import pandas as pd
+%setup: log = pd.DataFrame({"m": ["A", "B", "A"], "t": [70, 65, 72]})
+%setup: who = pd.DataFrame({"m": ["A", "B", "B"],
+%setup:                     "owner": ["Asha", "Ravi", "Ravi"]})
+\begin{lstlisting}
+# log (3 readings) and who (owners, B twice) are ready
+>>> log.merge(who, on="m", how="left")
+   m   t owner
+0  A  70  Asha
+1  B  65  Ravi
+2  B  65  Ravi
+3  A  72  Asha
+>>> out = log.merge(who, on="m", validate="many_to_one")
+MergeError: Merge keys are not unique in right dataset; not a many-to-one merge
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Ready for a model}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Can a Model Use These Columns?\coretag}
+A model sees only numbers. It does not know that one column is rupees and another is years.
+\begin{itemize}
+\item \textbf{Feature:} a column the model learns from. \textbf{Target:} the column it predicts.
+\item Categories must become numbers, and number columns may need a common scale.
+\item Anything learnt from the data (a mean, a maximum) must come from the \textbf{training rows only}.
+\end{itemize}
+In this part:
+\begin{itemize}
+\item scaling and encoding
+\item relations between columns, and what they do not prove
+\item leakage: the mistake that makes a model look too good
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Why Scale?\coretag}
+\begin{center}
+\includegraphics[width=0.8\linewidth]{munging_scaling}
+
+\footnotesize{}Titanic age and fare. Left: with equal units fare dominates. Right: both have a similar spread.
+\end{center}
+\begin{itemize}
+\item Methods that measure distance, such as nearest neighbours, are led by the column with the larger numbers.
+\item \textbf{Min-max:} $x' = (x - \min) / (\max - \min)$, result in 0 to 1.
+\item \textbf{Standardisation:} $z = (x - \mbox{mean}) / \mbox{std}$, result with mean 0 and standard deviation 1.
+\item Neither needs a bell-shaped column. The shape does not change, only the units.
+\item Tree models do not need scaling.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Covariance and Correlation\coretag}
+\begin{center}
+\includegraphics[width=0.85\linewidth]{munging_correlation}
+
+\footnotesize{}Air quality: ozone rises with temperature, falls with wind. Right: a perfect curve with $r = 0$.
+\end{center}
+\begin{itemize}
+\item $\mbox{cov}(a,b) = \frac{1}{n-1}\sum (a_i - \bar a)(b_i - \bar b)$: do they move together? Its size depends on
+the units.
+\item $r = \mbox{cov}(a,b) / (s_a s_b)$, from $-1$ to $1$, free of units.
+\item For $a = 1,2,3$ and $b = 2,4,7$: cov $= 2.5$, $s_a = 1$, $s_b = 2.52$, so $r = 0.99$.
+\item $r$ measures only a \textbf{straight line} link. Always look at the plot.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Correlation Is Not a Cause}
+Titanic: passengers who paid more survived more often ($r = 0.26$). Did money save them?
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrr}
+\toprule
+Passengers & all & 1st class & 2nd class & 3rd class \\
+\midrule
+correlation of fare and survival & 0.26 & 0.19 & 0.10 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Within one class the link is much weaker, or gone.
+\item \textbf{Class} goes with both: higher fare, better chance to survive. It is a hidden third factor.
+\item A correlation is a reason to investigate, not an explanation.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Columns to Keep?}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{ll}
+\toprule
+Column & Usual action \\
+\midrule
+the same value everywhere & drop it \\
+an ID or a name & drop it, or use only to join \\
+mostly empty & keep a flag, or drop \\
+two columns saying the same & keep one \\
+known only after the outcome & drop it (it leaks) \\
+new from old & weekday from a date, ratio of two lengths \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Fewer good columns often beat many weak ones.
+\item Choosing columns by looking at the target is learning. Do it on training rows only.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Min-Max and Standard Scaling\coretag}
+Three rows, three columns. Check the first column by hand.
+\begin{itemize}
+\item Column \texttt{1, 2, 0}: min 0, max 2, so min-max gives \texttt{0.5, 1, 0}.
+\item Same column: mean 1, std 0.816, so $z$ gives \texttt{0, 1.22, -1.22}.
+\item scikit-learn learns these numbers in \lstinline|fit| and applies them in \lstinline|transform|.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from sklearn.preprocessing import MinMaxScaler, scale
+>>> X = np.array([[1., -1, 2], [2, 0, 0], [0, 1, -1]])
+>>> print(MinMaxScaler().fit_transform(X).round(2))
+[[0.5  0.   1.  ]
+ [1.   0.5  0.33]
+ [0.   1.   0.  ]]
+>>> print(scale(X).round(2))
+[[ 0.   -1.22  1.34]
+ [ 1.22  0.   -0.27]
+ [-1.22  1.22 -1.07]]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One-Hot Encoding\coretag}
+A port code is a category. Writing C = 1, Q = 2, S = 3 would invent an order.
+\begin{itemize}
+\item \textbf{One-hot:} one 0/1 column per category.
+\item The encoder remembers the categories of the training rows. A new value gives all zeros.
+\item \lstinline|pd.get_dummies| is handy, but its columns follow whatever data it is given.
+\end{itemize}
+\begin{lstlisting}
+>>> from sklearn.preprocessing import OneHotEncoder
+>>> train = [["S"], ["C"], ["Q"], ["S"]]
+>>> enc = OneHotEncoder(handle_unknown="ignore").fit(train)
+>>> print(enc.categories_[0].tolist())
+['C', 'Q', 'S']
+>>> print(enc.transform([["C"], ["X"]]).toarray())
+[[1. 0. 0.]
+ [0. 0. 0.]]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Fit on Training Rows Only\coretag}
+Split first. Then learn the scaling from the training part and reuse it on the test part.
+\begin{itemize}
+\item \textbf{Leakage:} information from the test rows reaches the training.
+\item A test value outside the training range goes below 0 or above 1. That is correct.
+\item A \texttt{Pipeline} does the fit and the transform in the right order.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from sklearn.preprocessing import MinMaxScaler
+>>> train = np.array([[10.], [20.], [40.]])
+>>> test = np.array([[25.], [50.]])
+>>> sc = MinMaxScaler().fit(train)
+>>> print(sc.transform(test).ravel().round(2))
+[0.5  1.33]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: One Bad Value\coretag}
+Four readings are 10, 20, 30 and 40. A fifth, 1000, is a typing error. You apply min-max scaling.
+\begin{itemize}
+\item Where does 40 end up: near 1, near 0.5, or near 0?
+\item What happens to the difference between 10 and 40?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: One Bad Value\coretag}
+\begin{block}{Answer}
+Near 0: $(40 - 10)/(1000 - 10) = 0.03$. All good readings are squeezed into a tiny band.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``scaling removes the effect of outliers''. It does not.
+\item Fix the outlier first, or use \texttt{RobustScaler}, which uses the median and IQR.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from sklearn.preprocessing import minmax_scale
+>>> x = np.array([10., 20, 30, 40, 1000])
+>>> print(minmax_scale(x).round(3))
+[0.   0.01 0.02 0.03 1.  ]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: A Score Too Good\coretag}
+Made-up data: 100 rows, 5000 columns of pure noise, random labels. A fair score is about 0.5 (guessing).
+\begin{itemize}
+\item The 20 ``best'' columns are chosen, then the model is cross-validated (trained on part, tested on the rest).
+\item Where is the leak?
+\end{itemize}
+%setup: import numpy as np
+%setup: rng = np.random.default_rng(0)
+%setup: X = rng.normal(size=(100, 5000))
+%setup: y = rng.integers(0, 2, 100)
+%setup: from sklearn.feature_selection import SelectKBest
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import cross_val_score
+\begin{lstlisting}
+# X, y (noise), SelectKBest, LogisticRegression and
+# cross_val_score are ready
+>>> best = SelectKBest(k=20).fit_transform(X, y)
+>>> scores = cross_val_score(LogisticRegression(), best, y)
+>>> print(scores.mean().round(2))
+0.85
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: A Score Too Good\coretag}
+\begin{block}{Answer}
+The columns were chosen using \textbf{all} labels, the test rows included. Inside a pipeline the choice is made again on
+each training part, and the score falls back to guessing.
+\end{block}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw, rounded corners=2pt, minimum height=0.6cm, align=center}]
+\node[anchor=east] at (-1.2,0) {\textbf{leak}};
+\node[box] (a) at (0,0) {all rows};
+\node[box] (b) at (2.4,0) {choose columns};
+\node[box] (c) at (5,0) {split};
+\node[anchor=east] at (-1.2,-0.9) {\textbf{right}};
+\node[box] (d) at (0,-0.9) {all rows};
+\node[box] (e) at (2.4,-0.9) {split};
+\node[box] (f) at (5,-0.9) {choose on train};
+\draw[->] (a) -- (b);
+\draw[->] (b) -- (c);
+\draw[->] (d) -- (e);
+\draw[->] (e) -- (f);
+\end{tikzpicture}}
+\end{center}
+%setup: import numpy as np
+%setup: rng = np.random.default_rng(0)
+%setup: X = rng.normal(size=(100, 5000))
+%setup: y = rng.integers(0, 2, 100)
+%setup: from sklearn.feature_selection import SelectKBest
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import cross_val_score
+%setup: from sklearn.pipeline import make_pipeline
+\begin{lstlisting}
+# X, y, SelectKBest, LogisticRegression, make_pipeline and
+# cross_val_score are ready
+>>> pipe = make_pipeline(SelectKBest(k=20), LogisticRegression())
+>>> print(cross_val_score(pipe, X, y).mean().round(2))
+0.48
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Revision}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Tool When?\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+I want to & Use & Watch out for \\
+\midrule
+see what I have & \texttt{dtypes}, \texttt{isna}, \texttt{value\_counts} & hidden codes such as 0 or 999 \\
+text to number & \texttt{to\_numeric} & what became \texttt{NaN} \\
+text to date & \texttt{to\_datetime} with a format & day and month order \\
+one spelling & \texttt{str.strip}, \texttt{str.lower} & typing mistakes remain \\
+remove repeats & \texttt{drop\_duplicates} & real events that look equal \\
+handle gaps & \texttt{fillna} with a flag & smaller spread \\
+find odd values & IQR rule, plots & real events \\
+reshape & \texttt{melt}, \texttt{pivot} & row counts \\
+join & \texttt{merge} with \texttt{validate} & repeated keys \\
+protect the table & \texttt{assert} & rules need updates \\
+scale, encode & scikit-learn in a pipeline & fit on training rows \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Question Bank}
+No computer. Say the answer and the reason.
+\begin{enumerate}
+\item What does \lstinline|to_numeric| with \lstinline|errors="coerce"| make of \texttt{"five"}?
+\item What is the mean of a Series holding 1, \texttt{NaN} and 3?
+\item Why can \lstinline|x == np.nan| not find missing values?
+\item A column holds \texttt{"Pune"} and \texttt{"pune "}. How many different values are there?
+\item In a left join, what do you get for a key that has no match?
+\item $Q1 = 10$ and $Q3 = 20$. What are the box plot limits?
+\item A training column runs from 0 to 40. What does min-max give for a test value of 50?
+\item Mean 70, standard deviation 5. What is $z$ for 80?
+\item Do you fit a scaler before or after the train and test split?
+\item Which function undoes \lstinline|melt|?
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Question Bank: Short Answers}
+\begin{enumerate}
+\item \texttt{NaN}. It is not an error, so count the \texttt{NaN}s afterwards.
+\item 2.0. pandas skips missing values by default.
+\item \texttt{NaN} is not equal to anything, not even itself. Use \lstinline|isna|.
+\item Two. Strip spaces and fix the case first.
+\item The left row stays, with \texttt{NaN} in the new columns.
+\item $-5$ and 35: the IQR is 10.
+\item 1.25. Test values can leave the range 0 to 1.
+\item 2: two standard deviations above the mean.
+\item After, on the training part only.
+\item \lstinline|pivot|.
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% [upgrade-deck: commented out 2027-01-02 | Task T2 | DSCoEP rebuild: the old slides, replaced by the ones above]
+% Delete the leading '% ' to restore a frame.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % Divider commented out: every frame under it is also commented out in this
+% % _short variant (unlike the parent data_preparation.tex, where "Getting Data"
+% % is still live), so an active divider here would render with nothing under it.
+% %\begin{frame}
+% %  \begin{center}
+% %    {\Large Data Reading}
+% %  \end{center}
+% %\end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Getting Data}
+% % \begin{itemize}
+% % \item In order to be a data scientist you need data.
+% % \item Most of the time you are  acquiring, cleaning, and transforming data. 
+% % \item Will see ways to acquire data, first
+% % \end{itemize}
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Files I/O (Recap)}
+% % \begin{lstlisting}
+% % # 'r' means read-only
+% % file_for_reading = open('reading_file.txt', 'r')
+% 
+% % # 'w' is write -- will destroy the file if already exists!
+% % file_for_writing = open('writing_file.txt', 'w')
+% 
+% % # 'a' is append -- for adding to the end of the file
+% % file_for_appending = open('appending_file.txt', 'a')
+% 
+% % # don't forget to close your files when you're done
+% % file_for_writing.close()
+% % \end{lstlisting}
+% % \end{frame}
+% 
+% %%
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% %%\begin{frame}[fragile]\frametitle{Reading File (Recap)}
+% %%\begin{lstlisting}
+% %%def get_domain(email_address):
+% %%    """split on '@' and return the last piece"""
+% %%    return email_address.lower().split("@")[-1]
+% %%    
+% %%with open('email_addresses.txt', 'r') as f:
+% %%    domain_counts = Counter(get_domain(line.strip())
+% %%                            for line in f
+% %%                            if "@" in line)
+% %%\end{lstlisting}
+% %%\end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% %%\begin{frame}[fragile]\frametitle{Reading File (Recap)}
+% %%\begin{lstlisting}
+% %%def get_domain(email_address):
+% %%    """split on '@' and return the last piece"""
+% %%    return email_address.lower().split("@")[-1]
+% %%    
+% %%with open('email_addresses.txt', 'r') as f:
+% %%    domain_counts = Counter(get_domain(line.strip())
+% %%                            for line in f
+% %%                            if "@" in line)
+% %%\end{lstlisting}
+% %%\end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Assignment: Reading File}
+% % \begin{itemize}
+% % \item Open 'tab\_delimited\_stock\_prices.txt'
+% % \item Read using csv.reader from csv module
+% % \item Print date, stock symbol and price
+% % \end{itemize}
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Solution: Reading File}
+% % \begin{lstlisting}
+% % with open('data/tab_delimited_stock_prices.txt', 'r') as f:
+% %     reader = csv.reader(f, delimiter='\t')
+% %     for row in reader:
+% %         date = row[0]
+% %         symbol = row[1]
+% %         closing_price = float(row[2])
+% %         print("Date {}, Stock {} Price{}".format(date, symbol, closing_price))
+% % \end{lstlisting}
+% 
+% % \begin{lstlisting}
+% % Date 6/20/2014, Stock AAPL Price90.91
+% % Date 6/20/2014, Stock MSFT Price41.68
+% % Date 6/20/2014, Stock FB Price64.5
+% % Date 6/19/2014, Stock AAPL Price91.86
+% % Date 6/19/2014, Stock MSFT Price41.51
+% % Date 6/19/2014, Stock FB Price64.34
+% % \end{lstlisting}
+% % \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Assignment: Reading File}
+% % \begin{itemize}
+% % \item Open 'colon\_delimited\_stock\_prices.txt'
+% % \item Get each row as a  dict  (with the headers as keys) by using  csv.DictReader
+% % \item Print date, stock symbol and price
+% % \end{itemize}
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Solution: Reading File}
+% % \begin{lstlisting}
+% %     reader = csv.DictReader(f, delimiter=':')
+% %     for row in reader:
+% %         date = row["date"]
+% %         symbol = row["symbol"]
+% %         closing_price = float(row["closing_price"])
+% %         print("Date {}, Stock {} Price {}".format(date, symbol, closing_price))
+% % \end{lstlisting}
+% % \begin{lstlisting}
+% % Date 6/20/2014, Stock AAPL Price 90.9
+% % Date 16/20/2014, Stock MSFT Price 41.68
+% % Date 6/20/2014, Stock FB Price 64.5
+% % \end{lstlisting}
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Data Preprocessing}	
+% \begin{itemize}
+% \item Data Exploration phase results in finding data quality issues. Outliers, missing values, etc
+% \item Feature Engineering is the way to prepare data.
+% 
+% \end{itemize}
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}
+%   \begin{center}
+%     {\Large Feature Engineering}
+%   \end{center}
+% \end{frame}
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{The Art of Feature Engineering}
+% What is Feature Engineering? 
+% 	\begin{itemize}
+% 	\item The science (and art) of extracting more information from existing data. 
+% \item E.g. To predict footfall in a mall, if you collect data date wise, it may not have meaningful insight, but if you collect day-of-the-week wise, may get some patterns.
+% \item This is done as part of Data Preparation, before doing Machine Learning modeling.
+% 	\end{itemize}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Feature Engineering: The Process}
+% What is the process of Feature Engineering ?
+% 	\begin{itemize}
+% 	\item Variable transformation.
+% 	\item Variable / Feature creation.
+% 	\end{itemize}
+% \begin{center}
+% \adjustbox{max width=\linewidth}{
+% \begin{tabular}{lll}
+% \toprule
+% Original Column & Transformation & Creation \\
+% \midrule
+% Income (skewed) & $\log(\text{Income})$ & -- \\
+% Order Date & -- & Day-of-week, Is-weekend \\
+% \bottomrule
+% \end{tabular}
+% }
+% \end{center}
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{The Art of Feature Engineering}
+% % What is Variable Transformation? 
+% % 	\begin{itemize}
+% % 	\item  refers to the replacement of a variable by a function.
+% % \item For 
+% % instance, replacing a variable x by the square / cube root or logarithm x is a transformation.
+% 
+% % 	\end{itemize}
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{The Art of Feature Engineering}
+% % What are the common methods of Variable Transformation? 
+% % 	\begin{itemize}
+% % 	\item logarithm: skewed distribution to normal
+% % 	\item sq root, cube root
+% % 	\item Binning
+% % 	\item Change the scale
+% % \item  Transform complex non-linear relationships into linear relationships
+% % 	\end{itemize}
+% 	
+% 	
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}
+%   \begin{center}
+%     {\Large Data Processing: Variable Transformations}
+%   \end{center}
+% \end{frame}
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{PreProcessing Techniques}
+% Changing the way data is represented just to make it more compatible with certain machine learning algorithms:
+% 
+% \begin{itemize}
+% \item Scaling: Normalization, Standardization 
+% \item Missing value replacement
+% \item Binning 
+% \item Sampling 
+% \item Feature Selection
+% \item Dimensionality Reduction: PCA
+% \item Encoding
+% \end{itemize}
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}
+%   \begin{center}
+%     {\Large Scaling}
+%   \end{center}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Normalization}	
+% Typical ranges used for normalizing feature values are [0,1] and [-1,1].
+% 
+% \begin{itemize}
+% \item Change a continuous feature to fall within a specified range while maintaining the relative differences between the values for the feature
+% \item Example:
+% Customer ages in a data-set: [16, 96]
+% Customer salaries: [10000, 100000]
+% \item Range Normalization: convert a feature value into the range [low , high] 
+% \item Re-parametrization to the new range.
+% \end{itemize}
+% Sensitive to the presence of Outliers in a data-set.
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Sklearn Min-Max Scaling}
+% Range normalization to [0,1]: subtract the column minimum, divide by (max - min).
+% \begin{lstlisting}
+% from sklearn import preprocessing
+% import numpy as np
+% 
+% X = np.array([[ 1., -1.,  2.],
+%               [ 2.,  0.,  0.],
+%               [ 0.,  1., -1.]])
+% 
+% scaler = preprocessing.MinMaxScaler()   # default range (0, 1)
+% print(scaler.fit_transform(X).round(3))
+% 
+% [[0.5   0.    1.   ]
+%  [1.    0.5   0.333]
+%  [0.    1.    0.   ]]
+% \end{lstlisting}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Sklearn Unit-Length Scaling}
+% A different idea: rescale each \emph{row} to length 1, not each column to a range.
+% 	\begin{itemize}
+% 	\item Use sklearn.preprocessing.normalize(), or the class \texttt{Normalizer}
+% 	\item norm: l1 (absolute values sum to 1) or l2 (squares sum to 1)
+% 	\item axis: whether to normalize by row or column
+% 	\end{itemize}
+% \begin{lstlisting}[basicstyle=\scriptsize\ttfamily]
+% # same X as on the previous slide
+% X_normalized = preprocessing.normalize(X, norm='l2')
+% print(X_normalized.round(3))
+% 
+% [[ 0.408 -0.408  0.816]
+%  [ 1.     0.     0.   ]
+%  [ 0.     0.707 -0.707]]
+% \end{lstlisting}
+% \end{frame}
+% 
+% 
+% 
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Standardization}
+% Standardization: To transform data so that it has zero mean and unit variance. Also called scaling.
+% Done by removing the mean value from all points, then scale it by dividing with the standard deviation.
+% 	\begin{itemize}
+% 	\item Use function sklearn.preprocessing.scale()
+% 	\item  X: Data to be scaled.
+% 	\item with\_mean: Boolean. Make zero mean or not.
+% 	\item with\_std: Make unit standard deviation or not.
+% 	\end{itemize}
+% \end{frame}
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Standardization: Z-Score}
+% Majority of feature values will be in a range of [-1, 1].
+% 
+% \begin{itemize}
+% \item Measures how many standard deviations a feature value is from the mean for that feature
+% \item  Mean = 0, Standard deviation = 1 
+% \item  $Standard Scores = a'_i = \frac{a_i - \bar{a}}{sd(a)}$
+% \end{itemize}
+% Standardization assumes the feature values are normally distributed. If not, standardization may introduce some distortions.
+% 
+% % \begin{block}{Intuition}
+% % A z-score of $+2$ just means ``two standard deviations above average for this feature'' -- so a
+% % z-score of 3 for machining tolerance and a z-score of 3 for temperature are directly comparable,
+% % even though the raw units (mm vs. degrees) never would be. That's the whole point of
+% % standardizing before feeding features to a distance- or gradient-based model.
+% % \end{block}
+% 
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Standardization Example}
+% \begin{center}
+% \includegraphics[width=0.8\linewidth,keepaspectratio]{stdex}
+% \end{center}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Sklearn Standardization/Scaling}
+% This function-based form is handy for a quick one-off transform; for a real pipeline (fit on
+% train, reuse on test) use the class-based \texttt{StandardScaler} from
+% Scikit-Learn.
+% \begin{lstlisting}
+% from sklearn import preprocessing
+% import numpy as np
+% 
+% X = np.array([[ 1., -1.,  2.],
+%               [ 2.,  0.,  0.],
+%               [ 0.,  1., -1.]])
+% 
+% X_scaled = preprocessing.scale(X)
+% 
+% print(X_scaled.round(3))
+% 
+% [[ 0.    -1.225  1.336]
+%  [ 1.225  0.    -0.267]
+%  [-1.225  1.225 -1.069]]
+% \end{lstlisting}
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}
+%   \begin{center}
+%     {\Large Binning}
+%   \end{center}
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % \begin{frame}[fragile]\frametitle{Binning}	
+% \begin{itemize}
+% \item Converting a continuous feature into a categorical feature
+% \item Define a series of ranges (called bins) for the continuous feature that correspond to the levels of the new categorical feature
+% \item Approaches: 
+% 	\begin{itemize}
+% 	\item equal-width binning 
+% 	\item equal-frequency binning 
+% 	\end{itemize}
+% \item Need to ``manually'' decide the number of bins:
+% 	\begin{itemize}
+% 	\item Choosing a low number may lose a lot of information
+% 	\item Choosing a very high number might result in a very few instances in each bin or empty bins
+% 	\end{itemize}
+% \end{itemize}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Binning}	
+% % \begin{center}
+% % \includegraphics[width=\linewidth,keepaspectratio]{bins}
+% % \end{center}
+% % \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Equal-Width Binning}
+% \begin{itemize}
+% \item Splits the range of the feature values into b bins each of size $\frac{range}{b}$
+% \item Usually works well
+% \item Some near-empty bins when data follows a normal distribution
+% \end{itemize}
+% \textbf{Example:} Ages = 12, 15, 18, 22, 25, 28, 32, 35, 40, 55 \quad (range 12--55, 3 bins of
+% width $\approx$14.3)
 % \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{bins}
+% \begin{tabular}{lll}
+% \toprule
+% Bin & Range & Ages in Bin \\
+% \midrule
+% 1 & [12, 26.3) & 12, 15, 18, 22, 25 \\
+% 2 & [26.3, 40.7) & 28, 32, 35, 40 \\
+% 3 & [40.7, 55] & 55 \\
+% \bottomrule
+% \end{tabular}
 % \end{center}
 % \end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Equal-Width Binning}
-\begin{itemize}
-\item Splits the range of the feature values into b bins each of size $\frac{range}{b}$
-\item Usually works well
-\item Some near-empty bins when data follows a normal distribution
-\end{itemize}
-\textbf{Example:} Ages = 12, 15, 18, 22, 25, 28, 32, 35, 40, 55 \quad (range 12--55, 3 bins of
-width $\approx$14.3)
-\begin{center}
-\begin{tabular}{lll}
-\toprule
-Bin & Range & Ages in Bin \\
-\midrule
-1 & [12, 26.3) & 12, 15, 18, 22, 25 \\
-2 & [26.3, 40.7) & 28, 32, 35, 40 \\
-3 & [40.7, 55] & 55 \\
-\bottomrule
-\end{tabular}
-\end{center}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Equal-Width Binning}	
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Equal-Width Binning}	
+% % \begin{center}
+% % \includegraphics[width=\linewidth,keepaspectratio]{eqbins}
+% % \end{center}
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Equal-Frequency Binning}
+% \begin{itemize}
+% \item Algorithm:
+% 	\begin{itemize}
+% 	\item Sorts the continuous feature values into ascending order
+% 	\item Then places an equal number of instances into each bin, starting with bin 1
+% 	\end{itemize}
+% \item Number of instances placed in each bin $\frac{TotalNumberOfInstances}{NumberOfBins}$
+% \end{itemize}
+% \textbf{Same ages, equal-frequency (3 bins, $\approx$3--4 per bin):}
 % \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{eqbins}
+% \begin{tabular}{lll}
+% \toprule
+% Bin & Ages in Bin & Range Covered \\
+% \midrule
+% 1 & 12, 15, 18 & [12, 18] \\
+% 2 & 22, 25, 28 & [22, 28] \\
+% 3 & 32, 35, 40, 55 & [32, 55] \\
+% \bottomrule
+% \end{tabular}
+% \end{center}
+% Same bin sizes, uneven range widths: the opposite trade-off from equal-width.
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Equal-Frequency Binning}	
+% % \begin{center}
+% % \includegraphics[width=\linewidth,keepaspectratio]{eqfrqbins}
+% % \end{center}
+% % \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Data Preparation: Sampling}
+% \begin{itemize}
+% \item Sometimes we have too much data!, instead sample a smaller percentage from the larger dataset
+% \item Care required when sampling:
+% 	\begin{itemize}
+% 	\item Try to ensure that the resulting datasets is still representative of the original data and that no unintended bias is introduced during this process.
+% 	\item If not, any modeling on the sample will not be relevant to the overall dataset.
+% 	\end{itemize}
+% \end{itemize}
+% \begin{lstlisting}
+% # df: assumed already loaded, e.g. df = pd.read_csv("telecom_churn.csv")
+% # Plain random sample, risky if the target is imbalanced (e.g. 86/14 churn split):
+% # a small random sample could end up with too few (or zero) churners.
+% df.sample(frac=0.2, random_state=42)
+% 
+% # Stratified sample, keeps each class's proportion intact
+% df.groupby('Churn').sample(frac=0.2, random_state=42)
+% \end{lstlisting}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Data Preparation: Sampling}	
+% % \begin{center}
+% % \includegraphics[width=\linewidth,keepaspectratio]{eqfrqbins}
+% % \end{center}
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}
+%   \begin{center}
+%     {\Large Handling Outliers}
+%   \end{center}
+% \end{frame}
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Clamp Transformation}	
+% \begin{itemize}
+% \item Clamps all values above an upper threshold and below a lower threshold to remove outliers
+% \item Upper and lower thresholds can be set manually based on domain knowledge
+% \item Or:
+% \begin{itemize}
+% \item Lower = 1st quartile -1.5 x inter-quartile range
+% \item Upper = 3rd quartile + 1.5 x inter-quartile range
+% \end{itemize}
+% \item Lower and upper are the specific thresholds.
+% \end{itemize}
+% % \begin{block}{Intuition}
+% % Think of it like a torque wrench with a preset limit -- anything below the floor or above the
+% % ceiling gets clipped to that boundary instead of discarded, so you keep the row but stop one
+% % extreme sensor glitch or data-entry error from dragging the rest of the analysis around.
+% % \end{block}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Case Study: Outliers}	
+% Data quality issues found in the motor Insurance fraud dataset
+% \begin{center}
+% \includegraphics[width=\linewidth,keepaspectratio]{insurance}
 % \end{center}
 % \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Equal-Frequency Binning}
-\begin{itemize}
-\item Algorithm:
-	\begin{itemize}
-	\item Sorts the continuous feature values into ascending order
-	\item Then places an equal number of instances into each bin, starting with bin 1
-	\end{itemize}
-\item Number of instances placed in each bin $\frac{TotalNumberOfInstances}{NumberOfBins}$
-\end{itemize}
-\textbf{Same ages, equal-frequency (3 bins, $\approx$3--4 per bin):}
-\begin{center}
-\begin{tabular}{lll}
-\toprule
-Bin & Ages in Bin & Range Covered \\
-\midrule
-1 & 12, 15, 18 & [12, 18] \\
-2 & 22, 25, 28 & [22, 28] \\
-3 & 32, 35, 40, 55 & [32, 55] \\
-\bottomrule
-\end{tabular}
-\end{center}
-Same bin sizes, uneven range widths: the opposite trade-off from equal-width.
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Equal-Frequency Binning}	
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{eqfrqbins}
-% \end{center}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}
+%   \begin{center}
+%     {\Large Handling Missing Value}
+%   \end{center}
 % \end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Data Preparation: Sampling}
-\begin{itemize}
-\item Sometimes we have too much data!, instead sample a smaller percentage from the larger dataset
-\item Care required when sampling:
-	\begin{itemize}
-	\item Try to ensure that the resulting datasets is still representative of the original data and that no unintended bias is introduced during this process.
-	\item If not, any modeling on the sample will not be relevant to the overall dataset.
-	\end{itemize}
-\end{itemize}
-\begin{lstlisting}
-# df: assumed already loaded, e.g. df = pd.read_csv("telecom_churn.csv")
-# Plain random sample, risky if the target is imbalanced (e.g. 86/14 churn split):
-# a small random sample could end up with too few (or zero) churners.
-df.sample(frac=0.2, random_state=42)
-
-# Stratified sample, keeps each class's proportion intact
-df.groupby('Churn').sample(frac=0.2, random_state=42)
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Data Preparation: Sampling}	
-% \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{eqfrqbins}
-% \end{center}
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Handling Missing Data}	
+% 	\begin{itemize}
+% 	\item Motivation: We will frequently encounter missing values, especially in big data. Lots of fields, lots of observations
+% 	\item Question: how to handle the missing data?
+% 	\end{itemize}
+% 
 % \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Handling Outliers}
-  \end{center}
-\end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Clamp Transformation}	
-\begin{itemize}
-\item Clamps all values above an upper threshold and below a lower threshold to remove outliers
-\item Upper and lower thresholds can be set manually based on domain knowledge
-\item Or:
-\begin{itemize}
-\item Lower = 1st quartile -1.5 x inter-quartile range
-\item Upper = 3rd quartile + 1.5 x inter-quartile range
-\end{itemize}
-\item Lower and upper are the specific thresholds.
-\end{itemize}
-% \begin{block}{Intuition}
-% Think of it like a torque wrench with a preset limit -- anything below the floor or above the
-% ceiling gets clipped to that boundary instead of discarded, so you keep the row but stop one
-% extreme sensor glitch or data-entry error from dragging the rest of the analysis around.
-% \end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Case Study: Outliers}	
-Data quality issues found in the motor Insurance fraud dataset
-\begin{center}
-\includegraphics[width=\linewidth,keepaspectratio]{insurance}
-\end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Handling Missing Value}
-  \end{center}
-\end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Handling Missing Data}	
-	\begin{itemize}
-	\item Motivation: We will frequently encounter missing values, especially in big data. Lots of fields, lots of observations
-	\item Question: how to handle the missing data?
-	\end{itemize}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{How much data is missing?}	
-\begin{itemize}
-\item Handling Missing Data:
-	\begin{itemize}
-	\item Dataset of 30 variables
-	\item 5\% of data is missing
-	\item Missing values are spread evenly throughout data
-	\end{itemize}
-\item 80\% of records would have at least one missing value
-\item Bad solution: Deleting records with any missing data
-\end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Handling Missing Values (Dropping)}
-\begin{itemize}
-\item Drop any features that have missing values. Might lead to massive loss of data
-\item Drop any instance/record that has a missing value. Might lead to bias
-\item Derive a missing indicator feature from features with missing values. Replace with a binary feature, whether the value was missing or not.
-\item Ignore missing values. If data mining method is robust
-\end{itemize}
-\textbf{Example:} 4 records, \texttt{Age} missing in row 2, \texttt{Income} missing in row 3.
-\begin{itemize}
-\item Drop-column: removes \texttt{Age} \emph{and} \texttt{Income} entirely (each has a gap
-  somewhere), keeping all 4 rows but losing 2 features.
-\item Drop-row: removes rows 2 and 3, keeping both features but left with only 2 of 4
-  records.
-\item Indicator: keeps all 4 rows and both columns, adding \texttt{Age\_missing} and
-  \texttt{Income\_missing} flags instead of discarding anything.
-\end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Handling Missing Values (Imputation)}	
-\begin{itemize}
-\item Replace missing value with some constant (Specified by analyst)
-\item Replace missing value with mean, median, or mode
-\item Replace missing value with value generated at random from the observed variable distribution
-\item Replace missing value with imputed values, based on other characteristics of the record
-\end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]
-\frametitle{Data Frames: Missing Values}
-Missing values are marked as NaN
-\begin{center}
-\includegraphics[width=\linewidth,keepaspectratio]{pdf9}
-\end{center}
-\begin{lstlisting}
-# Read a dataset with missing values
-flights = pd.read_csv(
-    "http://rcs.bu.edu/examples/python/data_analysis/flights.csv")
-
-# Select the rows that have at least one missing value
-flights[flights.isnull().any(axis=1)].head()
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{How much data is missing?}	
+% \begin{itemize}
+% \item Handling Missing Data:
+% 	\begin{itemize}
+% 	\item Dataset of 30 variables
+% 	\item 5\% of data is missing
+% 	\item Missing values are spread evenly throughout data
+% 	\end{itemize}
+% \item 80\% of records would have at least one missing value
+% \item Bad solution: Deleting records with any missing data
+% \end{itemize}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Handling Missing Values (Dropping)}
+% \begin{itemize}
+% \item Drop any features that have missing values. Might lead to massive loss of data
+% \item Drop any instance/record that has a missing value. Might lead to bias
+% \item Derive a missing indicator feature from features with missing values. Replace with a binary feature, whether the value was missing or not.
+% \item Ignore missing values. If data mining method is robust
+% \end{itemize}
+% \textbf{Example:} 4 records, \texttt{Age} missing in row 2, \texttt{Income} missing in row 3.
+% \begin{itemize}
+% \item Drop-column: removes \texttt{Age} \emph{and} \texttt{Income} entirely (each has a gap
+%   somewhere), keeping all 4 rows but losing 2 features.
+% \item Drop-row: removes rows 2 and 3, keeping both features but left with only 2 of 4
+%   records.
+% \item Indicator: keeps all 4 rows and both columns, adding \texttt{Age\_missing} and
+%   \texttt{Income\_missing} flags instead of discarding anything.
+% \end{itemize}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Handling Missing Values (Imputation)}	
+% \begin{itemize}
+% \item Replace missing value with some constant (Specified by analyst)
+% \item Replace missing value with mean, median, or mode
+% \item Replace missing value with value generated at random from the observed variable distribution
+% \item Replace missing value with imputed values, based on other characteristics of the record
+% \end{itemize}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % \begin{frame}[fragile]
 % \frametitle{Data Frames: Missing Values}
-% There are a number of methods to deal with missing values in the data frame:
+% Missing values are marked as NaN
 % \begin{center}
-% \includegraphics[width=\linewidth,keepaspectratio]{pdf10}
+% \includegraphics[width=\linewidth,keepaspectratio]{pdf9}
 % \end{center}
+% \begin{lstlisting}
+% # Read a dataset with missing values
+% flights = pd.read_csv(
+%     "http://rcs.bu.edu/examples/python/data_analysis/flights.csv")
+% 
+% # Select the rows that have at least one missing value
+% flights[flights.isnull().any(axis=1)].head()
+% \end{lstlisting}
 % \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Missing Value Replacement}
-In scikit-learn, this is referred to as ``Imputation''
-	\begin{itemize}
-	\item Use class \texttt{sklearn.impute.SimpleImputer}
-	\item \texttt{strategy}: What to replace the missing value with: \texttt{mean} / \texttt{median} / \texttt{most\_frequent}
-	\item \texttt{missing\_values}: Value to treat as missing (e.g.\ \texttt{np.nan})
-	\end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Example code for Replacing Missing Values}
-\begin{lstlisting}
-import numpy as np
-from sklearn.impute import SimpleImputer
-
-X = np.array([[23.56], [53.45], [np.nan], [44.44], [77.78],
-              [np.nan], [234.44], [11.33], [79.87]])
-
-print(X)
-
-imp = SimpleImputer(missing_values=np.nan, strategy='mean')
-X = imp.fit_transform(X)
-
-print(X)
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Encoding}
-  \end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Encoding}
-	\begin{itemize}
-	\item Scikit-learn doesn't directly handle categorical attributes well.
-	\item In order to use them in the dataset, some sort of encoding needs to be performed.
-	\item One good way to encode categorical attributes: if there are n categories, create n dummy binary variables representing each category.
-	\item Can be done easily using the \texttt{sklearn.\allowbreak preprocessing.\allowbreak OneHotEncoder} class.
-	\end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Encoding: Sample Data}
-\begin{center}
-\includegraphics[width=0.4\linewidth]{dfcity1}
-\end{center}
-\begin{lstlisting}
-raw_data = {'first_name': ['Jason', 'Molly', 'Tina', 'Jake', 'Amy'],
-        'last_name': ['Miller', 'Jacobson', 'Ali', 'Milner', 'Cooze'],
-        'age': [42, 52, 36, 24, 73],
-        'city': ['San Francisco', 'Baltimore', 'Miami', 'Douglas', 'Boston']}
-df = pd.DataFrame(raw_data, columns=['first_name', 'last_name', 'age', 'city'])
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Encoding}
-Convert Categorical Feature Into Dummy Variables Using Pandas
-\begin{center}
-\includegraphics[width=0.6\linewidth]{dfcity2}
-\end{center}
-\begin{lstlisting}
-pd.get_dummies(df["city"])
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Encoding}
-Convert Categorical Data Into OneHot Using Scikit
-\begin{lstlisting}
-# takes strings directly; LabelEncoder is meant for the target y
-preprocessing.OneHotEncoder().fit_transform(df[["city"]]).toarray()
-
-array([[0., 0., 0., 0., 1.],
-       [1., 0., 0., 0., 0.],
-       [0., 0., 0., 1., 0.],
-       [0., 0., 1., 0., 0.],
-       [0., 1., 0., 0., 0.]])
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Imp Note}
-	\begin{itemize}
-	\item All pre-processing steps done on X of training have to be done on X of testing also.
-	\item Once results are predicted, you may need to reverse transform some of the features to find corresponding points in the original X.
-	\end{itemize}
-\end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Handling Intra Dependence}
-  \end{center}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile] \frametitle{Covariance}
-
-\begin{itemize}
-\item Visual preliminary exploration, comparing two variables, using scatter plots
-\item Quantitative preliminary exploration using covariance and correlation measures
-\item Covariance: $cov(a,b) = 1/(n-1) \sum ((a_i - \bar{a}) \times (b_i - \bar{b}))$
-
-\end{itemize}
-
-\begin{block}{Intuition}
-Covariance tells you the \emph{direction} two features move together (positive/negative) but its
-magnitude is meaningless on its own: it's stuck in the product of the two features' original
-units, so you can't compare one pair's covariance to another's without normalizing. That's
-exactly the problem correlation (next slide) fixes.
-\end{block}
-
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile] \frametitle{Covariance: Visual Intuition}
-\begin{center}
-\includegraphics[width=0.6\linewidth,keepaspectratio]{cov}
-\end{center}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile] \frametitle{Covariance: A Worked Example}
-
-What is interesting in this data?
-
-\begin{center}
-\includegraphics[width=0.7\linewidth,keepaspectratio]{covex}
-\end{center}
-
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]
+% % \frametitle{Data Frames: Missing Values}
+% % There are a number of methods to deal with missing values in the data frame:
+% % \begin{center}
+% % \includegraphics[width=\linewidth,keepaspectratio]{pdf10}
+% % \end{center}
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Missing Value Replacement}
+% In scikit-learn, this is referred to as ``Imputation''
+% 	\begin{itemize}
+% 	\item Use class \texttt{sklearn.impute.SimpleImputer}
+% 	\item \texttt{strategy}: What to replace the missing value with: \texttt{mean} / \texttt{median} / \texttt{most\_frequent}
+% 	\item \texttt{missing\_values}: Value to treat as missing (e.g.\ \texttt{np.nan})
+% 	\end{itemize}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Example code for Replacing Missing Values}
+% \begin{lstlisting}
+% import numpy as np
+% from sklearn.impute import SimpleImputer
+% 
+% X = np.array([[23.56], [53.45], [np.nan], [44.44], [77.78],
+%               [np.nan], [234.44], [11.33], [79.87]])
+% 
+% print(X)
+% 
+% imp = SimpleImputer(missing_values=np.nan, strategy='mean')
+% X = imp.fit_transform(X)
+% 
+% print(X)
+% \end{lstlisting}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}
+%   \begin{center}
+%     {\Large Encoding}
+%   \end{center}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Encoding}
+% 	\begin{itemize}
+% 	\item Scikit-learn doesn't directly handle categorical attributes well.
+% 	\item In order to use them in the dataset, some sort of encoding needs to be performed.
+% 	\item One good way to encode categorical attributes: if there are n categories, create n dummy binary variables representing each category.
+% 	\item Can be done easily using the \texttt{sklearn.\allowbreak preprocessing.\allowbreak OneHotEncoder} class.
+% 	\end{itemize}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Encoding: Sample Data}
+% \begin{center}
+% \includegraphics[width=0.4\linewidth]{dfcity1}
+% \end{center}
+% \begin{lstlisting}
+% raw_data = {'first_name': ['Jason', 'Molly', 'Tina', 'Jake', 'Amy'],
+%         'last_name': ['Miller', 'Jacobson', 'Ali', 'Milner', 'Cooze'],
+%         'age': [42, 52, 36, 24, 73],
+%         'city': ['San Francisco', 'Baltimore', 'Miami', 'Douglas', 'Boston']}
+% df = pd.DataFrame(raw_data, columns=['first_name', 'last_name', 'age', 'city'])
+% \end{lstlisting}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Encoding}
+% Convert Categorical Feature Into Dummy Variables Using Pandas
+% \begin{center}
+% \includegraphics[width=0.6\linewidth]{dfcity2}
+% \end{center}
+% \begin{lstlisting}
+% pd.get_dummies(df["city"])
+% \end{lstlisting}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Encoding}
+% Convert Categorical Data Into OneHot Using Scikit
+% \begin{lstlisting}
+% # takes strings directly; LabelEncoder is meant for the target y
+% preprocessing.OneHotEncoder().fit_transform(df[["city"]]).toarray()
+% 
+% array([[0., 0., 0., 0., 1.],
+%        [1., 0., 0., 0., 0.],
+%        [0., 0., 0., 1., 0.],
+%        [0., 0., 1., 0., 0.],
+%        [0., 1., 0., 0., 0.]])
+% \end{lstlisting}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Imp Note}
+% 	\begin{itemize}
+% 	\item All pre-processing steps done on X of training have to be done on X of testing also.
+% 	\item Once results are predicted, you may need to reverse transform some of the features to find corresponding points in the original X.
+% 	\end{itemize}
+% \end{frame}
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}
+%   \begin{center}
+%     {\Large Handling Intra Dependence}
+%   \end{center}
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % \begin{frame}[fragile] \frametitle{Covariance}
-
+% 
 % \begin{itemize}
-% \item Values fall into the range $[- \infty, \infty]$
-% \item Negative values indicate a negative relationship
-% \item Positive values indicate a positive relationship
-% \item Values near zero indicate that there is little or no relationship between the features
-% \item Calculating covariance between the HEIGHT feature and the WEIGHT and AGE features from the basketball players dataset
+% \item Visual preliminary exploration, comparing two variables, using scatter plots
+% \item Quantitative preliminary exploration using covariance and correlation measures
+% \item Covariance: $cov(a,b) = 1/(n-1) \sum ((a_i - \bar{a}) \times (b_i - \bar{b}))$
+% 
 % \end{itemize}
-
-% \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile] \frametitle{Correlation: Visual Intuition}
-
-\begin{center}
-\includegraphics[width=0.8\linewidth,keepaspectratio]{corr}
-\end{center}
-\end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile] \frametitle{Correlation}
-
-\begin{itemize}
-\item Normalized form of covariance 
-\item Values ranges between -1 and +1
-\item Correlation: $corr(a,b) = \frac{cov(a,b)}{sd(a) \times sd(b)}$
-\item values fall into the range [-1, 1]
-\begin{itemize}
-\item values close to -1 indicate a very strong negative correlation (or covariance)
-\item values close to 1 indicate a very strong positive correlation
-\item values around 0 indicate no correlation
-\end{itemize}
-\item No correlation means no \emph{linear} link: the features may still be dependent.
-\item Calculating correlation between the HEIGHT feature and the WEIGHT and AGE features from the basketball players dataset.
-\end{itemize}
+% 
 % \begin{block}{Intuition}
-% Dividing covariance by both features' standard deviations rescales it into a unit-free number
-% between $-1$ and $1$ -- so unlike covariance, a correlation of 0.8 always means the same strength
-% of relationship, whether you're comparing height-vs-weight or torque-vs-RPM.
+% Covariance tells you the \emph{direction} two features move together (positive/negative) but its
+% magnitude is meaningless on its own: it's stuck in the product of the two features' original
+% units, so you can't compare one pair's covariance to another's without normalizing. That's
+% exactly the problem correlation (next slide) fixes.
 % \end{block}
-\end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Covariance and Correlation Matrix}	
-\begin{itemize}
-\item There are usually multiple continuous features in a dataset to explore.
-\item Covariance and Correlation Matrix for the display of every combination of features 
-\end{itemize}
-\begin{center}
-\includegraphics[width=\linewidth,keepaspectratio]{covcorr}
-\end{center}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Covariance/Correlation Matrix Example}
-\begin{center}
-\includegraphics[width=\linewidth,keepaspectratio]{covcorrmat}
-\end{center}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile] \frametitle{Correlation does not Imply Causation}
-\begin{center}
-\includegraphics[width=0.5\linewidth,keepaspectratio]{corrcause}
-\end{center}
-\begin{itemize}
-\item Correlation is a good measure of the relationship between two continuous features, but it is not by any means perfect.
-\item  Still need visual analysis.
-\end{itemize}
-\end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Correlation does not Imply Causation}	
-% Causation can be mistakenly assumed:
-
-% 	\begin{itemize}
-% 	\item Mistaking the order of a causal relationship
-% 		\begin{itemize}
-% 		\item Example: Spinning windmills cause wind.
-% 		\item Example: Playing basketball causes people to be tall.
-% 		\end{itemize}
-% 	\item Inferring causation between two features while ignoring a third (hidden) feature.
-% 		\begin{itemize}
-% 		\item From Nature, 1999.
-% 		\item ``causal relationship between young children sleeping with a night-light turned on and these children developing short-sightedness in later life''
-% 		\item Short-sighted parents, because of poor night vision, tend to favor the use of night-lights; short-sighted parents are more likely to have short-sighted children.
-% 		\end{itemize}
-% 	\end{itemize}
-
+% 
 % \end{frame}
-
-
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \begin{center}
-    {\Large Data Processing: Variable Creation/Reduction}
-  \end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Feature Creation \& Its Benefits}
-What is Feature / Variable Creation \& its Benefits?
-	\begin{itemize}
-	\item Generate a new variables / features based on existing 
-variable(s). 
-\item For example, say, we have date(dd-mm-yy) as an input variable in a data set. We 
-can  generate  new  variables  like  day,  month,  year,  week,  weekday  that  may  have  better 
-relationship with target variable. 
-	\end{itemize}
-
-\begin{center}
-\includegraphics[width=0.8\linewidth,keepaspectratio]{eda10}
-\end{center}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Dealing with High Dimensionality}
-	\begin{itemize}
-	\item Feature Selection
-	\item Feature Extraction
-	\item Data Engineering: Processing, Assumptions
-	\item Tree-based Approaches
-	\item Factorization-based Approaches
-	\item Neural Network based Approaches
-	\end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Feature selection}
-	\begin{itemize}
-	\item Use variables giving good prediction (information gain)
-	\item Use domain knowledge to filter dependent features
-	\end{itemize}
-\end{frame}
-
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Feature extraction}
-	\begin{itemize}
-	\item Using ALL current features, combine them into smaller set. 
-	\item Combinations of variables may be more effective bases for insights, even if physical meaning is obscure
-	\item Some combine linear others non-linearly
-	\end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Data Engineering}
-% 	\begin{itemize}
-% 	\item Drop the variable if it has more than 40-50\% missing values.
-% 	\item Drop variables having low variance
-% 	\end{itemize}
-% \end{frame}
-
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Aggregation}
-\begin{itemize}
-\item Combining two or more attributes into a single attribute Or - combining two or more objects into a single object
-\item Purpose:
-	\begin{itemize}
-	\item Data reduction: reduce \# of attributes/objects
-	\item Change of scale: high-level vs. low-level
-	\end{itemize}
-\item Motivations: Less memory and processing time
-\end{itemize}
-\textbf{Example:} daily transactions $\rightarrow$ monthly summary.
-\begin{center}
-\begin{tabular}{ll}
-\toprule
-Date & Sales \\
-\midrule
-2024-01-01 & 120 \\
-2024-01-02 & 95 \\
-$\vdots$ & $\vdots$ \\
-2024-01-31 & 110 \\
-\bottomrule
-\end{tabular}
-\quad$\rightarrow$\quad
-\begin{tabular}{ll}
-\toprule
-Month & Total Sales \\
-\midrule
-2024-01 & 3{,}450 \\
-\bottomrule
-\end{tabular}
-\end{center}
-31 daily rows collapse into 1 monthly row: less memory, coarser (but often sufficient)
-granularity.
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile] \frametitle{Aggregation - Data Reduction}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile] \frametitle{Covariance: Visual Intuition}
 % \begin{center}
-% \includegraphics[width=0.8\linewidth,keepaspectratio]{aggred}
+% \includegraphics[width=0.6\linewidth,keepaspectratio]{cov}
 % \end{center}
 % \end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile] \frametitle{Other Issues}
-\begin{itemize}
-\item Inconsistent Values Example:
-	\begin{itemize}
-	\item Data object with address, city, zip code in three separate fields
-	\item But address / city is in a different zip code
-	\end{itemize}
-\item Some inconsistencies are easy to detect (and fix) automatically; others are not.
-\item Duplicate Data Example:
-	\begin{itemize}
-	\item many people receive duplicate mailings because they are in a database multiple times under slightly different names
-	\end{itemize}
-\end{itemize}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile] \frametitle{Covariance: A Worked Example}
+% 
+% What is interesting in this data?
+% 
+% \begin{center}
+% \includegraphics[width=0.7\linewidth,keepaspectratio]{covex}
+% \end{center}
+% 
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile] \frametitle{Covariance}
+% 
+% % \begin{itemize}
+% % \item Values fall into the range $[- \infty, \infty]$
+% % \item Negative values indicate a negative relationship
+% % \item Positive values indicate a positive relationship
+% % \item Values near zero indicate that there is little or no relationship between the features
+% % \item Calculating covariance between the HEIGHT feature and the WEIGHT and AGE features from the basketball players dataset
+% % \end{itemize}
+% 
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile] \frametitle{Correlation: Visual Intuition}
+% 
+% \begin{center}
+% \includegraphics[width=0.8\linewidth,keepaspectratio]{corr}
+% \end{center}
+% \end{frame}
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile] \frametitle{Correlation}
+% 
+% \begin{itemize}
+% \item Normalized form of covariance 
+% \item Values ranges between -1 and +1
+% \item Correlation: $corr(a,b) = \frac{cov(a,b)}{sd(a) \times sd(b)}$
+% \item values fall into the range [-1, 1]
+% \begin{itemize}
+% \item values close to -1 indicate a very strong negative correlation (or covariance)
+% \item values close to 1 indicate a very strong positive correlation
+% \item values around 0 indicate no correlation
+% \end{itemize}
+% \item No correlation means no \emph{linear} link: the features may still be dependent.
+% \item Calculating correlation between the HEIGHT feature and the WEIGHT and AGE features from the basketball players dataset.
+% \end{itemize}
+% % \begin{block}{Intuition}
+% % Dividing covariance by both features' standard deviations rescales it into a unit-free number
+% % between $-1$ and $1$ -- so unlike covariance, a correlation of 0.8 always means the same strength
+% % of relationship, whether you're comparing height-vs-weight or torque-vs-RPM.
+% % \end{block}
+% \end{frame}
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Covariance and Correlation Matrix}	
+% \begin{itemize}
+% \item There are usually multiple continuous features in a dataset to explore.
+% \item Covariance and Correlation Matrix for the display of every combination of features 
+% \end{itemize}
+% \begin{center}
+% \includegraphics[width=\linewidth,keepaspectratio]{covcorr}
+% \end{center}
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Covariance/Correlation Matrix Example}
+% \begin{center}
+% \includegraphics[width=\linewidth,keepaspectratio]{covcorrmat}
+% \end{center}
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile] \frametitle{Correlation does not Imply Causation}
+% \begin{center}
+% \includegraphics[width=0.5\linewidth,keepaspectratio]{corrcause}
+% \end{center}
+% \begin{itemize}
+% \item Correlation is a good measure of the relationship between two continuous features, but it is not by any means perfect.
+% \item  Still need visual analysis.
+% \end{itemize}
+% \end{frame}
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Correlation does not Imply Causation}	
+% % Causation can be mistakenly assumed:
+% 
+% % 	\begin{itemize}
+% % 	\item Mistaking the order of a causal relationship
+% % 		\begin{itemize}
+% % 		\item Example: Spinning windmills cause wind.
+% % 		\item Example: Playing basketball causes people to be tall.
+% % 		\end{itemize}
+% % 	\item Inferring causation between two features while ignoring a third (hidden) feature.
+% % 		\begin{itemize}
+% % 		\item From Nature, 1999.
+% % 		\item ``causal relationship between young children sleeping with a night-light turned on and these children developing short-sightedness in later life''
+% % 		\item Short-sighted parents, because of poor night vision, tend to favor the use of night-lights; short-sighted parents are more likely to have short-sighted children.
+% % 		\end{itemize}
+% % 	\end{itemize}
+% 
+% % \end{frame}
+% 
+% 
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}
+%   \begin{center}
+%     {\Large Data Processing: Variable Creation/Reduction}
+%   \end{center}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Feature Creation \& Its Benefits}
+% What is Feature / Variable Creation \& its Benefits?
+% 	\begin{itemize}
+% 	\item Generate a new variables / features based on existing 
+% variable(s). 
+% \item For example, say, we have date(dd-mm-yy) as an input variable in a data set. We 
+% can  generate  new  variables  like  day,  month,  year,  week,  weekday  that  may  have  better 
+% relationship with target variable. 
+% 	\end{itemize}
+% 
+% \begin{center}
+% \includegraphics[width=0.8\linewidth,keepaspectratio]{eda10}
+% \end{center}
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Dealing with High Dimensionality}
+% 	\begin{itemize}
+% 	\item Feature Selection
+% 	\item Feature Extraction
+% 	\item Data Engineering: Processing, Assumptions
+% 	\item Tree-based Approaches
+% 	\item Factorization-based Approaches
+% 	\item Neural Network based Approaches
+% 	\end{itemize}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Feature selection}
+% 	\begin{itemize}
+% 	\item Use variables giving good prediction (information gain)
+% 	\item Use domain knowledge to filter dependent features
+% 	\end{itemize}
+% \end{frame}
+% 
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Feature extraction}
+% 	\begin{itemize}
+% 	\item Using ALL current features, combine them into smaller set. 
+% 	\item Combinations of variables may be more effective bases for insights, even if physical meaning is obscure
+% 	\item Some combine linear others non-linearly
+% 	\end{itemize}
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Data Engineering}
+% % 	\begin{itemize}
+% % 	\item Drop the variable if it has more than 40-50\% missing values.
+% % 	\item Drop variables having low variance
+% % 	\end{itemize}
+% % \end{frame}
+% 
+% 
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Aggregation}
+% \begin{itemize}
+% \item Combining two or more attributes into a single attribute Or - combining two or more objects into a single object
+% \item Purpose:
+% 	\begin{itemize}
+% 	\item Data reduction: reduce \# of attributes/objects
+% 	\item Change of scale: high-level vs. low-level
+% 	\end{itemize}
+% \item Motivations: Less memory and processing time
+% \end{itemize}
+% \textbf{Example:} daily transactions $\rightarrow$ monthly summary.
+% \begin{center}
+% \begin{tabular}{ll}
+% \toprule
+% Date & Sales \\
+% \midrule
+% 2024-01-01 & 120 \\
+% 2024-01-02 & 95 \\
+% $\vdots$ & $\vdots$ \\
+% 2024-01-31 & 110 \\
+% \bottomrule
+% \end{tabular}
+% \quad$\rightarrow$\quad
+% \begin{tabular}{ll}
+% \toprule
+% Month & Total Sales \\
+% \midrule
+% 2024-01 & 3{,}450 \\
+% \bottomrule
+% \end{tabular}
+% \end{center}
+% 31 daily rows collapse into 1 monthly row: less memory, coarser (but often sufficient)
+% granularity.
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile] \frametitle{Aggregation - Data Reduction}
+% % \begin{center}
+% % \includegraphics[width=0.8\linewidth,keepaspectratio]{aggred}
+% % \end{center}
+% % \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % \begin{frame}[fragile] \frametitle{Other Issues}
 % \begin{itemize}
-% \item Timeliness:
+% \item Inconsistent Values Example:
 % 	\begin{itemize}
-% 	\item Data starts to age as soon as it has been collected
-% 	\item Example: general population of users interact with Facebook differently than they did so 2 years ago
+% 	\item Data object with address, city, zip code in three separate fields
+% 	\item But address / city is in a different zip code
 % 	\end{itemize}
-% \item Relevance:
+% \item Some inconsistencies are easy to detect (and fix) automatically; others are not.
+% \item Duplicate Data Example:
 % 	\begin{itemize}
-% 	\item Sampling bias: occurs when a sample is not representative of the overall population
-% 	\item Example: survey data describes only those who responded to the survey
+% 	\item many people receive duplicate mailings because they are in a database multiple times under slightly different names
 % 	\end{itemize}
 % \end{itemize}
 % \end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile] \frametitle{When to Remove Variables}
-\begin{itemize}
-\item Variables that will not help the analysis should be removed:
-	\begin{itemize}
-	\item Unary variables: take on a single value Example: gender variable for students at an all-girls school
-	\item Variables that are nearly unary Example: gender of football athletes at elementary school 99.95\% of the players are male
-	\item Some data mining algorithms may treat the variable as unary Not enough data to investigate the female players anyway
-	\end{itemize}
-\item Think carefully before removing variables because of:
-	\begin{itemize}
-	\item 90\% of the values are missing
-	\item Strong correlation between two variables
-	\end{itemize}
-\end{itemize}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile] \frametitle{When to Remove Variables: Mostly-Missing Case}
-90\% of the values are missing:
-\begin{itemize}
-\item Are the values that are present representative or not?
-\item If the present values are representative, then either (1) remove the variable or (2) impute the values.
-\item If the present values are non-representative, their presence adds value.
-\begin{itemize}
-\item Scenario: donation\_dollars field in a self-reported survey
-\item Assumption: those who donate a lot are more inclined to report their donation
-\end{itemize}
-\item Could also binarize the variable: donation\_flag
-\end{itemize}
-
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile] \frametitle{When to Remove Variables}
- Strong correlation between two variables
-
-\begin{itemize}
-	\item Inclusion of correlated variables may ``double-count'' a particular aspect of the analysis, depending on the machine learning technique used.
-	\item Example: precipitation and people on a beach
-	\item Strategy \#1: remove one of the two correlated variables
-	\item Strategy \#2: use PCA to transform the variables (beyond scope of course)
-\end{itemize}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%\begin{frame}[fragile] \frametitle{OLAP and Multidimensional Data Analysis}
-%
-%		Whats important are the insights can be gained by looking at data from
-%		a multidimentional viewpoint.
-%		The starting point is usually a tabular representation of the data, such 
-%		as a {\bf fact table}. 
-%
-%		Two steps are necessary in order to represent data as a multidimentional 
-%		array:
-%			\begin{enumerate}
-%				\item identification of the dimensions
-%				\item identification of an attribute that is the focus of the analysis.
-%			\end{enumerate}
-%
-%		The values of an attribute seve as indices into the array for the dimension
-%		corresponding to the attribute, and the number of attribute values in the size
-%		of that dimension. 
-%
-%		The content of each cell represents the value of a {\bf taget quantity} that
-%		we are interested in analyzing.
-%
-%\end{frame}
-%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%\begin{frame}[fragile] \frametitle{Analyzing Multidimensional Data}
-%
-%		The key motivation for taking a multidimensional viewpoiint of data is the 
-%		importance of aggregating data in various ways. 
-%
-%		A multidimensional representation of the data, together with all possible totals
-%		(aggregates), is known as a {\bf data cube}.
-%		A data cube may have either more or fewer than three dimensions. A data cube
-%		is a generalization of what is known in statistical terminology as a 
-%		{\bf cross-tabulation}.
-%
-%		{\bf Dimensionality Reduction and Pivoting:}
-%		\begin{itemize}
-%			\item {\bf Aggregation} can be viewed as a form of aggregation.
-%			\item{\bf Pivoting} refers to aggregating over all dimensions except two. The
-%			result is a two-dimensional cross tabulation with the two specified dimensions
-%			as the only remaining dimensions. 
-%\end{itemize}
-%
-%\end{frame}
-%
-%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%\begin{frame}[fragile] \frametitle{Slicing and Dicing}
-%
-%			\begin{itemize}
-%				\item {\bf Slicing} is selecting a group of cells from the entire 
-%				multidimensional array by specifying a specific value for one or more
-%				dimensions.
-%				\item {\bf Dicing} involves seleccting a subset of cells by specifying a 
-%				range of attribute values. This is equivalent to defining a subarray
-%				from the complete array. In practice, both operations can also be accompanied
-%				by aggregation over some dimensions. 
-%\end{itemize} 
-%
-%\end{frame}
-%
-%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%\begin{frame}[fragile] \frametitle{Roll-Up and Drill-Down}
-%
-%			\begin{itemize}
-%				\item Categories (attributes) can often be organized as a hierarchical tree or lattice.
-%							\item For instance, years consist of months and weeks, both of which consist of days.
-%							\item Locations can be divided into nations, which contains states, which in turn
-%			contains cities. 
-%							\item Likewise of products can be further subdivided. For example,
-%			the product category, furniture, can be subdivided into the subcategories,
-%			chairs, tables, sofas, etc. 
-%							\item This hierarchical structure gives rise to  the 
-%			roll-up and drill-down operations. 
-%\end{itemize} 
-%
-%\end{frame}
-%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%\begin{frame}[fragile] \frametitle{Roll-Up and Drill-Down}
-%
-%			\begin{itemize}
-%
-%							\item To illustrate, starting with the original
-%			sales data, which is a multidimensional array with entries for each date,
-%			we can aggregate {\bf (roll-up)} the sales across all the dates in a month. 
-%										\item Conversely, given a representation of the data where the times dimensions are
-%			broken into months, we might want to split the monthly sales totals 
-%			{\bf (drill-down)} into daily sales. 
-%
-%										\item Thus, roll-up and drill-down operations are related to aggregation. 
-%										\item Notice, 
-%			however, that they differ from the aggregation operations from last section
-%because they aggregate cells within a dimension, not across the entire dimension. 
-%\end{itemize} 
-%\end{frame}
-%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ML-based Approaches}
-	\begin{itemize}
-	\item Decision Tree/Random Forest
-	\item Gives most important features
-	\end{itemize}
-\begin{lstlisting}
-from sklearn.datasets import load_breast_cancer
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
-
-data = load_breast_cancer()        # ships with scikit-learn
-X_train, X_test, y_train, y_test = train_test_split(
-    data.data, data.target, random_state=42)
-model = RandomForestClassifier(random_state=42)
-model.fit(X_train, y_train)
-
-# Pair each importance with its feature name, sort descending
-pairs = zip(model.feature_importances_, data.feature_names)
-for score, name in sorted(pairs, reverse=True)[:4]:
-    print(round(score, 3), name)
-
-# Output:
-# 0.172 worst concave points
-# 0.123 worst area
-# 0.09 mean concave points
-# 0.083 mean concavity
-\end{lstlisting}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Recap: The Data Preparation Toolkit}
-\begin{itemize}
-\item \textbf{Scaling}: normalization and standardization, so features on different units
-  and ranges become comparable.
-\item \textbf{Missing values}: drop, flag, or impute (constant, mean/median/mode, or
-  model-based).
-\item \textbf{Binning}: turn a continuous feature into categories, equal-width or
-  equal-frequency.
-\item \textbf{Encoding}: turn categories into numbers models can use (one-hot, etc.).
-\item \textbf{Feature creation \& reduction}: engineer new columns, or cut down to the
-  ones that actually carry signal.
-\end{itemize}
-Same discipline as before: whatever preprocessing you fit on training data must be applied
-the same way to test data.
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Other Approaches}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile] \frametitle{Other Issues}
+% % \begin{itemize}
+% % \item Timeliness:
+% % 	\begin{itemize}
+% % 	\item Data starts to age as soon as it has been collected
+% % 	\item Example: general population of users interact with Facebook differently than they did so 2 years ago
+% % 	\end{itemize}
+% % \item Relevance:
+% % 	\begin{itemize}
+% % 	\item Sampling bias: occurs when a sample is not representative of the overall population
+% % 	\item Example: survey data describes only those who responded to the survey
+% % 	\end{itemize}
+% % \end{itemize}
+% % \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile] \frametitle{When to Remove Variables}
+% \begin{itemize}
+% \item Variables that will not help the analysis should be removed:
 % 	\begin{itemize}
-% 	\item Principal Component Analysis (PCA)
-% 	\item Independent Component Analysis (ICA)
-% 	\item Self Organizing Maps (SOM)
-% 	\item Auto Encoders
+% 	\item Unary variables: take on a single value Example: gender variable for students at an all-girls school
+% 	\item Variables that are nearly unary Example: gender of football athletes at elementary school 99.95\% of the players are male
+% 	\item Some data mining algorithms may treat the variable as unary Not enough data to investigate the female players anyway
 % 	\end{itemize}
+% \item Think carefully before removing variables because of:
+% 	\begin{itemize}
+% 	\item 90\% of the values are missing
+% 	\item Strong correlation between two variables
+% 	\end{itemize}
+% \end{itemize}
 % \end{frame}
-
-
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile] \frametitle{When to Remove Variables: Mostly-Missing Case}
+% 90\% of the values are missing:
+% \begin{itemize}
+% \item Are the values that are present representative or not?
+% \item If the present values are representative, then either (1) remove the variable or (2) impute the values.
+% \item If the present values are non-representative, their presence adds value.
+% \begin{itemize}
+% \item Scenario: donation\_dollars field in a self-reported survey
+% \item Assumption: those who donate a lot are more inclined to report their donation
+% \end{itemize}
+% \item Could also binarize the variable: donation\_flag
+% \end{itemize}
+% 
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile] \frametitle{When to Remove Variables}
+%  Strong correlation between two variables
+% 
+% \begin{itemize}
+% 	\item Inclusion of correlated variables may ``double-count'' a particular aspect of the analysis, depending on the machine learning technique used.
+% 	\item Example: precipitation and people on a beach
+% 	\item Strategy \#1: remove one of the two correlated variables
+% 	\item Strategy \#2: use PCA to transform the variables (beyond scope of course)
+% \end{itemize}
+% \end{frame}
+% 
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% %\begin{frame}[fragile] \frametitle{OLAP and Multidimensional Data Analysis}
+% %
+% %		Whats important are the insights can be gained by looking at data from
+% %		a multidimentional viewpoint.
+% %		The starting point is usually a tabular representation of the data, such 
+% %		as a {\bf fact table}. 
+% %
+% %		Two steps are necessary in order to represent data as a multidimentional 
+% %		array:
+% %			\begin{enumerate}
+% %				\item identification of the dimensions
+% %				\item identification of an attribute that is the focus of the analysis.
+% %			\end{enumerate}
+% %
+% %		The values of an attribute seve as indices into the array for the dimension
+% %		corresponding to the attribute, and the number of attribute values in the size
+% %		of that dimension. 
+% %
+% %		The content of each cell represents the value of a {\bf taget quantity} that
+% %		we are interested in analyzing.
+% %
+% %\end{frame}
+% %
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% %\begin{frame}[fragile] \frametitle{Analyzing Multidimensional Data}
+% %
+% %		The key motivation for taking a multidimensional viewpoiint of data is the 
+% %		importance of aggregating data in various ways. 
+% %
+% %		A multidimensional representation of the data, together with all possible totals
+% %		(aggregates), is known as a {\bf data cube}.
+% %		A data cube may have either more or fewer than three dimensions. A data cube
+% %		is a generalization of what is known in statistical terminology as a 
+% %		{\bf cross-tabulation}.
+% %
+% %		{\bf Dimensionality Reduction and Pivoting:}
+% %		\begin{itemize}
+% %			\item {\bf Aggregation} can be viewed as a form of aggregation.
+% %			\item{\bf Pivoting} refers to aggregating over all dimensions except two. The
+% %			result is a two-dimensional cross tabulation with the two specified dimensions
+% %			as the only remaining dimensions. 
+% %\end{itemize}
+% %
+% %\end{frame}
+% %
+% %
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% %\begin{frame}[fragile] \frametitle{Slicing and Dicing}
+% %
+% %			\begin{itemize}
+% %				\item {\bf Slicing} is selecting a group of cells from the entire 
+% %				multidimensional array by specifying a specific value for one or more
+% %				dimensions.
+% %				\item {\bf Dicing} involves seleccting a subset of cells by specifying a 
+% %				range of attribute values. This is equivalent to defining a subarray
+% %				from the complete array. In practice, both operations can also be accompanied
+% %				by aggregation over some dimensions. 
+% %\end{itemize} 
+% %
+% %\end{frame}
+% %
+% %
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% %\begin{frame}[fragile] \frametitle{Roll-Up and Drill-Down}
+% %
+% %			\begin{itemize}
+% %				\item Categories (attributes) can often be organized as a hierarchical tree or lattice.
+% %							\item For instance, years consist of months and weeks, both of which consist of days.
+% %							\item Locations can be divided into nations, which contains states, which in turn
+% %			contains cities. 
+% %							\item Likewise of products can be further subdivided. For example,
+% %			the product category, furniture, can be subdivided into the subcategories,
+% %			chairs, tables, sofas, etc. 
+% %							\item This hierarchical structure gives rise to  the 
+% %			roll-up and drill-down operations. 
+% %\end{itemize} 
+% %
+% %\end{frame}
+% %
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% %\begin{frame}[fragile] \frametitle{Roll-Up and Drill-Down}
+% %
+% %			\begin{itemize}
+% %
+% %							\item To illustrate, starting with the original
+% %			sales data, which is a multidimensional array with entries for each date,
+% %			we can aggregate {\bf (roll-up)} the sales across all the dates in a month. 
+% %										\item Conversely, given a representation of the data where the times dimensions are
+% %			broken into months, we might want to split the monthly sales totals 
+% %			{\bf (drill-down)} into daily sales. 
+% %
+% %										\item Thus, roll-up and drill-down operations are related to aggregation. 
+% %										\item Notice, 
+% %			however, that they differ from the aggregation operations from last section
+% %because they aggregate cells within a dimension, not across the entire dimension. 
+% %\end{itemize} 
+% %\end{frame}
+% %
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{ML-based Approaches}
+% 	\begin{itemize}
+% 	\item Decision Tree/Random Forest
+% 	\item Gives most important features
+% 	\end{itemize}
+% \begin{lstlisting}
+% from sklearn.datasets import load_breast_cancer
+% from sklearn.ensemble import RandomForestClassifier
+% from sklearn.model_selection import train_test_split
+% 
+% data = load_breast_cancer()        # ships with scikit-learn
+% X_train, X_test, y_train, y_test = train_test_split(
+%     data.data, data.target, random_state=42)
+% model = RandomForestClassifier(random_state=42)
+% model.fit(X_train, y_train)
+% 
+% # Pair each importance with its feature name, sort descending
+% pairs = zip(model.feature_importances_, data.feature_names)
+% for score, name in sorted(pairs, reverse=True)[:4]:
+%     print(round(score, 3), name)
+% 
+% # Output:
+% # 0.172 worst concave points
+% # 0.123 worst area
+% # 0.09 mean concave points
+% # 0.083 mean concavity
+% \end{lstlisting}
+% 
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{frame}[fragile]\frametitle{Recap: The Data Preparation Toolkit}
+% \begin{itemize}
+% \item \textbf{Scaling}: normalization and standardization, so features on different units
+%   and ranges become comparable.
+% \item \textbf{Missing values}: drop, flag, or impute (constant, mean/median/mode, or
+%   model-based).
+% \item \textbf{Binning}: turn a continuous feature into categories, equal-width or
+%   equal-frequency.
+% \item \textbf{Encoding}: turn categories into numbers models can use (one-hot, etc.).
+% \item \textbf{Feature creation \& reduction}: engineer new columns, or cut down to the
+%   ones that actually carry signal.
+% \end{itemize}
+% Same discipline as before: whatever preprocessing you fit on training data must be applied
+% the same way to test data.
+% \end{frame}
+% 
+% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% % \begin{frame}[fragile]\frametitle{Other Approaches}
+% % 	\begin{itemize}
+% % 	\item Principal Component Analysis (PCA)
+% % 	\item Independent Component Analysis (ICA)
+% % 	\item Self Organizing Maps (SOM)
+% % 	\item Auto Encoders
+% % 	\end{itemize}
+% % \end{frame}

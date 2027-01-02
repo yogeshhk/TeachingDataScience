@@ -1,0 +1,204 @@
+% Parts of speech: tags, tag sets, open and closed classes, ambiguity.
+% Shared topic file: every course that inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py; plots are drawn by Code/dscoep/nlp_taggingner/figures.py.
+\providecommand{\coretag}{}
+\input{topic_helpers}
+
+\lecturepart{Parts of speech}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Word Is It?\coretag}
+``The robot can lift the can.''
+\begin{itemize}
+\item The word \emph{can} appears two times. Does it mean the same thing both times?
+\item How did you decide, and how would a program decide?
+\end{itemize}
+In this part:
+\begin{itemize}
+\item what a tag and a tag set are
+\item the few tags that we need for real work
+\item why many common words can take more than one tag
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Tag for Every Token\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, w/.style={draw, minimum height=0.5cm, minimum width=1.05cm, inner sep=1pt},
+  t/.style={draw, dashed, minimum height=0.5cm, minimum width=1.05cm, inner sep=1pt}]
+\foreach \w/\t [count=\i from 0] in {The/DT, robot/NN, can/MD, lift/VB, the/DT, can/NN, ./.} {
+  \node[w] (w\i) at (1.25*\i,0) {\w};
+  \node[t] (t\i) at (1.25*\i,-0.9) {\textbf{\t}};
+  \draw[->] (w\i) -- (t\i);}
+\end{tikzpicture}}
+
+\footnotesize{}The same word, \emph{can}, gets two tags: MD (modal verb) and NN (noun).
+\end{center}
+\begin{itemize}
+\item \textbf{Token:} one word or punctuation mark of the text.
+\item \textbf{Tag:} the word class of that token in this sentence, its \textbf{part of speech} (PoS).
+\item \textbf{Tag set:} the fixed list of tags. The Penn Treebank set is the usual one for English.
+\item \textbf{Tagging:} choosing one tag for each token. It uses the word and the words around it.
+\item Uses: finding names, reading a command (which word is the action?), speech output.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Tags We Need\coretag}
+Penn Treebank tags. A few letters cover most of the daily work.
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Tag & Meaning & Examples \\
+\midrule
+NN, NNS & noun, one or many & robot, bolts \\
+NNP, NNPS & proper noun (a name) & Pune, Infosys \\
+PRP & personal pronoun & it, they \\
+VB, VBD, VBZ & verb: base, past, \emph{he} form & lift, lifted, lifts \\
+VBG, VBN & verb: \emph{-ing}, past participle & lifting, broken \\
+MD & modal verb & can, must \\
+JJ & adjective & heavy, new \\
+RB & adverb & slowly, very \\
+DT & determiner & the, a, some \\
+IN & preposition and similar & of, in, if \\
+TO & the word \emph{to} & to \\
+CD & number & 12, 3.5 \\
+CC & joining word & and, but \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item The first two letters give the family: \texttt{NN} noun, \texttt{VB} verb, \texttt{JJ} adjective, \texttt{RB} adverb.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Open and Closed Classes\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Open class & Closed class \\
+\midrule
+Members & new ones keep coming & a fixed, small list \\
+Examples & noun, verb, adjective, adverb & determiner, preposition, pronoun \\
+New words & \emph{selfie}, \emph{to google} & very rare \\
+A tagger & must guess unseen words & can keep a complete list \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{Content words} (open) carry the topic. \textbf{Function words} (closed) carry the grammar.
+\item The closed words are short and very frequent: \emph{the, of, to, in, and}.
+\item The hard part of tagging is the open class: a word never seen before is usually a noun, a name or a verb.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Tag a Sentence With NLTK\coretag}
+What does a ready-made tagger say about our sentence?
+\begin{itemize}
+\item \lstinline|word_tokenize| splits the text, \lstinline|pos_tag| gives a Penn tag to every token.
+\item It reads the second \emph{can} as a modal verb. That is \textbf{wrong}: it is a noun here.
+\item A tagger is a model with errors. Check its output before you use it.
+\end{itemize}
+\begin{lstlisting}
+>>> import nltk
+>>> s = "The robot can lift the can."
+>>> tags = nltk.pos_tag(nltk.word_tokenize(s))
+>>> tags[:4]
+>>> tags[4:]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Often Does Each Tag Occur?}
+The Treebank sample: news text tagged by people.
+\begin{textside}
+\begin{itemize}
+\item Nouns are the most frequent class. Prepositions, names and determiners follow.
+\item A program that answers NN for everything is right more often than any other single tag.
+\item The sample also marks empty positions as \lstinline|-NONE-|. We remove them.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{tagging_tag_counts}
+\end{pictureside}
+\begin{lstlisting}
+>>> from collections import Counter
+>>> from nltk.corpus import treebank
+>>> pairs = [(w, t) for w, t in treebank.tagged_words()
+...          if t != "-NONE-"]
+>>> len(pairs), len(set(t for w, t in pairs))
+>>> Counter(t for w, t in pairs).most_common(4)
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: How Many Words Are Ambiguous?\coretag}
+In the Treebank sample some words are seen with two or more different tags. Call them \emph{ambiguous}.
+\begin{itemize}
+\item What share of the \textbf{different words} (the vocabulary) is ambiguous? 5, 15 or 50 percent?
+\item What share of the \textbf{running text} (every occurrence counted) is made of such words?
+\item Which of the two numbers matters more to a tagger, and why?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: How Many Words Are Ambiguous?\coretag}
+\begin{block}{Answer}
+About 13 percent of the vocabulary, but about 41 percent of the running text. The ambiguous words are the frequent ones
+(\emph{that, back, set}).
+\end{block}
+\begin{itemize}
+\item The running text matters: it is what the tagger meets every time.
+\item \textbf{Common wrong answer:} the two shares are about equal. Frequent words are ambiguous far more often than rare ones.
+\end{itemize}
+%setup: import collections
+%setup: from nltk.corpus import treebank
+%setup: pairs = [(w.lower(), t) for w, t in treebank.tagged_words() if t != "-NONE-"]
+%setup: words = [w for w, t in pairs]
+%setup: tags = collections.defaultdict(set)
+%setup: for w, t in pairs: tags[w].add(t)
+\begin{lstlisting}
+# tags: dict, lower-case word -> set of its Treebank tags
+# words: every word of the sample, lower-case
+>>> amb = {w for w, t in tags.items() if len(t) > 1}
+>>> print(f"{len(amb) / len(tags):.1%} of the vocabulary")
+>>> share = sum(w in amb for w in words) / len(words)
+>>> print(f"{share:.1%} of the running text")
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Two Sentences With \emph{book}\coretag}
+Both sentences contain the word \emph{book}.
+\begin{enumerate}
+\item I read a good book.
+\item I want to book a flight.
+\end{enumerate}
+\begin{itemize}
+\item Which tag should \emph{book} get in each sentence?
+\item Which tag will \lstinline|nltk.pos_tag| give in each? Write down both guesses.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Two Sentences With \emph{book}\coretag}
+\begin{block}{Answer}
+Correct tags: NN (a thing) and VB (an action). NLTK answers NN in \textbf{both}: it misses the verb after \emph{to}.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``the tagger reads the grammar, so it must give VB''. It only learned likely patterns.
+\item A command such as ``book the slot'' loses its action if the verb is read as a noun.
+\end{itemize}
+\begin{lstlisting}
+>>> import nltk
+>>> for s in ["I read a good book.",
+...           "I want to book a flight."]:
+...     t = nltk.pos_tag(nltk.word_tokenize(s))
+...     print([p for w, p in t if w == "book"])
+\end{lstlisting}
+\end{frame}

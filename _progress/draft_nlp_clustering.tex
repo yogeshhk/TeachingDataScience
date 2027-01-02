@@ -1,0 +1,365 @@
+% Text clustering: similarity, K-means, hierarchical clustering, choosing K. Shared topic file: every course that
+% inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py; plots by Code/dscoep/nlp_classificationclustering/figures.py.
+\providecommand{\coretag}{}
+\input{topic_helpers}
+
+\lecturepart{Clustering}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What If Nobody Gave Us Labels?\coretag}
+Ten thousand complaints arrive, and nobody knows which kinds there are.
+\begin{itemize}
+\item \textbf{Clustering}: put similar texts into the same group, without any labels.
+\item The result is a starting point for a person: read a few texts of each group and give the group a name.
+\item Used for exploring data, grouping news, finding duplicate tickets and building a first list of labels.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Clusters Are Not Classes\coretag}
+\begin{center}
+\begin{tabular}{p{0.24\linewidth}p{0.32\linewidth}p{0.32\linewidth}}
+\toprule
+ & Classification & Clustering \\
+\midrule
+Labels & given, by people & none \\
+Groups & fixed in advance & found from the data \\
+Learning & supervised & unsupervised \\
+Check & compare with true labels & much harder \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item A cluster has a number, not a meaning. The meaning is your reading of it.
+\item The groups depend on the data \emph{and} on your choices: features, distance, number of groups and start.
+\item Two texts can be grouped by topic, by tone, by length or by author. The algorithm does not know what you wanted.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Similar Are Two Texts?\coretag}
+\begin{textside}
+\begin{itemize}
+\item Each text is a point, or an arrow, with one number per word.
+\item \textbf{Cosine similarity} looks at the angle only, so a long and a short text on the same topic are close:
+\[
+\cos(a,b) = \frac{a \cdot b}{\lVert a\rVert\,\lVert b\rVert}
+\]
+\item Worked: $a=(2,1)$, $b=(1,1)$ gives $\frac{3}{\sqrt{5}\sqrt{2}} = 0.95$.
+\item Distance is $1 - \cos$.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\begin{tikzpicture}[font=\footnotesize]
+\draw[->] (0,0) -- (2.6,0) node[below] {``motor''};
+\draw[->] (0,0) -- (0,1.9) node[left, rotate=90, anchor=south east] {``torque''};
+\draw[->, very thick] (0,0) -- (2,1) node[right] {$a$};
+\draw[->, very thick, dashed] (0,0) -- (1.2,1.2) node[above] {$b$};
+\draw (0.9,0.45) arc (26.6:45:1.0);
+\node at (1.25,0.8) {$\theta$};
+\end{tikzpicture}
+
+\scriptsize{}A small angle means similar word use.
+\end{pictureside}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Cosine Similarity in Code}
+Which two of three sentences are closest?
+\begin{itemize}
+\item TF-IDF rows have length 1, so the cosine is also the dot product.
+\item Two sentences that share no word have similarity 0, even if they mean the same.
+\end{itemize}
+\begin{lstlisting}
+>>> from sklearn.feature_extraction.text import TfidfVectorizer
+>>> from sklearn.metrics.pairwise import cosine_similarity
+>>> texts = ['the motor is very hot', 'the motor runs hot',
+...          'this engine overheats']
+>>> X = TfidfVectorizer().fit_transform(texts)
+>>> print(cosine_similarity(X).round(2))
+[[1.   0.54 0.  ]
+ [0.54 1.   0.  ]
+ [0.   0.   1.  ]]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{K-means: Assign, Update, Repeat\coretag}
+\begin{center}
+\includegraphics[width=0.85\linewidth]{textclass_kmeans_steps}
+
+\footnotesize{}Two groups: circles and squares. Crosses are the centres. The first centres are the first two points.
+\end{center}
+\begin{itemize}
+\item Choose $K$ and $K$ starting centres.
+\item \textbf{Assign} each point to the nearest centre. \textbf{Update} each centre to the mean of its points.
+\item Repeat until no point changes its group. The total squared distance never goes up.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{K-means by Hand in NumPy}
+Can we write the two steps ourselves?
+\begin{itemize}
+\item \lstinline|d| holds the distance from every point to both centres. \lstinline|argmin| picks the nearer one.
+\item The centres start at the first two points, as in the picture. Two updates are enough here.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> X = np.array([[1, 1], [1.5, 2], [2, 1.2],
+...               [6, 5], [7, 6], [6.5, 4.2]])
+>>> centres = X[[0, 1]].copy()
+>>> for step in range(3):
+...     d = np.linalg.norm(X[:, None] - centres[None], axis=2)
+...     group = d.argmin(axis=1)
+...     print(group, centres.round(1).tolist())
+...     centres = np.array([X[group == k].mean(axis=0) for k in (0, 1)])
+[0 1 1 1 1 1] [[1.0, 1.0], [1.5, 2.0]]
+[0 0 0 1 1 1] [[1.0, 1.0], [4.6, 3.7]]
+[0 0 0 1 1 1] [[1.5, 1.4], [6.5, 5.1]]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{K-means on Documents\coretag}
+Can K-means find the kind of a document without being told?
+\begin{itemize}
+\item The Brown corpus is a classic collection of American English from 1961, sorted into categories.
+\item We take three: government, religion, romance. The categories are \textbf{not} given to K-means.
+\item The table compares afterwards: romance falls almost wholly in one cluster.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> from nltk.corpus import brown
+>>> from sklearn.cluster import KMeans
+>>> from sklearn.feature_extraction.text import TfidfVectorizer
+>>> ids = brown.fileids(['government', 'religion', 'romance'])
+>>> docs = [' '.join(brown.words(i)) for i in ids]
+>>> kind = pd.Series([brown.categories(i)[0] for i in ids], name='kind')
+>>> vec = TfidfVectorizer(stop_words='english', min_df=2)
+>>> X = vec.fit_transform(docs)
+>>> km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(X)
+>>> print(pd.crosstab(kind, km.labels_).to_string())
+col_0        0   1   2
+kind
+government  28   1   1
+religion     4   0  13
+romance      0  28   1
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Name a Cluster by Its Top Words\coretag}
+What is each cluster about?
+\begin{itemize}
+\item A centre is the average document of its cluster. Its largest numbers are its typical words.
+\item A person reads them and names the group: ``state, tax'' government, ``said, didn'' stories, ``god, church'' religion.
+\item Here stop words are removed on purpose: for a \emph{topic}, ``the'' says nothing.
+\end{itemize}
+%setup: from nltk.corpus import brown
+%setup: from sklearn.cluster import KMeans
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: ids = brown.fileids(['government', 'religion', 'romance'])
+%setup: docs = [' '.join(brown.words(i)) for i in ids]
+%setup: vec = TfidfVectorizer(stop_words='english', min_df=2)
+%setup: X = vec.fit_transform(docs)
+%setup: km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(X)
+\begin{lstlisting}
+# km (3 clusters of Brown documents) and vec are ready
+>>> words = vec.get_feature_names_out()
+>>> for k, centre in enumerate(km.cluster_centers_):
+...     print(k, *words[centre.argsort()[::-1][:5]])
+0 state development year states united
+1 said like ll just didn
+2 god john church christ spirit
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Hierarchical Clustering: a Tree}
+\begin{center}
+\includegraphics[width=0.85\linewidth]{textclass_tree}
+
+\footnotesize{}Four documents of each category. Joined low means similar. Cut the tree at a height to get groups.
+\end{center}
+\begin{itemize}
+\item Start with each document alone, and join the two closest groups again and again.
+\item No number of groups is needed in advance, and the tree shows which groups are near each other.
+\item It compares all pairs, so it suits hundreds or a few thousand texts, not millions.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Cut the Tree in Code}
+What does SciPy give for three groups?
+\begin{itemize}
+\item \lstinline|linkage| builds the tree. \lstinline|'average'| measures the mean distance between two groups.
+\item \lstinline|fcluster| cuts it into 3 groups, numbered from 1.
+\item Compare with K-means: same data, another method, another result.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from nltk.corpus import brown
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: ids = brown.fileids(['government', 'religion', 'romance'])
+%setup: docs = [' '.join(brown.words(i)) for i in ids]
+%setup: kind = pd.Series([brown.categories(i)[0] for i in ids], name='kind')
+%setup: X = TfidfVectorizer(stop_words='english', min_df=2).fit_transform(docs)
+\begin{lstlisting}
+# pd, X (TF-IDF of the Brown documents) and kind are ready
+>>> from scipy.cluster.hierarchy import linkage, fcluster
+>>> tree = linkage(X.toarray(), method='average', metric='cosine')
+>>> groups = fcluster(tree, t=3, criterion='maxclust')
+>>> print(pd.crosstab(kind, groups).to_string())
+col_0        1  2  3
+kind
+government  28  1  1
+religion    17  0  0
+romance     29  0  0
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Many Clusters?}
+\begin{center}
+\includegraphics[width=0.9\linewidth]{textclass_choose_k}
+
+\footnotesize{}The same Brown documents, $K$ from 2 to 6.
+\end{center}
+\begin{itemize}
+\item \textbf{Inertia}, the total squared distance to the centres, always falls when $K$ grows. Look for a bend.
+\item \textbf{Silhouette} compares each point's own group with the nearest other group, from $-1$ to 1.
+\item Here there is no clear bend, and every silhouette is near 0.05: the groups overlap. Then choose $K$ by what is
+useful, and read the texts.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Compute Inertia and Silhouette}
+Do the numbers tell us that there are three kinds of document?
+\begin{itemize}
+\item No. $K = 2$ scores a little higher than $K = 3$, although we took three categories.
+\item A low silhouette is common for text: long documents share many words.
+\end{itemize}
+%setup: from nltk.corpus import brown
+%setup: from sklearn.cluster import KMeans
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: ids = brown.fileids(['government', 'religion', 'romance'])
+%setup: docs = [' '.join(brown.words(i)) for i in ids]
+%setup: X = TfidfVectorizer(stop_words='english', min_df=2).fit_transform(docs)
+\begin{lstlisting}
+# KMeans and X (TF-IDF of the Brown documents) are ready
+>>> from sklearn.metrics import silhouette_score
+>>> for k in [2, 3, 4, 5]:
+...     km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(X)
+...     s = silhouette_score(X, km.labels_, metric='cosine')
+...     print(k, round(km.inertia_, 1), round(s, 3))
+2 66.9 0.061
+3 65.0 0.057
+4 63.8 0.053
+5 62.6 0.052
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: K-means With Another Start\coretag}
+We run K-means on the same documents again and again. Each run picks its first centres at random, and only once
+(\lstinline|n_init=1|).
+\begin{itemize}
+\item Will all runs give the same groups?
+\item If not, which run should we keep?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: K-means With Another Start\coretag}
+\begin{block}{Answer}
+No. K-means stops at the first arrangement it cannot improve, which depends on the start. Keep the run with the
+\textbf{lowest inertia}: \lstinline|n_init=10| does exactly that.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``the algorithm is deterministic, so the result is too''. Only with a fixed
+\lstinline|random_state|.
+\end{itemize}
+%setup: from nltk.corpus import brown
+%setup: from sklearn.cluster import KMeans
+%setup: from sklearn.feature_extraction.text import TfidfVectorizer
+%setup: ids = brown.fileids(['government', 'religion', 'romance'])
+%setup: docs = [' '.join(brown.words(i)) for i in ids]
+%setup: X = TfidfVectorizer(stop_words='english', min_df=2).fit_transform(docs)
+\begin{lstlisting}
+# KMeans and X (TF-IDF of the Brown documents) are ready
+>>> import numpy as np
+>>> for seed in [0, 1, 5]:
+...     km = KMeans(3, init='random', n_init=1, random_state=seed).fit(X)
+...     print(seed, round(km.inertia_, 2), np.bincount(km.labels_))
+0 65.45 [18 37 21]
+1 65.37 [14 32 30]
+5 65.08 [40 28  8]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: Accuracy of Clusters\coretag}
+A student has true categories for the documents and writes:
+
+\lstinline|accuracy_score(true_numbers, km.labels_)|
+
+\smallskip
+The result is 0.03, although the crosstab looks good.
+\begin{itemize}
+\item True numbers: government 0, religion 1, romance 2.
+\item Why is the result so low? What would you compute instead?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: Accuracy of Clusters\coretag}
+\begin{block}{Answer}
+Cluster numbers are arbitrary names. K-means may call government ``2''. Use a score that ignores the names, such as the
+\textbf{adjusted Rand index}: 1 for identical groupings, about 0 for a random one.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``K-means failed''. The grouping is fine, the numbering differs.
+\item Without true labels there is no accuracy at all: only inner measures and reading.
+\end{itemize}
+\begin{lstlisting}
+>>> from sklearn.metrics import accuracy_score, adjusted_rand_score
+>>> true = [0, 0, 0, 1, 1, 1, 2, 2, 2]
+>>> found = [2, 2, 2, 0, 0, 0, 1, 1, 1]
+>>> print(accuracy_score(true, found))
+0.0
+>>> print(adjusted_rand_score(true, found))
+1.0
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: The Same Text Twice}
+A customer pastes a complaint twice into the form, so every word count doubles. We use raw counts, no TF-IDF.
+\begin{itemize}
+\item How far is the new point from the old one with the \textbf{cosine} distance?
+\item And with the \textbf{Euclidean} distance?
+\item Which of the two suits text better?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: The Same Text Twice}
+\begin{block}{Answer}
+Cosine distance 0: the direction is the same. The Euclidean distance equals the length of the original, so a long text
+looks far from itself. For text, cosine is usually the better choice.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``both are 0, it is the same text''.
+\item \lstinline|TfidfVectorizer| scales every row to length 1. Then the two distances rank pairs in the same order.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> a = np.array([2.0, 1.0, 0.0])
+>>> b = 2 * a
+>>> cos = a @ b / (np.linalg.norm(a) * np.linalg.norm(b))
+>>> print(round(1 - cos, 3), round(np.linalg.norm(a - b), 3))
+0.0 2.236
+\end{lstlisting}
+\end{frame}

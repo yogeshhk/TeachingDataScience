@@ -1,0 +1,987 @@
+% Language and ambiguity: levels of language, lexical, syntactic, semantic and pragmatic ambiguity, rules.
+% Shared topic file: every course that inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py. Plots and the Devanagari words (ambiguity_dev_*) are made
+% by Code/dscoep/nlp_languageambiguity/figures.py.
+\providecommand{\coretag}{}
+\input{topic_helpers}
+% A Marathi or Hindi word or sentence, typeset by XeLaTeX into a small PDF (pdfLaTeX cannot shape Devanagari).
+\providecommand{\ambdev}[1]{\raisebox{-0.5em}{\includegraphics[height=1.6em]{ambiguity_dev_#1}}}
+
+\lecturepart{Levels of language}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Sentence, Many Meanings\coretag}
+\begin{center}
+\Large ``I saw the robot with a camera.''
+\end{center}
+\begin{itemize}
+\item Who has the camera: you or the robot?
+\item You probably picked one reading and did not notice the other. A program must see both, and then choose.
+\item \textbf{Ambiguity:} one string of words, more than one meaning.
+\end{itemize}
+The question of this part: \textbf{at which level} of language can a sentence be unclear?
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Levels of Language\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, level/.style={draw, minimum width=3.6cm, minimum height=0.5cm}]
+\foreach \name/\question [count=\i from 0] in {
+  Sound/{which sounds?},
+  Word/{how is the word built?},
+  Sentence/{how do words connect?},
+  Meaning/{what does it say?},
+  Use/{what is wanted here?}}
+  {\node[level] (l\i) at (0,0.65*\i) {\textbf{\name}};
+   \node[anchor=west] at (2.0,0.65*\i) {\question};}
+\draw[->, thick] (-2.1,-0.2) -- (-2.1,2.8) node[midway, above, rotate=90] {needs more context};
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item In linguistics: phonetics and phonology, morphology, syntax, semantics, pragmatics and discourse.
+\item A mistake low down travels up: a wrong word gives a wrong sentence structure, and then a wrong meaning.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Sound: The Same Noise, Other Words}
+\textbf{Phonetics} studies the physical sounds. \textbf{Phonology} studies which differences of sound change the meaning.
+\begin{itemize}
+\item ``ice cream'' and ``I scream'' sound almost the same. Only stress and pause separate them.
+\item ``their'', ``there'' and ``they're'' are one sound and three words.
+\item A speech recogniser hears the sound and must guess the words from the sentence around them.
+\item \textbf{Typed text has no tone of voice.} ``Nice job'' on a maintenance ticket may be praise or complaint.
+\item We work with written text, so sound stays on this one slide.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Words Have Parts: Morphology\coretag}
+A \textbf{morpheme} is the smallest part of a word that carries meaning: un + lady + like.
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Word & Meaning & Parts \\
+\midrule
+\ambdev{ghar} & house & one morpheme \\
+\ambdev{gharat} & in the house & house + in \\
+\ambdev{gharatun} & from inside the house & house + in + from \\
+\ambdev{mulansathi} & for the children & children + for \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{Stem:} what is left after cutting endings. It need not be a word (\emph{studi}).
+\item \textbf{Lemma:} the dictionary form (\emph{study}). \textbf{Root:} the core that a family of words shares.
+\item Marathi puts into one word what English spreads over several.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Stem Is Not Lemma\coretag}
+What is the base form of a word? Two tools, two answers.
+\begin{itemize}
+\item The Porter stemmer cuts endings by fixed rules. The WordNet lemmatizer looks the word up.
+\item The lemmatizer needs the part of speech: \lstinline|v| verb, \lstinline|n| noun, \lstinline|a| adjective.
+\end{itemize}
+\begin{lstlisting}
+>>> from nltk.stem import PorterStemmer, WordNetLemmatizer
+>>> stem = PorterStemmer().stem
+>>> lemma = WordNetLemmatizer().lemmatize
+>>> stem("studies"), lemma("studies", "v")
+('studi', 'study')
+>>> stem("universal"), stem("university")
+('univers', 'univers')
+>>> stem("better"), lemma("better", "a")
+('better', 'good')
+>>> lemma("leaves", "n"), lemma("leaves", "v")
+('leaf', 'leave')
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Word, Two Jobs}
+Can the computer tell the two uses of ``can'' apart?
+\begin{itemize}
+\item A \textbf{part of speech (POS) tag} names the job of a word in this sentence: noun, verb and so on.
+\item Here \lstinline|MD| is a helping verb, \lstinline|NN| a noun, \lstinline|VB| a verb, \lstinline|DT| an article.
+\item The last tag is wrong: the second ``can'' is a tin, so it is a noun.
+\end{itemize}
+\begin{lstlisting}
+>>> import nltk
+>>> words = "The robot can move the can".split()
+>>> for word, tag in nltk.pos_tag(words):
+...     print(word, tag, end=" | ")
+The DT | robot NN | can MD | move VB | the DT | can MD |
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Level\coretag}
+At which level is each one unclear? Choose: sound, word, sentence, meaning or use.
+\begin{enumerate}
+\item A caller says something that may be ``ice cream'' or ``I scream''.
+\item \ambdev{sona}, written alone in Hindi.
+\item ``Check the motor with the meter.''
+\item ``Can you open the gripper?''
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Level: Answers\coretag}
+\begin{enumerate}
+\item \textbf{Sound.} The words differ, the noise is the same.
+\item \textbf{Word.} It is ``gold'' (noun) or ``to sleep'' (verb).
+\item \textbf{Sentence.} Is the meter used for checking, or is it the motor that has a meter?
+\item \textbf{Use.} The words are clear. Is it a question about ability, or a request?
+\end{enumerate}
+\textbf{Common wrong answer:} calling item 3 a word problem. Every word in it is clear; only the links between them are not.
+\end{frame}
+
+\lecturepart{Lexical ambiguity}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Meaning Does This Word Have?\coretag}
+\textbf{Lexical ambiguity:} a single word has more than one meaning.
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Kind & Meaning of the term & Example \\
+\midrule
+Homonymy & unrelated meanings, same spelling & river \emph{bank}, money \emph{bank} \\
+Polysemy & related meanings & human \emph{arm}, robot \emph{arm} \\
+Two parts of speech & noun or verb & a \emph{grip}, to \emph{grip} \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{Word sense:} one of the meanings of a word.
+\item \textbf{Word sense disambiguation (WSD):} picking the sense that fits the sentence.
+\item People do this without effort, because we know the world. A program has only the text.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Same Problem in Marathi and Hindi\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{llll}
+\toprule
+Word & Language & One use & Another use \\
+\midrule
+\ambdev{sona} & Hindi & \ambdev{sona_gold} (bought gold) & \ambdev{sona_sleep} (wants to sleep) \\
+\ambdev{kar} & Marathi & \ambdev{kar_work} (do the work) & \ambdev{kar_tax} (paid the tax) \\
+\ambdev{paan} & Marathi & \ambdev{paan_tree} (leaf of a tree) & \ambdev{paan_book} (page of a book) \\
+\ambdev{kal} & Hindi & \ambdev{kal_past} (yesterday) & \ambdev{kal_future} (tomorrow) \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item In every row the \textbf{other words} settle the meaning: the verb, the object or the tense.
+\item For \ambdev{kal} only the tense of the verb tells yesterday from tomorrow.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Senses Are Organised: WordNet\coretag}
+\textbf{WordNet} is a large English dictionary made for programs. A \textbf{synset} is a set of words with one meaning.
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw, align=center, inner sep=3pt}]
+\node[box] (w) at (0,0) {the word \textbf{arm}};
+\node[box] (a) at (-2.8,-1.1) {arm.n.01\\a human limb};
+\node[box] (b) at (0,-1.1) {arm.n.02\\like a human arm};
+\node[box] (c) at (2.8,-1.1) {weapon.n.01\\used in fighting};
+\node[box, dashed] (p) at (-2.8,-2.4) {forearm, elbow};
+\node[box, dashed] (h) at (0,-2.4) {projection};
+\draw[->] (w) -- (a); \draw[->] (w) -- (b); \draw[->] (w) -- (c);
+\draw[->, dashed] (a) -- node[right] {parts} (p);
+\draw[->, dashed] (b) -- node[right] {is a} (h);
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item \textbf{Hypernym:} the broader word (``is a''). \textbf{Meronym:} a part of it. \textbf{Hyponym:} a narrower word.
+\item A robot arm is the second sense. The name \lstinline|arm.n.02| reads: word, noun, sense number.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Many Senses?\coretag}
+\begin{textside}
+Common words have the most senses.
+\begin{itemize}
+\item ``robot'' has one sense, ``run'' has dozens.
+\item A program that meets ``run'' in a log has to pick one.
+\item Very fine senses are hard even for people to tell apart.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{ambiguity_sense_counts}
+\end{pictureside}
+\begin{lstlisting}
+>>> from nltk.corpus import wordnet as wn
+>>> for word in ["robot", "arm", "run"]:
+...     print(word, len(wn.synsets(word)))
+robot 1
+arm 8
+run 57
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Read the Senses}
+What are the senses of ``bug'' as a noun?
+\begin{itemize}
+\item \lstinline|synsets(word, "n")| gives the noun senses, most frequent first.
+\item \lstinline|definition()| is a short text that explains one sense.
+\item In an engineering report we nearly always want the second one, not the first.
+\end{itemize}
+\begin{lstlisting}
+>>> from nltk.corpus import wordnet as wn
+>>> for sense in wn.synsets("bug", "n")[:3]:
+...     print(sense.name(), sense.definition()[:44])
+bug.n.01 general term for any insect or similar cree
+bug.n.02 a fault or defect in a computer program, sys
+bug.n.03 a small hidden microphone; for listening sec
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose a Sense: The Lesk Method\coretag}
+\textbf{Lesk:} pick the sense whose definition shares the most words with the sentence. Does it work?
+\begin{itemize}
+\item ``Money'' in the sentence should point to the financial institution.
+\item It picks a \emph{coin box}: that definition happens to contain ``money''.
+\item The method counts shared words. It understands none of them.
+\end{itemize}
+\begin{lstlisting}
+>>> from nltk.wsd import lesk
+>>> words = "I went to the bank to deposit money".split()
+>>> sense = lesk(words, "bank", "n")
+>>> sense.name()
+'savings_bank.n.02'
+>>> sense.definition()
+'a container (usually with a slot in the top) for keeping money at home'
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Lesk on Robot Sentences}
+Is the failure on ``bank'' bad luck? Try two sentences from a robot lab.
+\begin{itemize}
+\item The first should be the computer fault, the second the robot's limb.
+\item We get a germ and a shirt sleeve.
+\item Definitions are too short to overlap with real sentences. Small words such as ``in'' decide by accident.
+\end{itemize}
+\begin{lstlisting}
+>>> from nltk.wsd import lesk
+>>> s1 = "there is a bug in the robot program"
+>>> s2 = "the robot arm picked up the part"
+>>> lesk(s1.split(), "bug", "n").name()
+'microbe.n.01'
+>>> lesk(s2.split(), "arm", "n").name()
+'sleeve.n.01'
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: They Can Fish\coretag}
+\begin{center}
+\Large ``They can fish.''
+\end{center}
+\begin{enumerate}
+\item Write two different meanings.
+\item For each meaning, give the part of speech of ``can'' and of ``fish''.
+\item Which one will a POS tagger choose?
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: They Can Fish, Answer\coretag}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Meaning & ``can'' & ``fish'' \\
+\midrule
+They are able to catch fish. & helping verb & main verb \\
+They put fish into tins. & main verb & noun \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item NLTK's tagger gives \lstinline|PRP MD VB|: the first meaning, because it is far more common in its training text.
+\item \textbf{Reason:} a tagger picks the likely reading. It does not report that there were two.
+\item \textbf{Common wrong answer:} ``the sentence has one meaning and the tagger found it''.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: The Coin Box\coretag}
+Lesk chose ``a container for keeping money at home'' for
+\begin{center}
+``I went to the bank to deposit money.''
+\end{center}
+\begin{enumerate}
+\item Why did this sense win?
+\item The definition of the right sense is ``a financial institution that accepts deposits and channels the money into lending activities''. Which word should have matched?
+\item Name one change that would help.
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: The Coin Box, Answer\coretag}
+\begin{itemize}
+\item \textbf{Result:} Lesk counts exact words that the sentence and a definition share. Both senses share ``money'', and common words such as ``to'' and ``the'' can count too, so the tie is broken by accident.
+\item \textbf{The missed match:} ``deposit'' in the sentence, ``deposits'' in the definition. Without lemmas these are two different words.
+\item \textbf{A change:} lemmatize both sides, drop common words, and add example sentences to each sense.
+\item \textbf{Common wrong answer:} ``WordNet has no financial sense''. It does; Lesk did not choose it.
+\end{itemize}
+\end{frame}
+
+\lecturepart{Syntactic ambiguity}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Do the Words Connect?\coretag}
+\textbf{Syntactic ambiguity:} every word is clear, but the sentence has more than one structure.
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize]
+\foreach \word/\x in {I/0, saw/0.8, the/1.6, robot/2.5, with/3.4, a/4.1, camera/5.0}
+  \node (\word) at (\x,0) {\word};
+\draw[->, thick] (with.north) .. controls +(0,0.9) and +(0,0.9) .. (saw.north) node[midway, above] {reading A: saw with it};
+\draw[->, thick, dashed] (with.south) .. controls +(0,-0.6) and +(0,-0.6) .. (robot.south) node[midway, below] {reading B: robot has it};
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item The phrase ``with a camera'' is a \textbf{prepositional phrase (PP)}.
+\item Where it hangs is the \textbf{PP attachment} problem. It is the classic case of structural ambiguity.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Two Readings, Two Trees\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, level distance=16pt, sibling distance=2pt]
+\Tree [.S [.NP I ] [.VP [.VP saw [.NP \edge[roof]; {the robot} ] ] [.PP \edge[roof]; {with a camera} ] ] ]
+\begin{scope}[xshift=4.5cm]
+\Tree [.S [.NP I ] [.VP saw [.NP [.NP \edge[roof]; {the robot} ] [.PP \edge[roof]; {with a camera} ] ] ] ]
+\end{scope}
+\end{tikzpicture}}
+
+A: I used the camera. \hspace{1.5em} B: The robot carries the camera.
+\end{center}
+\begin{itemize}
+\item A \textbf{parse tree} shows which words form a group. S sentence, NP noun phrase, VP verb phrase.
+\item In A the PP joins the verb phrase. In B it joins the noun phrase.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{``And'' Also Has Two Readings\coretag}
+\begin{center}
+``old robot arms and grippers''
+\end{center}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{ll}
+\toprule
+Grouping & What is old? \\
+\midrule
+[old [robot arms and grippers]] & both the arms and the grippers \\
+{[old robot arms] and [grippers]} & the arms only \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{Coordination ambiguity:} which words does ``and'' join?
+\item It matters for a work order: replace all old parts, or only the old arms?
+\item Marathi and Hindi often use a case ending, which can remove such doubt. In
+\ambdev{durbin_a} the ending for ``with'' points to the verb, and
+\ambdev{durbin_b} names the man who has the binoculars.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Garden Path Sentences}
+\begin{center}
+\Large ``The horse raced past the barn fell.''
+\end{center}
+\begin{itemize}
+\item Most readers stumble at ``fell''. We first read ``raced'' as the main verb.
+\item The other structure: the horse \emph{that was raced} past the barn fell.
+\item A \textbf{garden path sentence} leads the reader into the wrong structure and forces a second try.
+\item Programs that read left to right and keep only one guess have the same trouble.
+\item The lesson: do not throw away the second structure too early.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Write the Grammar\coretag}
+Which rules allow both readings?
+\begin{itemize}
+\item A \textbf{context-free grammar (CFG)} rewrites one symbol into others: \lstinline|S -> NP VP|.
+\item The two rules that cause the ambiguity are the ones that end in \lstinline|PP|.
+\end{itemize}
+\begin{lstlisting}
+>>> import nltk
+>>> grammar = nltk.CFG.fromstring("""
+... S -> NP VP
+... NP -> 'I' | Det N | NP PP
+... VP -> V NP | VP PP
+... PP -> P NP
+... Det -> 'the' | 'a'
+... N -> 'robot' | 'camera'
+... V -> 'saw'
+... P -> 'with'
+... """)
+>>> len(grammar.productions())
+11
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Parse: The Computer Finds Both\coretag}
+\begin{itemize}
+\item A \textbf{parser} finds all trees that the grammar allows for a sentence.
+\item It returns two, in brackets. It cannot say which one you meant.
+\end{itemize}
+%setup: import nltk
+%setup: grammar = nltk.CFG.fromstring("""
+%setup: S -> NP VP
+%setup: NP -> 'I' | Det N | NP PP
+%setup: VP -> V NP | VP PP
+%setup: PP -> P NP
+%setup: Det -> 'the' | 'a'
+%setup: N -> 'robot' | 'camera'
+%setup: V -> 'saw'
+%setup: P -> 'with'
+%setup: """)
+\begin{lstlisting}
+# nltk and grammar (the rules on the last slide) are ready
+>>> parser = nltk.ChartParser(grammar)
+>>> words = "I saw the robot with a camera".split()
+>>> for tree in parser.parse(words):
+...     print(tree[1].pformat(margin=40))
+(VP
+  (VP (V saw) (NP (Det the) (N robot)))
+  (PP (P with) (NP (Det a) (N camera))))
+(VP
+  (V saw)
+  (NP
+    (NP (Det the) (N robot))
+    (PP (P with) (NP (Det a) (N camera)))))
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Ambiguity Multiplies}
+\begin{textside}
+Add one more PP each time:
+\begin{itemize}
+\item ``\ldots with a camera''
+\item ``\ldots on the table''
+\item ``\ldots near the box''
+\end{itemize}
+The number of trees grows much faster than the sentence. A long sentence can have hundreds.
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{ambiguity_parse_counts}
+\end{pictureside}
+\begin{lstlisting}
+>>> import nltk
+>>> rules = """S -> NP VP
+... NP -> 'I' | N | NP P NP
+... VP -> V NP | VP P NP
+... N -> 'robot' | 'camera' | 'table'
+... V -> 'saw'
+... P -> 'with' | 'on'"""
+>>> parser = nltk.ChartParser(nltk.CFG.fromstring(rules))
+>>> words = "I saw robot with camera on table".split()
+>>> len(list(parser.parse(words)))
+5
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Dependencies: Who Points to Whom\coretag}
+spaCy shows structure as arrows: each word points to its \textbf{head}.
+\begin{itemize}
+\item \lstinline|dep_| is the kind of link, \lstinline|head| the word it hangs on.
+\item ``with'' hangs on ``saw'': spaCy chose reading A, and only that one.
+\end{itemize}
+\begin{lstlisting}
+>>> import spacy
+>>> nlp = spacy.load("en_core_web_sm")
+>>> doc = nlp("I saw the robot with a camera")
+>>> for t in doc:
+...     print(t.text, t.dep_, t.head.text, end=" | ")
+I nsubj saw | saw ROOT saw | the det robot | robot dobj saw | with prep saw | a det camera | camera pobj with |
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{When the Parser Is Wrong\coretag}
+``The robot picked the part with the crack.'' The \emph{part} has the crack.
+\begin{itemize}
+\item spaCy hangs ``with'' on ``picked'', as if the crack were the robot's tool.
+\item A statistical parser follows what is usual after ``picked'', not what is possible in a workshop.
+\item Test a parser on sentences from \textbf{your} domain before you trust it.
+\end{itemize}
+\begin{lstlisting}
+>>> import spacy
+>>> nlp = spacy.load("en_core_web_sm")
+>>> for thing in ["gripper", "crack"]:
+...     doc = nlp(f"The robot picked the part with the {thing}")
+...     print(thing, "->", doc[5].head.text)
+gripper -> picked
+crack -> picked
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Draw Both Readings\coretag}
+\begin{center}
+\Large ``The technician checked the motor with the meter.''
+\end{center}
+\begin{enumerate}
+\item Draw two small trees, or two arrows from ``with''.
+\item Say each reading in plain words.
+\item Which one does a person assume, and why?
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Draw Both Readings: Answer\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, level distance=16pt, sibling distance=2pt]
+\Tree [.VP [.VP checked [.NP \edge[roof]; {the motor} ] ] [.PP \edge[roof]; {with the meter} ] ]
+\begin{scope}[xshift=4cm]
+\Tree [.VP checked [.NP [.NP \edge[roof]; {the motor} ] [.PP \edge[roof]; {with the meter} ] ] ]
+\end{scope}
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item \textbf{Left:} she used the meter to check. \textbf{Right:} the motor that has the meter was checked.
+\item We prefer the left one: a meter is a tool for checking. That is knowledge of the world, not of grammar.
+\item \textbf{Common wrong answer:} ``only one tree is grammatical''. Both are.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: The Old Man the Boats\coretag}
+\begin{center}
+\Large ``The old man the boats.''
+\end{center}
+A tool reports: ``man'' is a noun, ``boats'' is a second noun, and there is no verb.
+\begin{enumerate}
+\item Which word did the tool read wrongly?
+\item What does the sentence mean?
+\item Why is the tool's reading so tempting?
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: The Old Man the Boats, Answer\coretag}
+\begin{itemize}
+\item \textbf{The bug:} ``man'' is the \textbf{verb}, ``to man'' means to work as the crew.
+\item \textbf{Meaning:} old people are the crew of the boats. ``The old'' is the subject.
+\item \textbf{Reason:} ``old man'' is a very common pair, so both readers and taggers grab it.
+\item NLTK tags \lstinline|man| as a noun, and spaCy's small model finds no verb either.
+\item \textbf{Common wrong answer:} ``the sentence is not grammatical''. It is.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: How Many Trees?}
+\begin{center}
+``I saw the robot with a camera on the table near the box.''
+\end{center}
+The grammar has the two rules that let a PP join a noun phrase or a verb phrase.
+\begin{enumerate}
+\item One PP gave 2 trees, two PPs gave 5.
+\item Guess the number for three PPs: 6, 8, 14 or 32?
+\item What does this mean for a parser that lists every tree of a long report?
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: How Many Trees? Answer}
+\begin{itemize}
+\item \textbf{Result:} 14 trees. With four PPs there are 42, with five 132.
+\item \textbf{Reason:} each new PP can attach to several earlier places, and earlier choices limit later ones. These counts are the \textbf{Catalan numbers}.
+\item \textbf{So:} listing every tree is not practical. A parser scores trees and keeps the best few.
+\item \textbf{Common wrong answer:} 8, from doubling. The growth is faster than doubling here.
+\end{itemize}
+\end{frame}
+
+\lecturepart{Meaning and use}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Clear Words, Clear Grammar, Unclear Meaning\coretag}
+\textbf{Semantic ambiguity:} the meaning is open even when words and structure are settled.
+\begin{center}
+``Every operator checked a machine.''
+\end{center}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{ll}
+\toprule
+Reading & What is true \\
+\midrule
+one machine for all & all operators checked the same machine \\
+one machine each & each operator checked some machine \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{Scope:} which of ``every'' and ``a'' is decided first.
+\item ``Every sensor did not fail'': none failed, or not all failed?
+\item Punctuation can flip a meaning in Hindi:
+\ambdev{roko_a} (do not stop, let go) and \ambdev{roko_b} (stop, do not let go).
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Does ``It'' Point To?\coretag}
+\textbf{Coreference:} two expressions that name the same thing. A pronoun needs its partner (its \textbf{antecedent}).
+\begin{center}
+``The robot put the box on the table because \textbf{it} was full.''
+\end{center}
+\begin{itemize}
+\item ``it'' could be the robot, the box or the table. Only knowledge of the world decides.
+\item Marathi gives a clue that English does not:
+\end{itemize}
+\begin{center}
+\ambdev{peti}
+\end{center}
+\begin{itemize}
+\item The sentence says: the robot lifted the box because it was light.
+\ambdev{ti} is feminine and matches \ambdev{petiword} (box), not \ambdev{robotword} (robot), which takes \ambdev{to}.
+\item A translator into English loses this clue: both become ``it''.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Is Wanted? Pragmatics\coretag}
+\textbf{Pragmatics:} what the speaker wants in this situation, beyond the literal words.
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{ll}
+\toprule
+Said & Wanted \\
+\midrule
+``Can you move the arm?'' & move the arm \\
+``It is hot near the motor.'' & check or cool the motor \\
+\ambdev{pen} (do you have a pen?) & give me a pen \\
+\ambdev{door} (can you close the door?) & close the door \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{Speech act:} what a sentence \emph{does}: ask, order, warn, promise.
+\item A robot that answers ``Yes, I can'' has heard the words and missed the request.
+\item \textbf{Discourse} is meaning across sentences: what was said before changes what ``the part'' means.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Scope as Code}
+The two readings of ``every operator checked a machine'' are two different expressions.
+\begin{itemize}
+\item \lstinline|all| and \lstinline|any| play the parts of ``every'' and ``a''. Their order is the scope.
+\item Here each operator checked something, but no machine was checked by all.
+\end{itemize}
+\begin{lstlisting}
+>>> done = {"Asha": {"M1"}, "Ravi": {"M2"}}
+>>> machines = ["M1", "M2"]
+>>> all(any(m in done[p] for m in machines) for p in done)
+True
+>>> any(all(m in done[p] for p in done) for m in machines)
+False
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Simple Pronoun Rule Fails}
+Rule: ``it'' means the nearest noun before it. Is that enough?
+\begin{itemize}
+\item \lstinline|NN| marks a noun. The rule takes the last one before ``it''.
+\item The rule answers ``table'' for both sentences. For ``light'' we mean the box.
+\end{itemize}
+\begin{lstlisting}
+>>> import nltk
+>>> def antecedent(text):
+...     words = text.split()
+...     tags = nltk.pos_tag(words[:words.index("it")])
+...     return [w for w, t in tags if t == "NN"][-1]
+>>> s = "The robot put the box on the table because it was "
+>>> antecedent(s + "full"), antecedent(s + "light")
+('table', 'table')
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Big or Small?\coretag}
+\begin{enumerate}
+\item ``The trophy does not fit in the suitcase because it is too big.'' What is ``it''?
+\item Change ``big'' to ``small''. What is ``it'' now?
+\item Could a rule based on grammar alone answer both?
+\end{enumerate}
+Such sentence pairs are called \textbf{Winograd schemas}.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Big or Small? Answer\coretag}
+\begin{itemize}
+\item \textbf{Result:} too big, ``it'' is the trophy. Too small, ``it'' is the suitcase.
+\item \textbf{Reason:} one word changes and the grammar stays the same, so only knowledge of sizes and containers can decide.
+\item \textbf{So:} a grammar rule cannot get both. A rule can be right on one sentence by luck.
+\item \textbf{Common wrong answer:} ``it is always the nearest noun''. That gives ``suitcase'' both times.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Name the Type\coretag}
+Lexical, syntactic, semantic or pragmatic?
+\begin{enumerate}
+\item The plant was shut down.
+\item Visiting relatives can be boring.
+\item Every student read a book.
+\item Could you switch off the conveyor?
+\item The chip is damaged.
+\item Police shot the man with the gun.
+\item All the motors were not tested.
+\item Is there a spanner in your bag?
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Name the Type: Answers\coretag}
+\begin{enumerate}
+\item \textbf{Lexical:} a factory or a living plant.
+\item \textbf{Syntactic:} going to visit them, or relatives who visit.
+\item \textbf{Semantic:} one book for all, or one each.
+\item \textbf{Pragmatic:} a request, in the form of a question.
+\item \textbf{Lexical:} a microchip, or a piece broken off.
+\item \textbf{Syntactic:} who had the gun.
+\item \textbf{Semantic:} none tested, or not all tested.
+\item \textbf{Pragmatic:} usually ``lend me the spanner''.
+\end{enumerate}
+\textbf{The test:} change the word list for a lexical doubt, the grouping for a syntactic one, the situation for a pragmatic one.
+\end{frame}
+
+\lecturepart{Resolving with rules}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Can We Decide With Rules?\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, step/.style={draw, align=center, minimum width=2.1cm, minimum height=0.9cm}]
+\node[step] (a) at (0,0) {context\\words};
+\node[step] (b) at (2.9,0) {preference\\knowledge};
+\node[step, dashed] (c) at (5.8,0) {ask\\back};
+\draw[->] (a) -- node[above] {unsure} (b);
+\draw[->] (b) -- node[above] {unsure} (c);
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item \textbf{Context rules:} ``money'' near ``bank'' means the financial sense.
+\item \textbf{Preferences:} a crack belongs to a part, a gripper is a tool of the robot.
+\item \textbf{Ask back:} if the rules do not decide, say so and ask. For a robot that moves, this is often the safest choice.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Where Rules Stop\coretag}
+\begin{itemize}
+\item \textbf{Good:} clear to read, no training data, predictable, easy to correct. Useful for a small command set.
+\item \textbf{Coverage:} people say the same thing in endless ways. Each new phrase needs a new rule.
+\item \textbf{Conflicts:} two rules can both match, and their order decides the answer.
+\item \textbf{World knowledge:} nobody can write down that every box, crack and trophy behaves as it does.
+\item \textbf{Mixed language:} ``motor \ambdev{gharat} thev'' breaks English and Marathi rules alike.
+\end{itemize}
+This is why most systems today learn from data, and keep a few rules for the dangerous commands.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Learned Systems Decide}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Approach & Uses & Weak point \\
+\midrule
+Rules & words and patterns we write & coverage \\
+Statistics & counts from tagged text & needs tagged data \\
+Neural models & context of every word at once & hard to explain \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item All three still need the context. None of them can guess from a single word.
+\item A large language model usually picks a sensible reading. It rarely says that there was a second one.
+\item For a safety command, ask it to list the readings, or ask the user.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Rule 1: Context Words\coretag}
+Give each sense a list of clue words, and count which list matches.
+\begin{itemize}
+\item \lstinline|&| is the overlap of two sets; \lstinline|max| takes the sense with most clues.
+\item It returns \lstinline|None| when no clue is present, and does not guess.
+\end{itemize}
+\begin{lstlisting}
+>>> clues = {"fault": {"program", "code", "software"},
+...          "insect": {"leaf", "crawl", "bite"}}
+>>> def sense(text):
+...     words = set(text.lower().split())
+...     score = {s: len(words & c) for s, c in clues.items()}
+...     best = max(score, key=score.get)
+...     return best if score[best] else None
+>>> sense("there is a bug in the robot program")
+'fault'
+>>> print(sense("I found a bug today"))
+None
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Rule 2: Preferences for Attachment\coretag}
+Who owns the ``with'' phrase? Use what we know about the thing.
+\begin{itemize}
+\item A short list says which things a robot uses as tools and which are features of a part.
+\item This is a hand-made knowledge base. It is only as good as its list.
+\end{itemize}
+\begin{lstlisting}
+>>> tools = {"gripper", "camera", "magnet"}
+>>> features = {"crack", "hole", "label"}
+>>> def attach(thing):
+...     if thing in tools:
+...         return "verb (used to do it)"
+...     if thing in features:
+...         return "noun (belongs to it)"
+...     return "ask"
+>>> attach("crack"), attach("camera"), attach("sticker")
+('noun (belongs to it)', 'verb (used to do it)', 'ask')
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Rule 3: Ask Back\coretag}
+When two objects match the command, do not choose. Ask.
+\begin{itemize}
+\item The robot knows which things are in view.
+\item One match: act. No match: say so. Several matches: ask which one.
+\end{itemize}
+\begin{lstlisting}
+>>> seen = ["red box", "blue box", "table"]
+>>> def obey(noun):
+...     found = [x for x in seen if x.endswith(noun)]
+...     if len(found) == 1:
+...         return f"Moving the {found[0]}."
+...     if not found:
+...         return f"I see no {noun}."
+...     return f"Which one: {' or '.join(found)}?"
+>>> print(obey("box"), obey("table"), sep="\n")
+Which one: red box or blue box?
+Moving the table.
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Is Safer? Guess or Ask}
+A voice command says ``Lower the arm onto the part.'' Two arms and two parts are in view.
+\begin{enumerate}
+\item Option A: choose the nearest pair and move at once.
+\item Option B: ask which arm and which part.
+\item Option C: choose, say what will happen, and wait for ``yes''.
+\end{enumerate}
+Which would you build, and when would you switch?
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Is Safer? Answer}
+\begin{itemize}
+\item \textbf{Result:} C when one reading is much more likely; B when the readings are close.
+\item \textbf{Reason:} a wrong move can damage a part or hurt a person, while a question costs a few seconds.
+\item Asking about everything makes people stop reading the questions, so ask only when it matters.
+\item \textbf{Common wrong answer:} ``A, because the model is usually right''. Usually is not enough for motion.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Should the Robot Ask?\coretag}
+A worker says to a mobile robot:
+\begin{center}
+\Large ``Take the box to the man with the trolley.''
+\end{center}
+One man has a trolley beside him. Another man stands next to an empty trolley.
+\begin{enumerate}
+\item Name the two things that can be unclear.
+\item Write the question the robot should ask, in one short sentence.
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Should the Robot Ask? Answer\coretag}
+\begin{itemize}
+\item \textbf{Unclear:} is the trolley \emph{how} to take the box, or does it \emph{identify} the man? And if it identifies him, which man?
+\item \textbf{A good question:} ``Should I use the trolley, or go to the man who has one?''
+\item It offers the readings as choices, so the answer is short.
+\item \textbf{Common wrong answer:} ``Please repeat.'' The same words come back, with the same two meanings.
+\end{itemize}
+\end{frame}
+
+\lecturepart{Revision}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Tool When?\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+I want to & Use & Watch out for \\
+\midrule
+cut words to a base form & stemmer & stems that are not words \\
+get the dictionary form & lemmatizer & needs the part of speech \\
+tag the job of a word & \texttt{nltk.pos\_tag}, spaCy & the likely reading only \\
+list the senses of a word & WordNet & very fine senses \\
+choose a sense & clue words, Lesk & short definitions, accidents \\
+find all structures & CFG with a chart parser & number of trees explodes \\
+get one structure fast & spaCy dependencies & wrong on rare cases \\
+find what ``it'' means & world knowledge, models & nearest noun is not enough \\
+act on a command & ask back & do not guess on motion \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Question Bank}
+No computer. Say the answer and the reason.
+\begin{enumerate}
+\item Is ``flies'' in ``Time flies like an arrow'' a noun or a verb? Give a second reading.
+\item Why do \emph{universal} and \emph{university} get the same stem?
+\item Which WordNet relation joins ``wheel'' and ``car''?
+\item Give one Marathi or Hindi word with two meanings, and a sentence for each.
+\item How many trees does ``I saw the man on the hill'' get with our grammar rules?
+\item Give a sentence that has two readings only because of a pause.
+\item Why can a rule not solve the trophy and suitcase pair?
+\item A chatbot answers ``Yes'' to ``Do you know the time?''. Which level failed?
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Question Bank: Short Answers}
+\begin{enumerate}
+\item A verb in the proverb. As a noun: ``time flies'' are insects that like an arrow.
+\item The stemmer cuts endings by rule and does not know the meanings.
+\item Meronymy: a wheel is a part of a car.
+\item For example \ambdev{sona}: gold, and to sleep.
+\item Two: the hill can belong to the seeing or to the man.
+\item \ambdev{roko_a} against \ambdev{roko_b}.
+\item The grammar is the same in both; only facts about size differ.
+\item Pragmatics: the question asks for the time, not about knowledge.
+\end{enumerate}
+\end{frame}

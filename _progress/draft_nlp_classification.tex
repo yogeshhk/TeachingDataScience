@@ -1,0 +1,332 @@
+% Text classification: the task and Naive Bayes. Shared topic file: every course that inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py; plots by Code/dscoep/nlp_classificationclustering/figures.py.
+\providecommand{\coretag}{}
+\input{topic_helpers}
+
+\lecturepart{The task}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Who Reads All These Messages?\coretag}
+A service desk receives thousands of short messages every day. Somebody must decide, for each one:
+\begin{itemize}
+\item Is it spam?
+\item Is the customer happy or angry?
+\item Which team should answer it: billing, delivery, repair?
+\end{itemize}
+\textbf{Text classification}: give each text one label from a list that is fixed in advance.
+
+We build a program that learns this from labelled examples, and then we check where it fails.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Kinds of Labels}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Kind & Each text gets & Example \\
+\midrule
+Binary & one of two labels & spam or not spam \\
+Multi-class & one of many labels & the department that should answer \\
+Multi-label & any number of labels & hashtags of a post \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item The list of labels is a design decision. A label that is missing can never be predicted.
+\item Two people must agree on a label. If they do not, no model can learn the difference.
+\item Write a short rule for each label before you label the data.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Pipeline: Labels, Features, Split\coretag}
+\begin{center}
+\adjustbox{width=0.98\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw, rounded corners=2pt, align=center, minimum height=0.9cm,
+minimum width=1.9cm, inner sep=2pt}]
+\node[box] (data) at (0,0) {labelled\\texts};
+\node[box] (train) at (2.6,0.75) {training part\\(75\%)};
+\node[box] (test) at (2.6,-0.75) {test part\\(25\%)};
+\node[box] (feat) at (5.2,0.75) {features:\\words to numbers};
+\node[box] (model) at (7.8,0.75) {learn\\the model};
+\node[box] (score) at (7.8,-0.75) {score on\\unseen texts};
+\draw[->] (data.east) -- (train.west);
+\draw[->] (data.east) -- (test.west);
+\draw[->] (train) -- (feat);
+\draw[->] (feat) -- (model);
+\draw[->] (model) -- (score);
+\draw[->, dashed] (test) -- (score);
+\end{tikzpicture}}
+
+\footnotesize{}The test part takes no part in learning. It only gives marks.
+\end{center}
+\begin{itemize}
+\item A \textbf{feature} is a number that describes a text, for example how often the word ``free'' occurs.
+\item Learning adjusts the model until its answers on the training part match the labels.
+\item The vocabulary is also learned, so it comes from the training part only.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Write Rules, or Learn Them?}
+\begin{center}
+\begin{tabular}{p{0.2\linewidth}p{0.34\linewidth}p{0.34\linewidth}}
+\toprule
+ & Rules by hand & Learned from examples \\
+\midrule
+Needs & an expert's time & labelled texts \\
+Good when & the signal is exact: a part number, an order code & the signal is spread over many words \\
+Explains itself & yes, read the rule & partly, read the weights \\
+Fails when & people find new words & new texts differ from the training texts \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item Real systems often use both: rules for the sure cases, a model for the rest.
+\item Always write the simple rule first. It is the \textbf{baseline} that a model has to beat.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Our Data: SMS Messages\coretag}
+How many of the messages are spam?
+\begin{itemize}
+\item The SMS Spam Collection is a well known public set of real text messages, each marked \texttt{ham} or \texttt{spam}.
+\item The file has no header line, and \lstinline|quoting=3| keeps quote marks as ordinary text.
+\item The classes are very unequal. Remember this number.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> sms = pd.read_csv('sms.tsv', sep='\t', names=['label', 'text'],
+...                   quoting=3)
+>>> sms.shape
+(5574, 2)
+>>> sms.label.value_counts().to_dict()
+{'ham': 4827, 'spam': 747}
+>>> print(sms.text[2][:52])
+Free entry in 2 a wkly comp to win FA Cup final tkts
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Baseline: a Keyword Rule\coretag}
+How well does a rule of three words find spam?
+\begin{itemize}
+\item \textbf{Precision}: of the messages called spam, the share that is spam.
+\item \textbf{Recall}: of all spam messages, the share that was found.
+\item The rule misses more than half of the spam: spammers use many other words.
+\end{itemize}
+%setup: import pandas as pd
+%setup: sms = pd.read_csv('sms.tsv', sep='\t', names=['label', 'text'], quoting=3)
+\begin{lstlisting}
+# sms (columns label, text) is ready
+>>> from sklearn.metrics import precision_score, recall_score
+>>> words = 'free|win|prize'
+>>> rule = sms.text.str.contains(words, case=False)
+>>> truth = sms.label == 'spam'
+>>> print(round((rule == truth).mean(), 3))
+0.903
+>>> print(round(precision_score(truth, rule), 3))
+0.721
+>>> print(round(recall_score(truth, rule), 3))
+0.454
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Is 87 Percent Accuracy Good?\coretag}
+A colleague shows a spam filter: ``It is right for 87 percent of the messages.''
+\begin{itemize}
+\item In our data 4827 of 5574 messages are ham.
+\item What is the accuracy of a program that never marks anything as spam?
+\item Is the filter useful? Which number would you ask for?
+\end{itemize}
+Estimate first, then calculate.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Is 87 Percent Accuracy Good?\coretag}
+\begin{block}{Answer}
+No filter at all is right for $4827/5574 = 86.6$ percent. So 87 percent is almost the same as doing nothing.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``87 percent is high''. Accuracy means little until you compare it with the share of
+the largest class.
+\item Ask for the \textbf{recall} of spam (how much is caught) and the \textbf{precision} (how much good mail is lost).
+\item A lost bank message costs more than one spam message that gets through. The costs choose the measure.
+\end{itemize}
+\end{frame}
+
+\lecturepart{Naive Bayes}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Class Makes These Words Likely?\coretag}
+A message says ``free cash''. Spam writers and friends both write messages, but they choose words differently.
+\begin{itemize}
+\item We know how often each word occurs in spam and in ham.
+\item We ask: which class would more easily produce \emph{this} message?
+\item \textbf{Naive Bayes} answers by counting words. It is fast, needs little data and is a strong first model for text.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Bayes' Rule for Text\coretag}
+\[
+P(\text{class}\mid\text{words}) \;\propto\; P(\text{class}) \times P(w_1\mid\text{class}) \times P(w_2\mid\text{class})
+\times \cdots
+\]
+\begin{itemize}
+\item $P(\text{class})$: the share of the class in the training data, called the \textbf{prior}.
+\item $P(w\mid\text{class})$: the share of word $w$ among all words of that class.
+\item The sign $\propto$ means: compute this for every class, then divide by the total so that the results add to 1.
+\item \textbf{Naive}: the words are treated as independent of each other, given the class.
+\item This is false: ``New'' and ``York'' go together. The probabilities become too sure, yet the winning class is often
+right.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{By Hand: Is ``free cash'' Spam?\coretag}
+Four made-up training messages:
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+spam & ``win cash now'', ``free cash prize'' \\
+ham & ``see you now'', ``are you free'' \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item Each class has 6 words, the vocabulary has $V = 8$ words, and each prior is 0.5.
+\item Count with \textbf{add-one smoothing}:
+$P(w\mid c) = \dfrac{\text{count of } w \text{ in } c + 1}{\text{words in } c + V}$
+\item spam: $0.5 \times \frac{1+1}{14} \times \frac{2+1}{14} = \frac{3}{196}$, \quad
+ham: $0.5 \times \frac{1+1}{14} \times \frac{0+1}{14} = \frac{1}{196}$
+\item So $P(\text{spam}) = \dfrac{3}{3+1} = 0.75$. The word ``cash'' decides.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Check the Hand Work in Code\coretag}
+Does scikit-learn give the same 0.75?
+\begin{itemize}
+\item \lstinline|CountVectorizer| turns each text into a row of word counts.
+\item \lstinline|alpha=1| is add-one smoothing. The columns of the result follow \lstinline|model.classes_|.
+\end{itemize}
+\begin{lstlisting}
+>>> from sklearn.feature_extraction.text import CountVectorizer
+>>> from sklearn.naive_bayes import MultinomialNB
+>>> texts = ['win cash now', 'free cash prize',
+...          'see you now', 'are you free']
+>>> labels = ['spam', 'spam', 'ham', 'ham']
+>>> vec = CountVectorizer()
+>>> model = MultinomialNB(alpha=1).fit(vec.fit_transform(texts), labels)
+>>> print(model.classes_)
+['ham' 'spam']
+>>> print(model.predict_proba(vec.transform(['free cash'])).round(2))
+[[0.25 0.75]]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Naive Bayes on the Real Messages\coretag}
+Does the learned model beat the keyword rule and ``all ham''?
+\begin{itemize}
+\item A \textbf{pipeline} learns the vocabulary and the model from the training part only.
+\item \lstinline|stratify| keeps the share of spam equal in both parts.
+\item It is far better than both baselines (0.866 for ``all ham'').
+\end{itemize}
+%setup: import pandas as pd
+%setup: sms = pd.read_csv('sms.tsv', sep='\t', names=['label', 'text'], quoting=3)
+\begin{lstlisting}
+# sms (columns label, text) is ready
+>>> from sklearn.feature_extraction.text import CountVectorizer
+>>> from sklearn.model_selection import train_test_split
+>>> from sklearn.naive_bayes import MultinomialNB
+>>> from sklearn.pipeline import make_pipeline
+>>> train, test, y_train, y_test = train_test_split(sms.text, sms.label,
+...     test_size=0.25, random_state=0, stratify=sms.label)
+>>> nb = make_pipeline(CountVectorizer(), MultinomialNB())
+>>> nb = nb.fit(train, y_train)
+>>> print(round(nb.score(test, y_test), 3))
+0.984
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{What Did It Learn? Word Probabilities\coretag}
+\begin{textside}
+\begin{itemize}
+\item Each bar is $P(w\mid\text{class})$, learned from the training messages.
+\item ``claim'' is about 200 times more likely in spam than in ham.
+\item ``you'' and ``ok'' point towards ham.
+\item The model multiplies these values, one per word of the message.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{textclass_spam_words}
+
+\scriptsize{}A word counts for the class where its bar is taller.
+\end{pictureside}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: Nothing Is Possible\coretag}
+A student removes the smoothing (``why add counts that are not there?''). The training data are the four messages from
+before. The new message is ``see cash''.
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+spam & ``win cash now'', ``free cash prize'' \\
+ham & ``see you now'', ``are you free'' \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item What is $P(\text{see}\mid\text{spam})$? What is $P(\text{cash}\mid\text{ham})$?
+\item What do the two class scores become?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: Nothing Is Possible\coretag}
+\begin{block}{Answer}
+``see'' never occurs in spam and ``cash'' never occurs in ham. Without smoothing each is zero, so \textbf{both} class
+scores are $0.5 \times 0 = 0$, and dividing by their total is $0/0$.
+\end{block}
+\begin{itemize}
+\item One word that a class has not seen wipes out all the other evidence.
+\item \textbf{Common wrong answer:} ``the unseen word is just skipped''. Only a word that is in \emph{neither} class, so
+not in the vocabulary, is skipped.
+\item Add-one smoothing gives every known word a small probability in every class.
+\item With smoothing: spam $\frac{1}{14}\cdot\frac{3}{14}$, ham $\frac{2}{14}\cdot\frac{1}{14}$, so spam has 0.6.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Logarithms Everywhere}
+A long message has 200 words, and each has a probability near 0.001 in a class.
+\begin{itemize}
+\item What number does the computer get for the product of all 200?
+\item Libraries add $\log P(w\mid c)$ instead. Why does the winner stay the same?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Logarithms Everywhere}
+\begin{block}{Answer}
+The product is $10^{-600}$. The smallest positive number a 64-bit float holds is about $10^{-324}$, so the computer
+gets 0 for every class. The sum of logarithms is an ordinary number, and the logarithm keeps the order: the larger
+product has the larger sum.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``logs are faster''. The reason is underflow.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> p = np.full(200, 0.001)
+>>> print(np.prod(p))
+0.0
+>>> print(np.log(p).sum().round(1))
+-1381.6
+\end{lstlisting}
+\end{frame}

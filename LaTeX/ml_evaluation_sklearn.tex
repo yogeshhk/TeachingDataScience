@@ -1,762 +1,2063 @@
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{}
+% Model evaluation: honest testing, confusion matrix, thresholds and curves, regression metrics, overfitting.
+% Shared topic file: every course that inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py; plots are drawn by Code/dscoep/modelevaluation/figures.py.
+% Data: diabetes.csv (Pima) and Advertising.csv, both in Code/ml/data.
+\providecommand{\coretag}{}
+\input{topic_helpers}
+% Wide pictures: narrower on a slide to leave room, the full column in a CheatSheet (readable text).
+\mode<presentation>{\providecommand{\evalwidepicture}{0.74}}
+\mode<article>{\providecommand{\evalwidepicture}{1}}
+\mode<all>
+
+\lecturepart{Honest testing}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Would You Trust This Model?\coretag}
+A student shows a model that predicts diabetes. ``It is right for 100 percent of the patients,'' he says.
+\begin{itemize}
+\item Which patients? The ones the model learned from, or new ones?
+\item Would you let a clinic use it tomorrow?
+\item A model is useful only on data it has \textbf{never seen}. Evaluation means estimating that, honestly.
+\end{itemize}
+In this part:
+\begin{itemize}
+\item which rows may be used for learning, for choosing and for judging
+\item why one score is not enough
+\item two kinds of data where a random split cheats
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Train, Validation, Test\coretag}
 \begin{center}
-{\Large Model Evaluation with Scikit-Learn}
+\adjustbox{width=0.94\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize]
+\draw (0,0) rectangle (4.8,0.7) node[midway] {\textbf{train} 60\%};
+\draw[fill=gray!25] (4.8,0) rectangle (6.4,0.7) node[midway] {\textbf{valid.} 20\%};
+\draw[very thick, dashed] (6.4,0) rectangle (8,0.7) node[midway] {\textbf{test} 20\%};
+\node at (2.4,-0.35) {the model learns};
+\node at (5.6,-0.35) {you choose};
+\node at (7.2,-0.35) {you report};
+\end{tikzpicture}}
+
+\footnotesize{}One data set, cut into three parts with different jobs. The shares are a common habit, not a law.
 \end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{}
-\begin{center}
-{\Large Classification Model Evaluation for Pima-Indians Diabetes Dataset}
-
-{\tiny (Ref: Metrics To Evaluate Machine Learning Algorithms in Python - Jason Brownlee)}
-\end{center}
+\begin{itemize}
+\item \textbf{Training set:} the model fits its numbers here.
+\item \textbf{Validation set:} you compare models and settings here, as often as you like.
+\item \textbf{Test set:} opened at the end, once. It plays the role of the unseen future.
+\item School version: textbook exercises, mock test, final examination. A leaked paper says nothing about the student.
+\end{itemize}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Read Data: the Same Pima Dataset}
-Load the data and separate the input columns from the class column.
-\begin{lstlisting}[breakatwhitespace=false]
-import pandas
-import numpy
-
-url = ("https://raw.githubusercontent.com/jbrownlee/Datasets/"
-       "master/pima-indians-diabetes.data.csv")
-names = ['preg', 'plas', 'pres', 'skin', 'test', 'mass', 'pedi', 'age', 'class']
-
-dataframe = pandas.read_csv(url, names=names)
-array = dataframe.values
-
-# separate array into input and output components
-X = array[:,0:8]
-y = array[:,8]
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Classification Accuracy}
-
-	\begin{itemize}
-	\item Classification accuracy is the number of correct predictions as a ratio of all predictions made.
-	\item This is the most common evaluation metric for classification problems, and also the most misused.
-	\item It is only suitable when each class has roughly the same number of observations, which is rarely the case.
-	\item It also assumes every kind of prediction error costs the same, which is often untrue.
-	\end{itemize}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Classification Accuracy}
-Accuracy score of approximately 77\% accurate
+\begin{frame}[fragile]\frametitle{Score on Seen and Unseen Data\coretag}
+We use the Pima data: 768 women, 8 medical measurements, and whether each one has diabetes (268 do).
+\begin{itemize}
+\item \lstinline|train_test_split| hides one third of the rows before learning starts.
+\item A full decision tree can remember every training row. On new rows it drops to 0.72.
+\item The gap between the two numbers is called \textbf{overfitting}.
+\end{itemize}
 \begin{lstlisting}
-from sklearn import model_selection
-from sklearn.linear_model import LogisticRegression
-
-seed = 7
-kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
-model = LogisticRegression(max_iter=1000)
-scoring = 'accuracy'
-results = model_selection.cross_val_score(model, X, y, cv=kfold, scoring=scoring)
-print("Accuracy: %.3f (%.3f)" % (results.mean(), results.std()))
-
-# Output:
-# Accuracy: 0.772 (0.050)
+>>> import pandas as pd
+>>> from sklearn.model_selection import train_test_split
+>>> from sklearn.tree import DecisionTreeClassifier
+>>> data = pd.read_csv("diabetes.csv")
+>>> X, y = data.iloc[:, :8], data["Outcome"]
+>>> X_train, X_test, y_train, y_test = train_test_split(
+...     X, y, test_size=0.33, random_state=7)
+>>> tree = DecisionTreeClassifier(random_state=0).fit(X_train, y_train)
+>>> print(round(tree.score(X_train, y_train), 2))
+1.0
+>>> print(round(tree.score(X_test, y_test), 2))
+0.72
 \end{lstlisting}
 \end{frame}
 
-
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Score Depends on the Split}
+Same data, same model. We only change which rows fall into the test part.
+\begin{itemize}
+\item \lstinline|random_state| fixes the shuffle, so that a run can be repeated.
+\item The score moves between 0.76 and 0.80 with no change in the model.
+\item A gain of 0.01 from one split is not yet a real gain.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+\begin{lstlisting}
+# X, y, train_test_split and LogisticRegression are ready
+>>> for seed in range(5):
+...     X_train, X_test, y_train, y_test = train_test_split(
+...         X, y, test_size=0.33, random_state=seed)
+...     model = LogisticRegression(max_iter=1000).fit(X_train, y_train)
+...     print(seed, round(model.score(X_test, y_test), 3))
+0 0.78
+1 0.776
+2 0.76
+3 0.768
+4 0.803
+\end{lstlisting}
+\end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Confusion Matrix}
+\begin{frame}[fragile]\frametitle{Which Is Safer: Choosing K\coretag}
+A nearest neighbour model asks the \lstinline|k| most similar patients and takes their majority. Which \lstinline|k|?
+\begin{itemize}
+\item \textbf{Plan A:} try 1 to 40, keep the \lstinline|k| with the best \emph{test} score, report that score.
+\item \textbf{Plan B:} choose \lstinline|k| on a validation set, then open the test set once.
+\item Plan A gives 0.772. Why should we not believe it?
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random_state=7)
+\begin{lstlisting}
+# X_train, X_test, y_train and y_test are ready
+>>> from sklearn.neighbors import KNeighborsClassifier as KNN
+>>> scores = [KNN(k).fit(X_train, y_train).score(X_test, y_test)
+...           for k in range(1, 41)]
+>>> print(round(max(scores), 3), scores.index(max(scores)) + 1)
+0.772 12
+\end{lstlisting}
+\end{frame}
 
-\adjustbox{valign=t}{%
-\begin{minipage}{0.56\linewidth}%
-	\begin{itemize}
-	\item The confusion matrix presents the accuracy of a model with two or more classes.
-	\item Each cell counts how often an actual class was predicted as a given class.
-	\item Correct predictions land on the diagonal, every mistake lands off it.
-	\item The two mistakes are not the same: a false positive is a false alarm, a false negative is a miss.
-	\end{itemize}
-\end{minipage}%
-}%
-\hfill%
-\adjustbox{valign=t}{%
-\begin{minipage}{0.4\linewidth}%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Is Safer: Choosing K\coretag}
+\begin{block}{Answer}
+Plan B. In Plan A the test rows helped to choose the model, so they are no longer unseen. The best of 40 tries is partly
+luck, and the reported score is too hopeful.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``the model never trained on the test rows, so it is fine''. \emph{You} learned from them.
+\item Cut three ways: 460 rows to learn, 154 to choose, 154 to report.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.neighbors import KNeighborsClassifier as KNN
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+\begin{lstlisting}
+# X, y, KNN and train_test_split are ready
+>>> X_dev, X_test, y_dev, y_test = train_test_split(
+...     X, y, test_size=0.2, stratify=y, random_state=1)
+>>> X_fit, X_val, y_fit, y_val = train_test_split(
+...     X_dev, y_dev, test_size=0.25, stratify=y_dev, random_state=1)
+>>> val = {k: KNN(k).fit(X_fit, y_fit).score(X_val, y_val)
+...        for k in range(1, 41)}
+>>> k = max(val, key=val.get)
+>>> test = KNN(k).fit(X_fit, y_fit).score(X_test, y_test)
+>>> print(k, round(val[k], 3), round(test, 3))
+11 0.734 0.753
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{K-Fold Cross Validation\coretag}
 \begin{center}
-\begin{tikzpicture}[scale=0.62]
-\fill[gray!20] (0,2) rectangle (2,4);
-\fill[gray!20] (2,0) rectangle (4,2);
-\draw (0,0) grid[step=2] (4,4);
-\node[font=\tiny] at (1,3) {TN};
-\node[font=\tiny] at (3,3) {FP};
-\node[font=\tiny] at (1,1) {FN};
-\node[font=\tiny] at (3,1) {TP};
-\node[font=\tiny] at (1,4.4) {pred 0};
-\node[font=\tiny] at (3,4.4) {pred 1};
-\node[font=\tiny,rotate=90] at (-0.4,3) {actual 0};
-\node[font=\tiny,rotate=90] at (-0.4,1) {actual 1};
+\includegraphics[width=0.9\linewidth]{evaluation_folds}
+
+\footnotesize{}Five folds: every row is tested exactly once and trains in the other four rounds.
+\end{center}
+\begin{itemize}
+\item Cut the data into $K$ equal parts, called \textbf{folds}. Train on all folds but one, test on that one. Repeat $K$ times.
+\item Report the \textbf{mean} of the scores, and their \textbf{standard deviation} (how much they scatter).
+\item The price is $K$ trainings instead of one. With small data it is worth it.
+\item Keep a test set aside as before. Cross validation replaces the \emph{validation} set.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Cross Validation: Mean and Spread\coretag}
+How good is logistic regression on the Pima data, and how sure are we?
+\begin{itemize}
+\item \lstinline|KFold| makes ten folds. \lstinline|shuffle=True| mixes the rows first.
+\item \lstinline|cross_val_score| returns ten accuracies, one per fold.
+\item Say ``0.77, give or take 0.05'', not ``0.772''. The worst fold is 0.66.
+\end{itemize}
+%setup: import pandas as pd
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+\begin{lstlisting}
+# X (8 measurements) and y (diabetic or not) are ready
+>>> from sklearn.model_selection import KFold, cross_val_score
+>>> from sklearn.linear_model import LogisticRegression
+>>> kf = KFold(n_splits=10, shuffle=True, random_state=7)
+>>> model = LogisticRegression(max_iter=1000)
+>>> scores = cross_val_score(model, X, y, cv=kf, scoring="accuracy")
+>>> print(scores.mean().round(3), scores.std().round(3))
+0.772 0.05
+>>> print(scores.min().round(2), scores.max().round(2))
+0.66 0.83
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Groups and Time Order}
+A random split assumes that every row is independent of the others. Often it is not.
+\begin{center}
+\adjustbox{width=0.9\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize]
+\node[anchor=east] at (-0.15,0.9) {\textbf{groups}};
+\foreach \m [count=\i from 0] in {A,A,A,B,B,B} \draw (\i*0.75,0.65) rectangle ++(0.75,0.5) node[midway] {\m};
+\foreach \i in {6,7,8} \draw[dashed, very thick] (\i*0.75,0.65) rectangle ++(0.75,0.5) node[midway] {C};
+\node[anchor=east] at (-0.15,0) {\textbf{time}};
+\foreach \i in {0,...,5} \draw (\i*0.75,-0.25) rectangle ++(0.75,0.5) node[midway] {past};
+\foreach \i in {6,7,8} \draw[dashed, very thick] (\i*0.75,-0.25) rectangle ++(0.75,0.5) node[midway] {new};
+\draw[->] (0,-0.5) -- (6.75,-0.5) node[midway, below] {time};
+\end{tikzpicture}}
+
+\footnotesize{}Dashed boxes are the test part: a whole machine, or the latest period.
+\end{center}
+\begin{itemize}
+\item \textbf{Groups:} many rows of one patient, machine or speaker. Keep each group on one side: \texttt{GroupKFold}.
+\item \textbf{Time:} sensor or sales records. Train on the past, test on what came later: \texttt{TimeSeriesSplit}.
+\item Ask: ``In real use, what will be new to the model?'' Make the test part new in the same way.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Twenty Motors, Ten Readings Each}
+We build \textbf{made-up} data: 20 motors, 10 readings of each. The readings of one motor are close to each other. The label
+``faulty'' is decided by a coin toss per motor, so \textbf{nothing can be learned}.
+\begin{itemize}
+\item A new motor arrives. What accuracy can any model reach, on average?
+\item What will shuffled 5-fold cross validation report?
+\end{itemize}
+\begin{lstlisting}
+import numpy as np
+rng = np.random.default_rng(0)
+motor = np.repeat(np.arange(20), 10)
+X = rng.normal(0, 1, (20, 3))[motor] + rng.normal(0, 0.1, (200, 3))
+faulty = rng.integers(0, 2, 20)[motor]     # one label per motor
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: Twenty Motors, Ten Readings Each}
+\begin{block}{Answer}
+A new motor can only be guessed: about one half. Shuffled folds report a perfect 1.0, because other readings of the same
+motor sit in the training folds. The model recognises the \emph{motor}, not the fault.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``cross validation protects us''. It protects against a lucky split, not a wrong split.
+\item \textbf{The fix:} \lstinline|GroupKFold| with the motor number as the group. Here it gives 0.39.
+\end{itemize}
+%setup: import numpy as np
+%setup: rng = np.random.default_rng(0)
+%setup: motor = np.repeat(np.arange(20), 10)
+%setup: X = rng.normal(0, 1, (20, 3))[motor] + rng.normal(0, 0.1, (200, 3))
+%setup: faulty = rng.integers(0, 2, 20)[motor]
+\begin{lstlisting}
+# X, faulty and motor (which motor each row is from) are ready
+>>> from sklearn.model_selection import GroupKFold, KFold, cross_val_score
+>>> from sklearn.neighbors import KNeighborsClassifier
+>>> knn = KNeighborsClassifier(1)
+>>> mixed = KFold(5, shuffle=True, random_state=0)
+>>> print(cross_val_score(knn, X, faulty, cv=mixed).mean().round(2))
+1.0
+>>> whole = cross_val_score(knn, X, faulty, cv=GroupKFold(5), groups=motor)
+>>> print(whole.mean().round(2))
+0.39
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Confusion matrix}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Is 77 Percent Good?\coretag}
+Accuracy is the share of correct predictions. Our model has 0.77. Is that good?
+\begin{itemize}
+\item The number alone cannot say. It depends on how common each class is.
+\item It also hides \emph{which} patients were wrong: the sick ones or the healthy ones?
+\item For a doctor, these two mistakes are very different.
+\end{itemize}
+In this part:
+\begin{itemize}
+\item a lazy model that every real model must beat
+\item four counts that tell the whole story
+\item precision, recall and F1, by hand and in code
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: The Lazy Model\coretag}
+In the Pima data, 500 of 768 women do not have diabetes. A ``model'' ignores all measurements and always answers
+\emph{healthy}.
+\begin{itemize}
+\item What accuracy does it reach, roughly?
+\item How many diabetic women does it find?
+\item Would plain accuracy tell you that it is useless?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: The Lazy Model\coretag}
+\begin{block}{Answer}
+About 65 percent ($500/768$), and 0.64 on our test rows. It finds \textbf{no} diabetic woman. Accuracy only counts
+matches, and the majority class alone gives many matches.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``50 percent, it is only guessing''. That holds only for classes of equal size.
+\item Always compute this \textbf{baseline} first. Our 0.79 is 15 points above it, not 79 points above zero.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random_state=7)
+\begin{lstlisting}
+# X_train, X_test, y_train and y_test are ready
+>>> from sklearn.dummy import DummyClassifier
+>>> lazy = DummyClassifier(strategy="most_frequent")
+>>> lazy.fit(X_train, y_train)
+DummyClassifier(strategy='most_frequent')
+>>> print(round(lazy.score(X_test, y_test), 2))
+0.64
+>>> print(lazy.predict(X_test).sum())
+0
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Four Kinds of Outcome\coretag}
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize]
+\fill[gray!25] (0,1) rectangle (2.4,2) (2.4,0) rectangle (4.8,1);
+\draw (0,0) grid[xstep=2.4, ystep=1] (4.8,2);
+\node[align=center] at (1.2,1.5) {TN = 142\\true negative};
+\node[align=center] at (3.6,1.5) {FP = 20\\false alarm};
+\node[align=center] at (1.2,0.5) {FN = 34\\miss};
+\node[align=center] at (3.6,0.5) {TP = 58\\true positive};
+\node at (1.2,2.25) {said healthy};
+\node at (3.6,2.25) {said diabetic};
+\node[anchor=east] at (-0.1,1.5) {is healthy};
+\node[anchor=east] at (-0.1,0.5) {is diabetic};
 \end{tikzpicture}
-\end{center}
-\tiny{The shaded diagonal holds the correct predictions. Everything off it is an error.}
-\end{minipage}%
-}%
 
+\footnotesize{}The confusion matrix of 254 test patients. The shaded diagonal holds the correct answers.
+\end{center}
+\begin{itemize}
+\item \textbf{Positive} means ``the thing we look for'' (diabetes, a fault, spam). It does not mean good news.
+\item \textbf{True or false:} was the answer right? \textbf{Positive or negative:} what did the model say?
+\item All the usual class metrics are fractions built from these four counts.
+\end{itemize}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Confusion Matrix}
-The majority of the predictions fall on the diagonal line of the matrix (which are correct predictions).
+\begin{frame}[fragile]\frametitle{Counts First: The Confusion Matrix\coretag}
+Where exactly is the logistic regression right and wrong?
+\begin{itemize}
+\item Rows are the truth, columns are the prediction, in the order 0 then 1.
+\item \lstinline|ravel()| lays the table flat as TN, FP, FN, TP.
+\item Check the total: the four counts add up to the 254 test rows.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random_state=7)
 \begin{lstlisting}
-from sklearn.metrics import confusion_matrix
-
-test_size = 0.33
-seed = 7
-X_train, X_test, y_train, y_test = model_selection.train_test_split(X, y, test_size=test_size, random_state=seed)
-model = LogisticRegression(max_iter=1000)
-model.fit(X_train, y_train)
-predicted = model.predict(X_test)
-matrix = confusion_matrix(y_test, predicted)
-print(matrix)
-
-# Output:
-# [[142  20]
-#  [ 34  58]]
+# X_train, X_test, y_train, y_test and LogisticRegression are ready
+>>> from sklearn.metrics import confusion_matrix
+>>> model = LogisticRegression(max_iter=1000).fit(X_train, y_train)
+>>> pred = model.predict(X_test)
+>>> print(confusion_matrix(y_test, pred))
+[[142  20]
+ [ 34  58]]
+>>> tn, fp, fn, tp = confusion_matrix(y_test, pred).ravel()
+>>> print(tn + fp + fn + tp, ((tp + tn) / len(y_test)).round(3))
+254 0.787
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Precision, Recall and F1}
-For one class, here diabetic (1), from the matrix: TP = 58, FP = 20, FN = 34.
+\begin{frame}[fragile]\frametitle{Precision, Recall and F1 by Hand\coretag}
+From the matrix: TP = 58, FP = 20, FN = 34.
 \begin{itemize}
-\item Precision $= \frac{TP}{TP + FP} = \frac{58}{78} \approx 0.74$: of those we flagged, how many really are diabetic?
-\item Recall $= \frac{TP}{TP + FN} = \frac{58}{92} \approx 0.63$: of the diabetic cases, how many did we catch?
-\item F1 $= 2 \times \frac{precision \times recall}{precision + recall} \approx 0.68$: their harmonic mean, high only when both are high.
+\item \textbf{Precision} $= \frac{TP}{TP + FP} = \frac{58}{78} = 0.74$.
+  \begin{itemize}
+  \item Of those we flagged, how many are really diabetic?
+  \end{itemize}
+\item \textbf{Recall} $= \frac{TP}{TP + FN} = \frac{58}{92} = 0.63$.
+  \begin{itemize}
+  \item Of the diabetic women, how many did we catch?
+  \end{itemize}
+\item \textbf{F1} $= \frac{2 \cdot P \cdot R}{P + R} = \frac{2 \times 0.74 \times 0.63}{0.74 + 0.63} = 0.68$.
+  \begin{itemize}
+  \item One number that is high only when \emph{both} are high.
+  \end{itemize}
+\item Precision looks down the ``said diabetic'' column. Recall looks along the ``is diabetic'' row.
+\item None of the three uses TN. That is why they suit rare positives.
 \end{itemize}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Classification Report}
-
-	\begin{itemize}
-	\item Scikit-learn does provide a convenience report when working on classification problems to give you a quick idea of the accuracy of a model using a number of measures.
-	\item The classification\_report() function displays the precision, recall, f1-score and support for each class.
-	\end{itemize}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Classification Report}
-Read each class separately: recall for the diabetic class (1.0) is only 0.63, so 34 of 92 cases are missed.
+\begin{frame}[fragile]\frametitle{The Same Numbers from scikit-learn\coretag}
+Do the functions agree with our hand calculation?
+\begin{itemize}
+\item Each function takes the truth first, then the prediction. Swapping them swaps precision and recall.
+\item By default they report the class labelled 1.
+\item Recall 0.63 means that 34 of the 92 diabetic women were sent home.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random_state=7)
+%setup: pred = LogisticRegression(max_iter=1000).fit(X_train, y_train).predict(X_test)
 \begin{lstlisting}
-from sklearn.metrics import classification_report
-
-test_size = 0.33
-seed = 7
-X_train, X_test, y_train, y_test = model_selection.train_test_split(X, y, test_size=test_size, random_state=seed)
-model = LogisticRegression(max_iter=1000)
-model.fit(X_train, y_train)
-predicted = model.predict(X_test)
-report = classification_report(y_test, predicted)
-print(report)
-
-# Output:
-#               precision    recall  f1-score   support
-#          0.0       0.81      0.88      0.84       162
-#          1.0       0.74      0.63      0.68        92
-#     accuracy                           0.79       254
-#    macro avg       0.78      0.75      0.76       254
-# weighted avg       0.78      0.79      0.78       254
+# y_test (the truth) and pred (the model's answers) are ready
+>>> from sklearn.metrics import precision_score, recall_score, f1_score
+>>> print(round(precision_score(y_test, pred), 2))
+0.74
+>>> print(round(recall_score(y_test, pred), 2))
+0.63
+>>> print(round(f1_score(y_test, pred), 2))
+0.68
+>>> print(round(precision_score(pred, y_test), 2))  # swapped
+0.63
 \end{lstlisting}
 \end{frame}
 
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% Restored from ml_logisticregression_rocauc.tex (Aug 2026): that ~18-frame block was extracted
-% out of Session 10 in an earlier pass purely to control that session's length, not for quality
-% reasons. This is a curated subset (8 of the 18 frames) giving the intuition build-up the TikZ
-% diagram below jumps straight past -- kept here since this file backs both MLCoEP Session 7 and
-% the standalone Main_Seminar_ML_DataPrep, so it lands in whichever "ML evaluation" deck is in use.
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{What is ROC?}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item ROC: Receiver Operating Characteristics Curve
-\item Tells us how well the model can distinguish between two things (e.g.\ does a patient have a disease or not).
-\item Better models accurately distinguish between the two.
-\item Predictions are plotted on x. The left curve holds the actual No cases, the right curve the actual Yes cases. Y is frequency or count.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
+\begin{frame}[fragile]\frametitle{Which Error Costs More?}
+The two errors are rarely equally bad. Decide this \emph{before} you look at any score.
 \begin{center}
-\includegraphics[width=0.9\linewidth]{roc1}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Task (positive class) & A false alarm means & A miss means & Watch \\
+\midrule
+disease screening & one more test & illness not treated & recall \\
+spam filter & a real mail is lost & one spam in the inbox & precision \\
+bearing fault & an inspection hour & a broken machine & recall \\
+face unlock & a stranger gets in & type the password & precision \\
+\bottomrule
+\end{tabular}}
 \end{center}
-\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{What is Sensitivity and Specificity?}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
 \begin{itemize}
-\item Sensitivity $= \frac{TP}{TP + FN}$: of the actual Yes cases, how many did we catch?
-\item Specificity $= \frac{TN}{TN + FP}$: of the actual No cases, how many did we clear?
-\item Sensitivity, Recall and TPR are three names for the same quantity.
-\item Lowering the threshold raises sensitivity but lowers specificity: a trade-off.
-\item We plot (1 - Specificity) instead, as in the graph.
+\item Recall alone can be cheated: flag everything and it is 1.0. Precision then collapses.
+\item So report the metric that matters \emph{and} its partner.
+\item $F_\beta$ is an F1 that weighs recall $\beta$ times as much as precision, for example $F_2$ for screening.
 \end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.7\linewidth]{roc4}
-\end{center}
-\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: A Worked Picture}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item Often used to evaluate performance of a binary classifier: two possible outcomes, Positive and Negative.
-\item This is a histogram where the right hump, labelled Positives, got admission, and the left hump, labelled Negatives, did not.
-\item 250 students (pixels here) got admitted and 250 did not.
-\item Predicted probabilities are on the x axis. Y axis is the count of students with each ACTUAL outcome.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass1}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% Threshold mechanics come before the ROC curve and the AUC; an instructor short on time can skip
-% the computing frames.
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC: Setting a Threshold}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
+\begin{frame}[fragile]\frametitle{Choose the Tool: Fault or False Alarm\coretag}
+A model watches a crane gearbox. A missed fault can drop a load. A false alarm stops the crane for ten minutes.
 \begin{itemize}
-\item Pick a cutoff value, e.g.\ 0.5, as shown.
-\item Positive values above the threshold are correctly predicted: True Positives.
-\item Negative values above the threshold are incorrectly predicted as positive: False Positives.
-\item Negative values below the threshold are correctly predicted: True Negatives.
-\item Positive values below the threshold are incorrectly predicted as negative: False Negatives.
+\item Model P: precision 0.95, recall 0.60.
+\item Model Q: precision 0.40, recall 0.98.
+\item Model R: accuracy 0.99, on data where 1 in 100 periods has a fault. Nothing else is reported.
 \end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.85\linewidth]{roc2}
-
-\includegraphics[width=0.85\linewidth]{roc3_dark}
-\end{center}
-\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Why Plot (1 - Specificity)?}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item Specificity is the True Negative Rate.
-\item (1 - Specificity) is therefore the False Positive Rate (FPR): the mirror image, looking only at the negatives.
-\item Raising the threshold lowers both TPR and FPR together. Lowering it raises both together.
-\item That is why the ROC curve plots TPR against (1 - Specificity), not Specificity itself: the two move together as the threshold sweeps.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{roc7}
-\end{center}
-\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: Reading the Histogram}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item This is the result of predictions on a validation set, where the actual outcome is also known.
-\item Predicted probabilities sit on the x axis. The y axis counts students by their ACTUAL outcome: admitted (Positives, right hump) or not (Negatives, left hump).
-\item E.g.\ 10 students were predicted a 0.1 admission probability, and none of them got in: shown under Negatives.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass2}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: Picking a Threshold at 0.5}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item Put the threshold at 0.5: anything above is predicted admitted, anything below is not.
-\item With this threshold, accuracy comes out around 90\%.
-\item On the ROC curve, this threshold's point sits close to the top-left corner, just short of it due to overlap in the middle of the two histograms.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass4}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: Computing TPR and FPR at 0.8}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item TPR: True Positives predicted, divided by all actual positives.
-\item FPR: False Positives predicted, divided by all actual negatives.
-\item Both range from 0 to 1.
-\item At threshold 0.8: TPR is the Positives pixels to the right of the line (about 50) over all 250 actual positives, so $50/250 = 0.2$.
-\item FPR is the Negatives pixels to the right of the line (0) over all 250 actual negatives, so $0/250 = 0$.
-\item That plots one point on the ROC curve, at $x=0$, $y=0.2$.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass6}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: Computing TPR and FPR at 0.5}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item A second, weaker classifier, with more overlap between the two humps than the one on the earlier threshold picture.
-\item At threshold 0.5: TPR is the Positives pixels to the right of the line (about 230) over 250 actual positives, so $230/250 = 0.92$.
-\item FPR is the Negatives pixels to the right of the line (about 125) over 250 actual negatives, so $125/250 = 0.5$.
-\item That plots the next point, at $x=0.5$, $y=0.92$.
-\item Repeat at every threshold from 0 to 1 to trace out the full ROC curve.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass7}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: A Well-Separated Classifier}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item Where the two bell curves, Negatives and Positives, barely overlap, the classifier separates the classes well.
-\item Only a small band in the middle is ambiguous.
-\item A threshold placed in that gap gives high accuracy either way.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass3}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: A Poor Classifier}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item If the classifier is not good, there is far more overlap in the middle: many misclassifications.
-\item Regardless of where the threshold is placed, accuracy stays bad.
-\item The ROC curve shifts away from the top-left corner: more errors, at every threshold.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass5}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: Sweeping All Thresholds}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item Plot TPR vs.\ FPR for every possible threshold, not just one.
-\item The ROC curve visualizes how far the classifier is from the ideal top-left corner across all thresholds at once.
-\item The worst classifier is the diagonal line: 50\%, random chance.
-\item To reduce this whole curve to one comparable number, use the Area Under it.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass8}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: Reading the Area}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item AUC is the area under the ROC curve, divided by the whole square: e.g.\ 0.8 here.
-\item A poor (diagonal-line) classifier has area 0.5. The best possible classifier has area 1.
-\item Class balance does not affect the AUC calculation itself.
-\item Where exactly to set the threshold is a business decision, made after AUC tells you the model is worth deploying.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.9\linewidth]{binclass9}
-\end{center}
-\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{What is AUC?}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
-\begin{itemize}
-\item The AUC is the area under the ROC curve.
-\item It gives us a good idea of how well the model performs.
-\item AUC indicates how well the probabilities from the positive classes are separated from the negative classes.
-\end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=0.8\linewidth]{roc6}
-\end{center}
-\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
-\end{column}
-\end{columns}
+Which one would you install, and what would you still ask for?
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Area Under ROC Curve}
-
-\adjustbox{valign=t}{%
-\begin{minipage}{0.56\linewidth}%
-	\begin{itemize}
-	\item Area under ROC Curve (AUC) measures how well a binary classifier separates positive cases from negative cases.
-	\item An area of 1.0 is a perfect model, an area of 0.5 is no better than random.
-	\item The curve trades off sensitivity (the true positive rate, also called recall) against specificity (the true negative rate).
-	\end{itemize}
-\end{minipage}%
-}%
-\hfill%
-\adjustbox{valign=t}{%
-\begin{minipage}{0.4\linewidth}%
-\begin{center}
-\begin{tikzpicture}[scale=0.62]
-\fill[gray!20] (0,0) .. controls (0.4,2.4) and (1.6,3.4) .. (4,4) -- (4,0) -- cycle;
-\draw[->] (0,0) -- (4.4,0) node[right,font=\tiny] {FPR};
-\draw[->] (0,0) -- (0,4.4) node[above,font=\tiny] {TPR};
-\draw[dashed] (0,0) -- (4,4);
-\draw[very thick] (0,0) .. controls (0.4,2.4) and (1.6,3.4) .. (4,4);
-\node[font=\tiny] at (2.5,1.5) {AUC};
-\node[font=\tiny,rotate=45] at (2.9,2.5) {random};
-\node[font=\tiny] at (0,-0.3) {0};
-\node[font=\tiny] at (4,-0.3) {1};
-\end{tikzpicture}
-\end{center}
-\tiny{The shaded area under the curve is the AUC. The dashed diagonal is a coin-flip model.}
-\end{minipage}%
-}%
-
-\begin{block}{Intuition}
-AUC = 0.5 isn't ``50\% accurate'': it means the model ranks positive and negative cases no better than a coin flip. AUC is threshold-free: it asks how often the model scores a random positive case above a random negative one. That is why it stays meaningful even when the classes are wildly imbalanced, unlike plain accuracy.
-\end{block}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Area Under ROC Curve}
-The AUC is relatively close to 1 and greater than 0.5, suggesting some skill in the predictions.
-\begin{lstlisting}
-seed = 7
-kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
-model = LogisticRegression(max_iter=1000)
-scoring = 'roc_auc'
-results = model_selection.cross_val_score(model, X, y, cv=kfold, scoring=scoring)
-print("AUC: %.3f (%.3f)" % (results.mean(), results.std()))
-
-# Output:
-# AUC: 0.829 (0.047)
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: Evaluation Metrics}
-\begin{block}{Think About It}
-A ``always predict No Cancer'' model that is 99\% accurate on a 99-to-1 imbalanced dataset is useless. What is its AUC, and what does that tell you about which metric to trust here?
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: Evaluation Metrics}
+\begin{frame}[fragile]\frametitle{Choose the Tool: Fault or False Alarm\coretag}
 \begin{block}{Answer}
-Its AUC is 0.5, the diagonal, same as random guessing. That model hands every patient the identical score, so it produces no ordering at all, and AUC measures exactly that ordering. Accuracy was flattered by the 99-to-1 class split; AUC was not, because it sweeps every threshold instead of trusting one. On an imbalanced problem, an accuracy near the majority-class share tells you almost nothing: read the confusion matrix and the AUC before believing a model is good.
+Model Q. It misses 2 faults in 100, while P misses 40. The price is that 6 of 10 alarms are false, which a short check can
+sort out. A dropped load cannot be undone.
 \end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{ROC AUC: What It Ignores}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
 \begin{itemize}
-\item AUC depends only on the \emph{order} of the predicted probabilities, not on how confident they are.
-\item Two models can rank every example identically, and so produce the same ROC curve and the same AUC, even if one model's probabilities are far better calibrated than the other's.
-\item AUC alone cannot tell those two models apart.
-\item Log loss can: it penalizes weak or overconfident probabilities directly, not just the ranking.
+\item \textbf{Common wrong answer:} ``R, 99 percent is the best''. The lazy model ``never a fault'' has the same accuracy.
+\item \textbf{Still ask:} how many alarms per day is that? If the operator learns to ignore them, recall is worth nothing.
 \end{itemize}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=\linewidth]{logreg19}
-\end{center}
-\tiny{(Ref: Introduction to Data Science - Analytics Vidhya)}
-\end{column}
-\end{columns}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Logarithmic Loss}
-
-	\begin{itemize}
-	\item Logarithmic loss (or logloss) is a performance metric for evaluating the predictions of probabilities of membership to a given class.
-	\item The scalar probability between 0 and 1 can be seen as a measure of confidence for a prediction by an algorithm. Predictions that are correct or incorrect are rewarded or punished proportionally to the confidence of the prediction.
-	\end{itemize}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Logarithmic Loss}
-Smaller logloss is better with 0 representing a perfect logloss. \texttt{cross\_val\_score()} reports it negated (\texttt{neg\_log\_loss}), so that a larger score is better.
-\begin{lstlisting}
-seed = 7
-kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
-model = LogisticRegression(max_iter=1000)
-scoring = 'neg_log_loss'
-results = model_selection.cross_val_score(model, X, y, cv=kfold, scoring=scoring)
-print("Logloss: %.3f (%.3f)" % (results.mean(), results.std()))
-
-# Output:
-# Logloss: -0.485 (0.057)
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Log Loss}
-
-\begin{columns}
-\begin{column}[T]{0.5\linewidth}
+\begin{frame}[fragile]\frametitle{The Classification Report}
+Can we get every class metric in one call?
 \begin{itemize}
-\item Adjust the predicted probability for the actual outcome, take its log, then negate it: logs of numbers between 0 and 1 are negative, so the sign flip makes the loss positive.
-\item This procedure is what the log-loss formula computes.
+\item One row per class. \textbf{support} is the number of true cases of that class.
+\item \textbf{macro avg:} plain mean of the classes. \textbf{weighted avg:} mean weighted by support.
+\item Read the row of the class you care about. Here it is class 1, not the averages.
 \end{itemize}
-\begin{block}{Intuition}
-Log loss is the penalty for being confidently wrong. Predicting 0.9 for a case that turns out to be 0 costs far more than predicting 0.6 for it, because $-\ln$ of a small number blows up. This is exactly why log loss can separate two models that AUC cannot.
-\end{block}
-\end{column}
-\begin{column}[T]{0.5\linewidth}
-\begin{center}
-\includegraphics[width=\linewidth]{logreg20}
-
-\includegraphics[width=\linewidth]{logreg21}
-\end{center}
-\tiny{(Ref: Introduction to Data Science - Analytics Vidhya)}
-\end{column}
-\end{columns}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{}
-\begin{center}
-{\Large Regression Model Evaluation for California Housing Dataset}
-
-{\tiny (Ref: Metrics To Evaluate Machine Learning Algorithms in Python - Jason Brownlee)}
-\end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Read Data}
-Load the California Housing dataset (20,640 districts) as Features (X) and target (Y)
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random_state=7)
+%setup: pred = LogisticRegression(max_iter=1000).fit(X_train, y_train).predict(X_test)
 \begin{lstlisting}
-from sklearn.datasets import fetch_california_housing
-
-housing = fetch_california_housing()  # downloaded on first use
-X = housing.data    # 8 features
-Y = housing.target  # median house value, in units of $100,000
-
-print(housing.feature_names)
-
-# Output:
-# ['MedInc', 'HouseAge', 'AveRooms', 'AveBedrms',
-#  'Population', 'AveOccup', 'Latitude', 'Longitude']
+# y_test (the truth) and pred (the model's answers) are ready
+>>> from sklearn.metrics import classification_report
+>>> print(classification_report(y_test, pred))
+              precision    recall  f1-score   support
+           0       0.81      0.88      0.84       162
+           1       0.74      0.63      0.68        92
+    accuracy                           0.79       254
+   macro avg       0.78      0.75      0.76       254
+weighted avg       0.78      0.79      0.78       254
 \end{lstlisting}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Mean Absolute Error}
-
-	\begin{itemize}
-	\item The Mean Absolute Error (or MAE) is the sum of the absolute differences between predictions and actual values. It gives an idea of how wrong the predictions were.
-	\item The measure gives an idea of the magnitude of the error, but no idea of the direction (e.g. over or under predicting).
-	\end{itemize}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Mean Absolute Error}
-A value of 0 indicates no error or perfect predictions. Like logloss, this metric is inverted by the cross\_val\_score() function.
+\begin{frame}[fragile]\frametitle{Unequal Classes: Weigh the Rare One}
+Can the model be told that missing a diabetic woman is worse?
+\begin{itemize}
+\item \lstinline|class_weight="balanced"| makes each error on the rare class count more during training.
+\item Recall rises from 0.63 to 0.79. Precision falls from 0.74 to 0.63. Nothing is free.
+\item \textbf{Balanced accuracy} is the mean recall of the two classes. The lazy model scores 0.5 on it.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random_state=7)
 \begin{lstlisting}
-from sklearn.linear_model import LinearRegression
-
-seed = 7
-kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
-model = LinearRegression()
-scoring = 'neg_mean_absolute_error'
-results = model_selection.cross_val_score(model, X, Y, cv=kfold, scoring=scoring)
-print("MAE: %.3f (%.3f)" % (results.mean(), results.std()))
-
-# Output:
-# MAE: -0.532 (0.013)
-# Units of $100,000: off by about $53,000 on average
+# X_train, X_test, y_train, y_test and LogisticRegression are ready
+>>> from sklearn.metrics import confusion_matrix, balanced_accuracy_score
+>>> fair = LogisticRegression(max_iter=1000, class_weight="balanced")
+>>> pred = fair.fit(X_train, y_train).predict(X_test)
+>>> print(confusion_matrix(y_test, pred))
+[[119  43]
+ [ 19  73]]
+>>> print(round(balanced_accuracy_score(y_test, pred), 3))
+0.764
 \end{lstlisting}
 \end{frame}
 
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Mean Squared Error}
+\begin{frame}[fragile]\frametitle{Estimate First: Is the Alarm Real?}
+A fault detector is very good:
+\begin{itemize}
+\item It catches 99 percent of the faulty parts.
+\item It raises a false alarm for only 5 percent of the good parts.
+\item Faults are rare: 1 part in 100.
+\end{itemize}
+The alarm rings. What is the chance that the part is really faulty: 99, 95, 50 or 17 percent?
 
-	\begin{itemize}
-	\item The Mean Squared Error (or MSE) is much like the mean absolute error in that it provides a gross idea of the magnitude of error.
-	\item Taking the square root of the mean squared error converts the units back to the original units of the output variable and can be meaningful for description and presentation. This is called the Root Mean Squared Error (or RMSE).
-	\end{itemize}
-
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Mean Squared Error}
-This metric too is inverted so that the results are increasing. Remember to take the absolute value before taking the square root if you are interested in calculating the RMSE.
-\begin{lstlisting}
-seed = 7
-kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
-model = LinearRegression()
-scoring = 'neg_mean_squared_error'
-results = model_selection.cross_val_score(model, X, Y, cv=kfold, scoring=scoring)
-print("MSE: %.3f (%.3f)" % (results.mean(), results.std()))
-
-# Output:
-# MSE: -0.527 (0.029)
-# RMSE = sqrt(0.527) = 0.726, about $73,000
-\end{lstlisting}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{$R^2$ Metric}
-
-	\begin{itemize}
-	\item The $R^2$ (or R Squared) metric provides an indication of the goodness of fit of a set of predictions to the actual values. In statistical literature, this measure is called the coefficient of determination.
-	\item $R^2 = 1$ is a perfect fit, and $R^2 = 0$ means the model does no better than always predicting the mean.
-	\item $R^2$ is \emph{not} bounded below by 0: a model that fits worse than that mean-only baseline scores negative, which happens easily on an unrepresentative fold.
-	\end{itemize}
-
+Work it out for 1000 parts before you decide.
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{$R^2$ Metric}
-Unlike MAE and MSE above, \texttt{'r2'} is not negated by \texttt{cross\_val\_score()}: higher is
-already better, so this mean can be read directly. Note \texttt{shuffle=True} in the \texttt{KFold}
-below. Without it the folds follow the order of the file, and the same code gives a lower mean and a
-wider spread: 0.511 (0.059).
-\begin{lstlisting}
-seed = 7
-kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
-model = LinearRegression()
-scoring = 'r2'
-results = model_selection.cross_val_score(model, X, Y, cv=kfold, scoring=scoring)
-print("R^2: %.3f (%.3f)" % (results.mean(), results.std()))
-
-# Output:
-# R^2: 0.604 (0.012)
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: Model Evaluation}
-\begin{block}{Think About It}
-The Pima diabetes dataset has roughly twice as many non-diabetic (class 0) cases as diabetic (class 1) cases. A model that always predicts class 0, no matter the input, could reach around 65\% classification accuracy. Which of the metrics on the earlier slides would immediately expose this model as useless, and why does plain accuracy fail to?
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: Model Evaluation}
+\begin{frame}[fragile]\frametitle{Estimate First: Is the Alarm Real?}
 \begin{block}{Answer}
-AUC would immediately expose it: a constant-output model can't rank any example above another, so it scores AUC $\approx$ 0.5, no better than random, regardless of class imbalance. The confusion matrix would show the same story directly: the whole ``predicted 1'' column is zero, since class 1 is never predicted. Accuracy fails here because it only counts how many predictions matched, and on an imbalanced dataset ``always predict the majority class'' matches a lot of the time by construction: exactly why accuracy is called out on the first slide of this section as ``the most misused'' metric.
+About 17 percent. Of 1000 parts, 10 are faulty and about 9.9 of them ring. Of the 990 good parts, 5 percent, about 49.5,
+ring too. So the precision is $9.9 / (9.9 + 49.5) = 0.17$.
 \end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} 95 or 99 percent. These describe the detector on known parts, not a ringing alarm.
+\item Precision depends on how rare the positives are. Recall does not.
+\item So a precision measured on a balanced test set does not hold on the factory floor.
+\end{itemize}
 \end{frame}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: Regression Metrics}
-\begin{block}{Think About It}
-Two house-price models are each wrong by a total of 10 lakh rupees across 10 houses. Model A is off by 1 lakh on every house. Model B is perfect on 9 houses and off by 10 lakh on the tenth. They have the same MAE. Which model does MSE prefer, and which would you rather deploy?
-\end{block}
+\lecturepart{Thresholds and curves}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Where Do We Draw the Line?\coretag}
+The model does not really say ``diabetic''. It says ``0.43''. Someone has to turn that number into a decision.
+\begin{itemize}
+\item \lstinline|predict| draws the line at 0.5. Who chose 0.5?
+\item Move the line: which errors go up, and which go down?
+\item Can we judge a model before the line is chosen?
+\end{itemize}
+In this part:
+\begin{itemize}
+\item the threshold, the ROC curve and the precision-recall curve
+\item choosing the threshold by the cost of errors
+\item log loss: judging the probabilities themselves
+\end{itemize}
 \end{frame}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: Regression Metrics}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Score Before a Decision\coretag}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{evaluation_thresholds}
+
+\footnotesize{}The predicted probabilities of the 254 test patients. Right of the dashed line means ``diabetic''.
+\end{center}
+\begin{itemize}
+\item The two groups \textbf{overlap}, so no line separates them completely.
+\item Line to the left: few misses, many false alarms. Line to the right: the opposite.
+\item The model stays the same. Only the decision changes.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Move the Threshold\coretag}
+What happens to the errors at three different thresholds?
+\begin{itemize}
+\item \lstinline|predict_proba| gives two columns. Column 1 is the probability of diabetes.
+\item Each row printed: threshold, FP, FN, precision, recall.
+\item From 0.2 to 0.8, misses rise from 7 to 68 and false alarms fall from 78 to 5.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random_state=7)
+%setup: model = LogisticRegression(max_iter=1000).fit(X_train, y_train)
+\begin{lstlisting}
+# model (already fitted), X_test and y_test are ready
+>>> from sklearn.metrics import confusion_matrix
+>>> p = model.predict_proba(X_test)[:, 1]
+>>> for t in (0.2, 0.5, 0.8):
+...     tn, fp, fn, tp = confusion_matrix(y_test, p >= t).ravel()
+...     print(t, fp, fn, f"{tp / (tp + fp):.2f} {tp / (tp + fn):.2f}")
+0.2 78 7 0.52 0.92
+0.5 20 34 0.74 0.63
+0.8 5 68 0.83 0.26
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The ROC Curve\coretag}
+\begin{textside}
+\begin{itemize}
+\item Take \emph{every} threshold and plot one point for each.
+\item \textbf{Up:} true positive rate, the same thing as recall, $\frac{TP}{TP+FN}$.
+\item \textbf{Right:} false positive rate, $\frac{FP}{FP+TN}$: the share of healthy people flagged.
+\item A low threshold sits top right, a high one bottom left.
+\item The ideal corner is top left: all found, no false alarm.
+\item A coin toss gives the dashed diagonal.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{evaluation_roc}
+
+\footnotesize{}ROC curve of the Pima model, with the three thresholds marked.
+\end{pictureside}
+\par\medskip
+The name, \emph{receiver operating characteristic}, comes from radar work: how well can a receiver tell a signal from noise?
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{AUC: One Number for the Curve\coretag}
+AUC is the \textbf{area under the ROC curve}: 1.0 is perfect, 0.5 is a coin toss.
+\begin{itemize}
+\item Plain meaning: pick one diabetic and one healthy woman at random. AUC is the chance that the model gives the diabetic
+one the higher probability.
+\item It needs no threshold. It judges only the \emph{ranking}.
+\item \lstinline|roc_auc_score| takes probabilities, not the 0 or 1 answers.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import KFold, cross_val_score, train_test_split
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random_state=7)
+%setup: model = LogisticRegression(max_iter=1000).fit(X_train, y_train)
+%setup: kf = KFold(n_splits=10, shuffle=True, random_state=7)
+\begin{lstlisting}
+# model, kf, cross_val_score, X, y, X_test and y_test are ready
+>>> from sklearn.metrics import roc_auc_score
+>>> p = model.predict_proba(X_test)[:, 1]
+>>> print(round(roc_auc_score(y_test, p), 3))
+0.83
+>>> scores = cross_val_score(model, X, y, cv=kf, scoring="roc_auc")
+>>> print(scores.mean().round(3), scores.std().round(3))
+0.829 0.047
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Precision-Recall Curve\coretag}
+\begin{textside}
+\begin{itemize}
+\item Again one point per threshold, now precision against recall.
+\item The ideal corner is top right.
+\item The dashed line is random flagging: its precision is the share of positives, here $92/254 = 0.36$.
+\item The area under it is summed up as \textbf{average precision}: 0.71 here.
+\item TN appears nowhere, so a large healthy crowd cannot make the curve look good.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{evaluation_pr}
+
+\footnotesize{}Precision falls as we insist on catching more patients.
+\end{pictureside}
+\par\medskip
+Use it when the positive class is rare and it is the class you care about.
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Rare Positives: ROC Can Look Too Good}
+\begin{center}
+\includegraphics[width=\evalwidepicture\linewidth]{evaluation_imbalance}
+
+\footnotesize{}One model, one test set, 1 percent positives: a fine ROC curve and a poor precision-recall curve.
+\end{center}
+%setup: from sklearn.linear_model import LogisticRegression
+\begin{lstlisting}
+# LogisticRegression is ready. The data are made up: 1 percent positives.
+>>> from sklearn.datasets import make_classification
+>>> from sklearn.model_selection import train_test_split
+>>> from sklearn.metrics import roc_auc_score, average_precision_score
+>>> X, y = make_classification(20000, weights=[0.99], flip_y=0, random_state=0)
+>>> a, b, c, d = train_test_split(X, y, stratify=y, random_state=0)
+>>> p = LogisticRegression(max_iter=1000).fit(a, c).predict_proba(b)[:, 1]
+>>> print(f"{roc_auc_score(d, p):.2f} {average_precision_score(d, p):.2f}")
+0.90 0.47
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose the Threshold by Cost\coretag}
+Say a miss costs 5 units and a false alarm 1 unit. Which threshold costs least?
+\begin{itemize}
+\item Choose it from predictions on the \textbf{training} folds, never on the test rows.
+\item The best is 0.2. On the test rows it costs 113, against 190 at the default 0.5.
+\item Theory agrees roughly: for trustworthy probabilities the best threshold is $C_{FP}/(C_{FP}+C_{FN}) = 1/6$.
+\end{itemize}
+%setup: import numpy as np
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import KFold, train_test_split
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random_state=7)
+%setup: model = LogisticRegression(max_iter=1000).fit(X_train, y_train)
+%setup: p = model.predict_proba(X_test)[:, 1]
+%setup: kf = KFold(n_splits=10, shuffle=True, random_state=7)
+\begin{lstlisting}
+# np, model, kf, p (test probabilities), X_train, y_train, y_test
+# are ready
+>>> from sklearn.model_selection import cross_val_predict
+>>> from sklearn.metrics import confusion_matrix
+>>> def cost(truth, prob, t):
+...     tn, fp, fn, tp = confusion_matrix(truth, prob >= t).ravel()
+...     return int(5 * fn + fp)
+>>> pv = cross_val_predict(model, X_train, y_train, cv=kf,
+...                        method="predict_proba")[:, 1]
+>>> ts = np.arange(1, 100) / 100
+>>> t = ts[np.argmin([cost(y_train, pv, t) for t in ts])]
+>>> print(t, cost(y_test, p, t), cost(y_test, p, 0.5))
+0.2 113 190
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Log Loss: The Price of Confidence\coretag}
+Log loss judges the probability itself. For each case, take the probability that the model gave to what \emph{really}
+happened:
+\[ \mbox{log loss} = -\frac{1}{N} \sum_{i=1}^{N} \ln \left( \mbox{probability given to the truth of case } i \right) \]
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+The truth is diabetic. The model said & 0.94 & 0.78 & 0.47 & 0.10 & 0.01 \\
+\midrule
+loss $= -\ln$ of it & 0.062 & 0.248 & 0.755 & 2.303 & 4.605 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{0 is perfect.} Smaller is better. The logarithm is the natural one, $\ln$.
+\item Sure and right costs little. Sure and wrong costs a lot, without limit.
+\item It rewards \textbf{calibrated} probabilities: of the cases given 0.8, about 8 in 10 should be positive.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Log Loss with Cross Validation}
+Is the model better than one that knows only how common diabetes is?
+\begin{itemize}
+\item The score is printed \textbf{negated}, as \lstinline|neg_log_loss|, so that larger is better.
+\item The baseline says 0.35 for everyone and loses 0.65. Our model loses 0.49.
+\item Compare log loss only between models on the same data.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import KFold, cross_val_score
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: kf = KFold(n_splits=10, shuffle=True, random_state=7)
+\begin{lstlisting}
+# X, y, kf, cross_val_score and LogisticRegression are ready
+>>> from sklearn.dummy import DummyClassifier
+>>> model = LogisticRegression(max_iter=1000)
+>>> s = cross_val_score(model, X, y, cv=kf, scoring="neg_log_loss")
+>>> print(s.mean().round(3))
+-0.485
+>>> base = DummyClassifier(strategy="prior")
+>>> s = cross_val_score(base, X, y, cv=kf, scoring="neg_log_loss")
+>>> print(s.mean().round(3))
+-0.649
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: AUC of ``Never Cancer''\coretag}
+Out of 100 people, 1 has cancer. A model gives everyone the same probability, 0.01, and so says ``no cancer'' every time.
+Its accuracy is 99 percent.
+\begin{itemize}
+\item What is its AUC: 0.99, 0.5 or 0?
+\item Which number would you show to a hospital?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: AUC of ``Never Cancer''\coretag}
 \begin{block}{Answer}
-MSE strongly prefers Model A. Squaring the errors makes one large mistake cost far more than many small ones: Model A scores $10 \times 1^2 / 10 = 1$, while Model B scores $100 / 10 = 10$, ten times worse, even though MAE rates them identically. Which model you deploy depends on the cost of being wrong. If one badly mispriced house is a disaster, use MSE and pick A. If all errors cost the same per rupee, MAE is the honest metric and the two really are equivalent. This is why the two are reported together rather than one replacing the other.
+0.5. Everyone gets the same number, so the model cannot rank a sick person above a healthy one. Accuracy was flattered by
+the 99 to 1 split. Show the confusion matrix: the ``said cancer'' column is empty.
 \end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} 0.99, ``because it is nearly always right''. AUC does not count correct answers.
+\item AUC is the better warning here, but for rare positives also show precision and recall.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from sklearn.metrics import accuracy_score, roc_auc_score
+>>> y = np.array([1] + [0] * 99)
+>>> p = np.full(100, 0.01)
+>>> print(accuracy_score(y, p >= 0.5), roc_auc_score(y, p))
+0.99 0.5
+\end{lstlisting}
 \end{frame}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Same AUC, Other Loss}
+Two models give probabilities for the same 8 patients. Both AUC values are 0.73.
+\begin{itemize}
+\item Look at the two lists. Why must the AUC be equal?
+\item Which model has the lower log loss? Why?
+\end{itemize}
+\begin{lstlisting}
+>>> from sklearn.metrics import roc_auc_score
+>>> truth = [1, 1, 1, 0, 0, 1, 1, 0]
+>>> a = [0.94, 0.90, 0.78, 0.56, 0.51, 0.47, 0.32, 0.10]
+>>> b = [0.74, 0.69, 0.63, 0.57, 0.51, 0.44, 0.39, 0.35]
+>>> print(f"{roc_auc_score(truth, a):.2f} {roc_auc_score(truth, b):.2f}")
+0.73 0.73
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Same AUC, Other Loss}
+\begin{block}{Answer}
+Both lists fall from the first patient to the last, so the ranking, and with it the AUC, is the same. Model A has the
+lower log loss: 0.49 against 0.61. It is bolder where it is right.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``same AUC, so the models are equal''. AUC is blind to the size of the probabilities.
+\item If the probability itself is used, for a cost or a risk, check log loss too.
+\end{itemize}
+\begin{lstlisting}
+>>> from sklearn.metrics import log_loss
+>>> truth = [1, 1, 1, 0, 0, 1, 1, 0]
+>>> a = [0.94, 0.90, 0.78, 0.56, 0.51, 0.47, 0.32, 0.10]
+>>> b = [0.74, 0.69, 0.63, 0.57, 0.51, 0.44, 0.39, 0.35]
+>>> print(f"{log_loss(truth, a):.3f} {log_loss(truth, b):.3f}")
+0.494 0.611
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Regression}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Wrong Is a Number?\coretag}
+A model predicts sales, a house price or a motor temperature. It is almost never exactly right.
+\begin{itemize}
+\item ``Right or wrong'' no longer works. We must measure \emph{how far off} the predictions are.
+\item Should one large error count like ten small ones?
+\item Is an error of 5 large? That depends on the unit and on the spread of the data.
+\end{itemize}
+In this part:
+\begin{itemize}
+\item MAE, RMSE and $R^2$, by hand and in code
+\item the residual plot, which shows what a single number hides
+\item a statistical summary of a regression
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{MAE, RMSE and R Squared by Hand\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+actual $y$ & 10 & 12 & 15 & 19 \\
+predicted $\hat{y}$ & 11 & 12 & 13 & 20 \\
+residual $y - \hat{y}$ & $-1$ & 0 & 2 & $-1$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{MAE} $= (1+0+2+1)/4 = 1.0$: the typical miss, in the unit of $y$.
+\item \textbf{MSE} $= (1+0+4+1)/4 = 1.5$: squares make large misses heavy. The unit is squared.
+\item \textbf{RMSE} $= \sqrt{1.5} = 1.22$: back in the unit of $y$.
+\item $R^2 = 1 - \frac{\mbox{\scriptsize sum of squared residuals}}{\mbox{\scriptsize squared distances from the mean}}
+= 1 - \frac{6}{46} = 0.87$.
+  \begin{itemize}
+  \item The mean is 14. Share of the spread that the model explains, compared with always saying 14.
+  \end{itemize}
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Three Metrics in Code\coretag}
+The Advertising data: money spent on TV, radio and newspaper advertisements in 200 markets, and the sales there.
+\begin{itemize}
+\item Sales are in thousands of units and average 14.0.
+\item The typical miss is 1.27, about 1300 units. RMSE is larger: a few misses are big.
+\item $R^2$ is 0.89 on rows the model has not seen.
+\end{itemize}
+\begin{lstlisting}
+>>> import pandas as pd
+>>> from sklearn.model_selection import train_test_split
+>>> from sklearn.linear_model import LinearRegression
+>>> from sklearn import metrics as m
+>>> ads = pd.read_csv("Advertising.csv", index_col=0)
+>>> X, y = ads[["TV", "Radio", "Newspaper"]], ads["Sales"]
+>>> a, b, c, d = train_test_split(X, y, test_size=0.3, random_state=7)
+>>> pred = LinearRegression().fit(a, c).predict(b)
+>>> print(round(m.mean_absolute_error(d, pred), 2))
+1.27
+>>> print(round(m.root_mean_squared_error(d, pred), 2),
+...       round(m.r2_score(d, pred), 2))
+1.65 0.89
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Cross Validated Regression Scores}
+The same ten folds as before, now for regression.
+\begin{itemize}
+\item scikit-learn has one rule: \textbf{a larger score is better}. So errors come with a minus sign.
+\item An MAE of $-1.27$ means an error of 1.27.
+\item \lstinline|r2| needs no minus sign: larger is already better.
+\end{itemize}
+%setup: import pandas as pd
+%setup: ads = pd.read_csv('Advertising.csv', index_col=0)
+%setup: X, y = ads[['TV', 'Radio', 'Newspaper']], ads['Sales']
+\begin{lstlisting}
+# X (three budgets) and y (sales) are ready
+>>> from sklearn.linear_model import LinearRegression
+>>> from sklearn.model_selection import KFold, cross_val_score
+>>> kf = KFold(n_splits=10, shuffle=True, random_state=7)
+>>> for name in ("neg_mean_absolute_error", "r2"):
+...     s = cross_val_score(LinearRegression(), X, y, cv=kf, scoring=name)
+...     print(name, s.mean().round(3), s.std().round(3))
+neg_mean_absolute_error -1.273 0.208
+r2 0.888 0.03
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: Two Price Models\coretag}
+Two models price 10 houses. Each is wrong by 10 lakh rupees in total.
+\begin{itemize}
+\item \textbf{Model A:} off by 1 lakh on every house.
+\item \textbf{Model B:} exact on 9 houses, off by 10 lakh on the tenth.
+\item What are their MAE values? What are their MSE values? Which one would you use?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Estimate First: Two Price Models\coretag}
+\begin{block}{Answer}
+Both have MAE 1. MSE is $10 \times 1^2 / 10 = 1$ for A and $10^2 / 10 = 10$ for B. Squares punish the one large miss, so
+MSE prefers A.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``equal errors, equal models''. They are equal only for MAE.
+\item If one badly priced house is a disaster, use MSE or RMSE. If every rupee of error costs the same, use MAE.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Look at the Residuals\coretag}
+\begin{textside}
+\begin{itemize}
+\item A \textbf{residual} is actual minus predicted. Plot it against the prediction.
+\item A good model leaves a shapeless band around zero.
+\item Here the band is bent: too low a guess at both ends, too high in the middle.
+\item So a straight line misses something, even with $R^2 = 0.89$.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{evaluation_residuals}
+
+\footnotesize{}Test residuals of the sales model, with a fitted bend.
+\end{pictureside}
+\begin{itemize}
+\item \textbf{A curve:} add a missing term or use a model that can bend.
+\item \textbf{A funnel} (wider to one side): the error grows with the value; one average error misleads.
+\item \textbf{A few far points:} check these rows. Wrong data, or a real special case?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{R Squared Can Be Negative}
+$R^2$ has ``squared'' in its name. Can it be below zero?
+\begin{itemize}
+\item We fit a line to the first six points of a U shaped curve and test on the last four.
+\item The line keeps going down while the curve goes up.
+\item $R^2 < 0$ means: worse than always predicting the mean of the test values.
+\end{itemize}
+\begin{lstlisting}
+>>> import numpy as np
+>>> from sklearn.linear_model import LinearRegression
+>>> x = np.arange(10).reshape(-1, 1)
+>>> y = (x.ravel() - 4.5) ** 2
+>>> line = LinearRegression().fit(x[:6], y[:6])
+>>> print(round(line.score(x[:6], y[:6]), 2))
+0.88
+>>> print(round(line.score(x[6:], y[6:]), 2))
+-13.57
+>>> print(line.predict(x[8:]).round(1), y[8:])
+[-15.1 -19.1] [12.25 20.25]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Statsmodels Regression Summary}
+Which budgets really matter? Statsmodels answers with statistics, not only with predictions.
+\begin{itemize}
+\item \textbf{coef:} extra sales for one more unit of budget, the other budgets held fixed.
+\item \textbf{p:} small (below 0.05, by habit) means the effect is hard to explain by chance. Newspaper has 0.86.
+\item \lstinline|fit.summary()| prints the full table.
+\end{itemize}
+%setup: import pandas as pd
+%setup: ads = pd.read_csv('Advertising.csv', index_col=0)
+\begin{lstlisting}
+# pd and ads (the Advertising data) are ready
+>>> import statsmodels.formula.api as smf
+>>> fit = smf.ols("Sales ~ TV + Radio + Newspaper", data=ads).fit()
+>>> print(pd.DataFrame({"coef": fit.params, "p": fit.pvalues}).round(3))
+            coef     p
+Intercept  2.939  0.00
+TV         0.046  0.00
+Radio      0.189  0.00
+Newspaper -0.001  0.86
+>>> print(fit.rsquared.round(3))
+0.897
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: The Worst Model Wins}
+We compare three models by cross validated MAE and keep the one with the smallest number. The winner predicts the same
+value for every market!
+\begin{itemize}
+\item Which word in the last line is wrong?
+\item Which model should have won?
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import KFold, cross_val_score
+%setup: from sklearn.linear_model import LinearRegression
+%setup: from sklearn.tree import DecisionTreeRegressor
+%setup: from sklearn.dummy import DummyRegressor
+%setup: ads = pd.read_csv('Advertising.csv', index_col=0)
+%setup: X, y = ads[['TV', 'Radio', 'Newspaper']], ads['Sales']
+%setup: kf = KFold(n_splits=10, shuffle=True, random_state=7)
+%setup: models = {'line': LinearRegression(), 'tree': DecisionTreeRegressor(random_state=0), 'mean': DummyRegressor()}
+\begin{lstlisting}
+# models (three, by name), X, y, kf and cross_val_score are ready
+>>> mae = {name: cross_val_score(m, X, y, cv=kf,
+...            scoring="neg_mean_absolute_error").mean().round(2)
+...        for name, m in models.items()}
+>>> for name, value in mae.items():
+...     print(name, value)
+line -1.27
+tree -0.82
+mean -4.3
+>>> print(min(mae, key=mae.get))
+mean
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: The Worst Model Wins}
+\begin{block}{Answer}
+\lstinline|min| is wrong. The scores are negated errors, so the \textbf{largest} one is the best. \lstinline|max| picks the
+tree, with an error of 0.82.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``a negative error is impossible, scikit-learn is broken''. The sign is on purpose.
+\item The tree beating the line agrees with the bent residual plot of the line.
+\end{itemize}
+%setup: mae = {'line': -1.27, 'tree': -0.82, 'mean': -4.3}
+\begin{lstlisting}
+# mae (the negated errors) is ready
+>>> best = max(mae, key=mae.get)
+>>> print(best, -mae[best])
+tree 0.82
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{Overfitting}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Can a Model Learn Too Much?\coretag}
+A student who memorises last year's answers scores full marks on last year's paper, and fails on this year's.
+\begin{itemize}
+\item A flexible model can memorise the noise along with the pattern.
+\item A stiff model cannot even follow the pattern.
+\item How do we find the level in between?
+\end{itemize}
+In this part:
+\begin{itemize}
+\item underfit, good fit and overfit
+\item the validation curve: how flexible should the model be?
+\item the learning curve: would more data help?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Underfit, Good Fit, Overfit\coretag}
+\begin{center}
+\includegraphics[width=\evalwidepicture\linewidth]{evaluation_fits}
+
+\footnotesize{}The same 30 made-up points, fitted by polynomials of degree 1, 3 and 15.
+\end{center}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+RMSE & degree 1 & degree 3 & degree 15 \\
+\midrule
+on the 30 training points & 0.46 & 0.21 & 0.13 \\
+on 200 new points & 0.51 & 0.24 & 14.05 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Training error only falls as the model gets more flexible. It cannot tell you when to stop.
+\item \textbf{Underfit:} both errors high. \textbf{Overfit:} training error low, error on new data high.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Validation Curve\coretag}
+How deep should a decision tree be for the Pima data?
+
+\begin{textside}
+\begin{itemize}
+\item \lstinline|validation_curve| cross validates once for each value of one setting.
+\item Training accuracy climbs to 0.99.
+\item Validation peaks at depth 2, then falls. Choose there.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{evaluation_validation_curve}
+\end{pictureside}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import KFold
+%setup: from sklearn.tree import DecisionTreeClassifier
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: kf = KFold(n_splits=10, shuffle=True, random_state=7)
+\begin{lstlisting}
+# X, y, kf and DecisionTreeClassifier are ready
+>>> from sklearn.model_selection import validation_curve
+>>> train, val = validation_curve(DecisionTreeClassifier(random_state=0),
+...     X, y, param_name="max_depth", param_range=[1, 2, 4, 8, 12], cv=kf)
+>>> print(train.mean(axis=1).round(2))
+[0.74 0.77 0.8  0.92 0.99]
+>>> print(val.mean(axis=1).round(2))
+[0.72 0.75 0.72 0.71 0.69]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Learning Curve: More Data?}
+\begin{textside}
+\begin{itemize}
+\item Train on more and more rows. Plot training and validation scores against the number of rows.
+\item With few rows the model fits them well and generalises badly.
+\item Here the two lines meet near 0.77 to 0.78.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{evaluation_learning_curve}
+
+\footnotesize{}Logistic regression on the Pima data.
+\end{pictureside}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+The two lines at the end & Meaning & Try \\
+\midrule
+wide gap, still closing & overfit, data hungry & more rows, simpler model \\
+close together, both low & underfit or weak inputs & better features, richer model \\
+close together, both high & good & stop here \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Learning Curve in Code}
+Would ten times more patients help this model much?
+\begin{itemize}
+\item \lstinline|train_sizes| lists how many rows to train on. Each size is cross validated.
+\item From 200 to 690 rows the validation score hardly moves: 0.77.
+\item So more rows of the \emph{same eight measurements} are unlikely to help much. New measurements might.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import KFold
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: data = pd.read_csv('diabetes.csv')
+%setup: X, y = data.iloc[:, :8], data['Outcome']
+%setup: kf = KFold(n_splits=10, shuffle=True, random_state=7)
+\begin{lstlisting}
+# X, y, kf and LogisticRegression are ready
+>>> from sklearn.model_selection import learning_curve
+>>> n, train, val = learning_curve(LogisticRegression(max_iter=1000),
+...     X, y, cv=kf, train_sizes=[50, 200, 690], shuffle=True, random_state=0)
+>>> print(n)
+[ 50 200 690]
+>>> print(train.mean(axis=1).round(2))
+[0.83 0.8  0.78]
+>>> print(val.mean(axis=1).round(2))
+[0.74 0.77 0.77]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose the Tool: What Next?\coretag}
+Your decision tree scores 1.00 on the training rows and 0.70 in cross validation. What would you try first?
+\begin{enumerate}
+\item[A.] Make the tree deeper.
+\item[B.] Limit the depth, and compare by cross validation.
+\item[C.] Try other random seeds until the test score looks good.
+\item[D.] Report 1.00, because the model has learned the data.
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose the Tool: What Next?\coretag}
+\begin{block}{Answer}
+\textbf{B.} The gap between 1.00 and 0.70 is overfitting, and a shallower tree cannot memorise single rows.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} A, ``a bigger model is a better model''. It is already too flexible.
+\item C only hunts for a lucky split. D reports the score of memory, not of skill.
+\item Other fixes: a minimum number of rows per leaf, many trees together (random forest), more data.
+\end{itemize}
+\end{frame}
+
+\lecturepart{Revision}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Which Metric When?\coretag}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+I want & Use & Watch out for \\
+\midrule
+share right & accuracy & unequal classes \\
+real alarms & precision & falls if positives are rare \\
+cases found & recall & flagging everything gives 1.0 \\
+both together & F1 & ignores true negatives \\
+good ranking & ROC AUC & flatters rare positives \\
+rare positives & average precision & compare with their share \\
+good probabilities & log loss & lower is better \\
+\midrule
+typical error & MAE & hides single large errors \\
+large misses count & RMSE & one outlier can dominate \\
+spread explained & $R^2$ & can be negative \\
+\midrule
+spread of a score & cross validation & groups and time order \\
+right flexibility & validation curve & one setting at a time \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Question Bank}
+No computer. Say the answer and the reason.
+\begin{enumerate}
+\item TP = 8, FP = 2, FN = 8. What are precision, recall and F1?
+\item A model has AUC 0.2. Is it useless?
+\item You raise the threshold. Can recall go up?
+\item How many models does 10-fold cross validation train?
+\item Accuracy is 0.90 on 200 test rows. Would 0.91 from another model convince you?
+\item One model has MAE 2 and RMSE 6. What do the two numbers together tell?
+\item What does $R^2 = -0.5$ mean?
+\item One week of sensor readings, one per second. Why not a random split?
+\item Validation accuracy is 0.99 and accuracy in the factory is 0.70. Name two likely causes.
+\item Why is the test set opened only once?
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Question Bank: Short Answers}
+\begin{enumerate}
+\item Precision $8/10 = 0.8$, recall $8/16 = 0.5$, F1 $= 0.8/1.3 = 0.62$.
+\item No. It ranks backwards. Reverse its scores and the AUC is 0.8. Check the labels for a mix-up.
+\item No. Fewer cases are flagged, so recall stays or falls.
+\item 10, one for each held out fold.
+\item No. The spread of a 0.90 score on 200 rows is about $\sqrt{0.9 \times 0.1 / 200} = 0.02$.
+\item Most errors are small, a few are very large.
+\item The squared error is 1.5 times that of always predicting the mean.
+\item Neighbouring seconds are almost equal, so the test rows are nearly copies of training rows.
+\item Information that leaked from the test part into training, or factory data that differ from the collected data.
+\item Every look that changes a decision turns it into a validation set.
+\end{enumerate}
+\end{frame}
+
+% [upgrade-deck: commented out 2027-01-02 | Task 2 | the slides before the rebuild; remove one % per line to restore]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{}
+%\begin{center}
+%{\Large Model Evaluation with Scikit-Learn}
+%\end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{}
+%\begin{center}
+%{\Large Classification Model Evaluation for Pima-Indians Diabetes Dataset}
+%
+%{\tiny (Ref: Metrics To Evaluate Machine Learning Algorithms in Python - Jason Brownlee)}
+%\end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Read Data: the Same Pima Dataset}
+%Load the data and separate the input columns from the class column.
+%\begin{lstlisting}[breakatwhitespace=false]
+%import pandas
+%import numpy
+%
+%url = ("https://raw.githubusercontent.com/jbrownlee/Datasets/"
+%       "master/pima-indians-diabetes.data.csv")
+%names = ['preg', 'plas', 'pres', 'skin', 'test', 'mass', 'pedi', 'age', 'class']
+%
+%dataframe = pandas.read_csv(url, names=names)
+%array = dataframe.values
+%
+%# separate array into input and output components
+%X = array[:,0:8]
+%y = array[:,8]
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Classification Accuracy}
+%
+%	\begin{itemize}
+%	\item Classification accuracy is the number of correct predictions as a ratio of all predictions made.
+%	\item This is the most common evaluation metric for classification problems, and also the most misused.
+%	\item It is only suitable when each class has roughly the same number of observations, which is rarely the case.
+%	\item It also assumes every kind of prediction error costs the same, which is often untrue.
+%	\end{itemize}
+%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Classification Accuracy}
+%Accuracy score of approximately 77\% accurate
+%\begin{lstlisting}
+%from sklearn import model_selection
+%from sklearn.linear_model import LogisticRegression
+%
+%seed = 7
+%kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
+%model = LogisticRegression(max_iter=1000)
+%scoring = 'accuracy'
+%results = model_selection.cross_val_score(model, X, y, cv=kfold, scoring=scoring)
+%print("Accuracy: %.3f (%.3f)" % (results.mean(), results.std()))
+%
+%# Output:
+%# Accuracy: 0.772 (0.050)
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Confusion Matrix}
+%
+%\adjustbox{valign=t}{%
+%\begin{minipage}{0.56\linewidth}%
+%	\begin{itemize}
+%	\item The confusion matrix presents the accuracy of a model with two or more classes.
+%	\item Each cell counts how often an actual class was predicted as a given class.
+%	\item Correct predictions land on the diagonal, every mistake lands off it.
+%	\item The two mistakes are not the same: a false positive is a false alarm, a false negative is a miss.
+%	\end{itemize}
+%\end{minipage}%
+%}%
+%\hfill%
+%\adjustbox{valign=t}{%
+%\begin{minipage}{0.4\linewidth}%
+%\begin{center}
+%\begin{tikzpicture}[scale=0.62]
+%\fill[gray!20] (0,2) rectangle (2,4);
+%\fill[gray!20] (2,0) rectangle (4,2);
+%\draw (0,0) grid[step=2] (4,4);
+%\node[font=\tiny] at (1,3) {TN};
+%\node[font=\tiny] at (3,3) {FP};
+%\node[font=\tiny] at (1,1) {FN};
+%\node[font=\tiny] at (3,1) {TP};
+%\node[font=\tiny] at (1,4.4) {pred 0};
+%\node[font=\tiny] at (3,4.4) {pred 1};
+%\node[font=\tiny,rotate=90] at (-0.4,3) {actual 0};
+%\node[font=\tiny,rotate=90] at (-0.4,1) {actual 1};
+%\end{tikzpicture}
+%\end{center}
+%\tiny{The shaded diagonal holds the correct predictions. Everything off it is an error.}
+%\end{minipage}%
+%}%
+%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Confusion Matrix}
+%The majority of the predictions fall on the diagonal line of the matrix (which are correct predictions).
+%\begin{lstlisting}
+%from sklearn.metrics import confusion_matrix
+%
+%test_size = 0.33
+%seed = 7
+%X_train, X_test, y_train, y_test = model_selection.train_test_split(X, y, test_size=test_size, random_state=seed)
+%model = LogisticRegression(max_iter=1000)
+%model.fit(X_train, y_train)
+%predicted = model.predict(X_test)
+%matrix = confusion_matrix(y_test, predicted)
+%print(matrix)
+%
+%# Output:
+%# [[142  20]
+%#  [ 34  58]]
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Precision, Recall and F1}
+%For one class, here diabetic (1), from the matrix: TP = 58, FP = 20, FN = 34.
+%\begin{itemize}
+%\item Precision $= \frac{TP}{TP + FP} = \frac{58}{78} \approx 0.74$: of those we flagged, how many really are diabetic?
+%\item Recall $= \frac{TP}{TP + FN} = \frac{58}{92} \approx 0.63$: of the diabetic cases, how many did we catch?
+%\item F1 $= 2 \times \frac{precision \times recall}{precision + recall} \approx 0.68$: their harmonic mean, high only when both are high.
+%\end{itemize}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Classification Report}
+%
+%	\begin{itemize}
+%	\item Scikit-learn does provide a convenience report when working on classification problems to give you a quick idea of the accuracy of a model using a number of measures.
+%	\item The classification\_report() function displays the precision, recall, f1-score and support for each class.
+%	\end{itemize}
+%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Classification Report}
+%Read each class separately: recall for the diabetic class (1.0) is only 0.63, so 34 of 92 cases are missed.
+%\begin{lstlisting}
+%from sklearn.metrics import classification_report
+%
+%test_size = 0.33
+%seed = 7
+%X_train, X_test, y_train, y_test = model_selection.train_test_split(X, y, test_size=test_size, random_state=seed)
+%model = LogisticRegression(max_iter=1000)
+%model.fit(X_train, y_train)
+%predicted = model.predict(X_test)
+%report = classification_report(y_test, predicted)
+%print(report)
+%
+%# Output:
+%#               precision    recall  f1-score   support
+%#          0.0       0.81      0.88      0.84       162
+%#          1.0       0.74      0.63      0.68        92
+%#     accuracy                           0.79       254
+%#    macro avg       0.78      0.75      0.76       254
+%# weighted avg       0.78      0.79      0.78       254
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Restored from ml_logisticregression_rocauc.tex (Aug 2026): that ~18-frame block was extracted
+%% out of Session 10 in an earlier pass purely to control that session's length, not for quality
+%% reasons. This is a curated subset (8 of the 18 frames) giving the intuition build-up the TikZ
+%% diagram below jumps straight past -- kept here since this file backs both MLCoEP Session 7 and
+%% the standalone Main_Seminar_ML_DataPrep, so it lands in whichever "ML evaluation" deck is in use.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{What is ROC?}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item ROC: Receiver Operating Characteristics Curve
+%\item Tells us how well the model can distinguish between two things (e.g.\ does a patient have a disease or not).
+%\item Better models accurately distinguish between the two.
+%\item Predictions are plotted on x. The left curve holds the actual No cases, the right curve the actual Yes cases. Y is frequency or count.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{roc1}
+%\end{center}
+%\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{What is Sensitivity and Specificity?}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item Sensitivity $= \frac{TP}{TP + FN}$: of the actual Yes cases, how many did we catch?
+%\item Specificity $= \frac{TN}{TN + FP}$: of the actual No cases, how many did we clear?
+%\item Sensitivity, Recall and TPR are three names for the same quantity.
+%\item Lowering the threshold raises sensitivity but lowers specificity: a trade-off.
+%\item We plot (1 - Specificity) instead, as in the graph.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.7\linewidth]{roc4}
+%\end{center}
+%\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC AUC: A Worked Picture}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item Often used to evaluate performance of a binary classifier: two possible outcomes, Positive and Negative.
+%\item This is a histogram where the right hump, labelled Positives, got admission, and the left hump, labelled Negatives, did not.
+%\item 250 students (pixels here) got admitted and 250 did not.
+%\item Predicted probabilities are on the x axis. Y axis is the count of students with each ACTUAL outcome.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{binclass1}
+%\end{center}
+%\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Threshold mechanics come before the ROC curve and the AUC; an instructor short on time can skip
+%% the computing frames.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC: Setting a Threshold}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item Pick a cutoff value, e.g.\ 0.5, as shown.
+%\item Positive values above the threshold are correctly predicted: True Positives.
+%\item Negative values above the threshold are incorrectly predicted as positive: False Positives.
+%\item Negative values below the threshold are correctly predicted: True Negatives.
+%\item Positive values below the threshold are incorrectly predicted as negative: False Negatives.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.85\linewidth]{roc2}
+%
+%\includegraphics[width=0.85\linewidth]{roc3_dark}
+%\end{center}
+%\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Why Plot (1 - Specificity)?}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item Specificity is the True Negative Rate.
+%\item (1 - Specificity) is therefore the False Positive Rate (FPR): the mirror image, looking only at the negatives.
+%\item Raising the threshold lowers both TPR and FPR together. Lowering it raises both together.
+%\item That is why the ROC curve plots TPR against (1 - Specificity), not Specificity itself: the two move together as the threshold sweeps.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{roc7}
+%\end{center}
+%\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC AUC: Reading the Histogram}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item This is the result of predictions on a validation set, where the actual outcome is also known.
+%\item Predicted probabilities sit on the x axis. The y axis counts students by their ACTUAL outcome: admitted (Positives, right hump) or not (Negatives, left hump).
+%\item E.g.\ 10 students were predicted a 0.1 admission probability, and none of them got in: shown under Negatives.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{binclass2}
+%\end{center}
+%\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC AUC: Picking a Threshold at 0.5}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item Put the threshold at 0.5: anything above is predicted admitted, anything below is not.
+%\item With this threshold, accuracy comes out around 90\%.
+%\item On the ROC curve, this threshold's point sits close to the top-left corner, just short of it due to overlap in the middle of the two histograms.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{binclass4}
+%\end{center}
+%\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC AUC: Computing TPR and FPR at 0.8}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item TPR: True Positives predicted, divided by all actual positives.
+%\item FPR: False Positives predicted, divided by all actual negatives.
+%\item Both range from 0 to 1.
+%\item At threshold 0.8: TPR is the Positives pixels to the right of the line (about 50) over all 250 actual positives, so $50/250 = 0.2$.
+%\item FPR is the Negatives pixels to the right of the line (0) over all 250 actual negatives, so $0/250 = 0$.
+%\item That plots one point on the ROC curve, at $x=0$, $y=0.2$.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{binclass6}
+%\end{center}
+%\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC AUC: Computing TPR and FPR at 0.5}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item A second, weaker classifier, with more overlap between the two humps than the one on the earlier threshold picture.
+%\item At threshold 0.5: TPR is the Positives pixels to the right of the line (about 230) over 250 actual positives, so $230/250 = 0.92$.
+%\item FPR is the Negatives pixels to the right of the line (about 125) over 250 actual negatives, so $125/250 = 0.5$.
+%\item That plots the next point, at $x=0.5$, $y=0.92$.
+%\item Repeat at every threshold from 0 to 1 to trace out the full ROC curve.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{binclass7}
+%\end{center}
+%\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC AUC: A Well-Separated Classifier}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item Where the two bell curves, Negatives and Positives, barely overlap, the classifier separates the classes well.
+%\item Only a small band in the middle is ambiguous.
+%\item A threshold placed in that gap gives high accuracy either way.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{binclass3}
+%\end{center}
+%\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC AUC: A Poor Classifier}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item If the classifier is not good, there is far more overlap in the middle: many misclassifications.
+%\item Regardless of where the threshold is placed, accuracy stays bad.
+%\item The ROC curve shifts away from the top-left corner: more errors, at every threshold.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{binclass5}
+%\end{center}
+%\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC AUC: Sweeping All Thresholds}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item Plot TPR vs.\ FPR for every possible threshold, not just one.
+%\item The ROC curve visualizes how far the classifier is from the ideal top-left corner across all thresholds at once.
+%\item The worst classifier is the diagonal line: 50\%, random chance.
+%\item To reduce this whole curve to one comparable number, use the Area Under it.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{binclass8}
+%\end{center}
+%\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC AUC: Reading the Area}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item AUC is the area under the ROC curve, divided by the whole square: e.g.\ 0.8 here.
+%\item A poor (diagonal-line) classifier has area 0.5. The best possible classifier has area 1.
+%\item Class balance does not affect the AUC calculation itself.
+%\item Where exactly to set the threshold is a business decision, made after AUC tells you the model is worth deploying.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.9\linewidth]{binclass9}
+%\end{center}
+%\tiny{(Ref: ROC Curves and Area Under the Curve (AUC) Explained - Data School)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{What is AUC?}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item The AUC is the area under the ROC curve.
+%\item It gives us a good idea of how well the model performs.
+%\item AUC indicates how well the probabilities from the positive classes are separated from the negative classes.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=0.8\linewidth]{roc6}
+%\end{center}
+%\tiny{(Ref: Let's learn about AUC ROC Curve! - GreyAtom)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Area Under ROC Curve}
+%
+%\adjustbox{valign=t}{%
+%\begin{minipage}{0.56\linewidth}%
+%	\begin{itemize}
+%	\item Area under ROC Curve (AUC) measures how well a binary classifier separates positive cases from negative cases.
+%	\item An area of 1.0 is a perfect model, an area of 0.5 is no better than random.
+%	\item The curve trades off sensitivity (the true positive rate, also called recall) against specificity (the true negative rate).
+%	\end{itemize}
+%\end{minipage}%
+%}%
+%\hfill%
+%\adjustbox{valign=t}{%
+%\begin{minipage}{0.4\linewidth}%
+%\begin{center}
+%\begin{tikzpicture}[scale=0.62]
+%\fill[gray!20] (0,0) .. controls (0.4,2.4) and (1.6,3.4) .. (4,4) -- (4,0) -- cycle;
+%\draw[->] (0,0) -- (4.4,0) node[right,font=\tiny] {FPR};
+%\draw[->] (0,0) -- (0,4.4) node[above,font=\tiny] {TPR};
+%\draw[dashed] (0,0) -- (4,4);
+%\draw[very thick] (0,0) .. controls (0.4,2.4) and (1.6,3.4) .. (4,4);
+%\node[font=\tiny] at (2.5,1.5) {AUC};
+%\node[font=\tiny,rotate=45] at (2.9,2.5) {random};
+%\node[font=\tiny] at (0,-0.3) {0};
+%\node[font=\tiny] at (4,-0.3) {1};
+%\end{tikzpicture}
+%\end{center}
+%\tiny{The shaded area under the curve is the AUC. The dashed diagonal is a coin-flip model.}
+%\end{minipage}%
+%}%
+%
+%\begin{block}{Intuition}
+%AUC = 0.5 isn't ``50\% accurate'': it means the model ranks positive and negative cases no better than a coin flip. AUC is threshold-free: it asks how often the model scores a random positive case above a random negative one. That is why it stays meaningful even when the classes are wildly imbalanced, unlike plain accuracy.
+%\end{block}
+%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Area Under ROC Curve}
+%The AUC is relatively close to 1 and greater than 0.5, suggesting some skill in the predictions.
+%\begin{lstlisting}
+%seed = 7
+%kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
+%model = LogisticRegression(max_iter=1000)
+%scoring = 'roc_auc'
+%results = model_selection.cross_val_score(model, X, y, cv=kfold, scoring=scoring)
+%print("AUC: %.3f (%.3f)" % (results.mean(), results.std()))
+%
+%# Output:
+%# AUC: 0.829 (0.047)
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: Evaluation Metrics}
+%\begin{block}{Think About It}
+%A ``always predict No Cancer'' model that is 99\% accurate on a 99-to-1 imbalanced dataset is useless. What is its AUC, and what does that tell you about which metric to trust here?
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: Evaluation Metrics}
+%\begin{block}{Answer}
+%Its AUC is 0.5, the diagonal, same as random guessing. That model hands every patient the identical score, so it produces no ordering at all, and AUC measures exactly that ordering. Accuracy was flattered by the 99-to-1 class split; AUC was not, because it sweeps every threshold instead of trusting one. On an imbalanced problem, an accuracy near the majority-class share tells you almost nothing: read the confusion matrix and the AUC before believing a model is good.
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{ROC AUC: What It Ignores}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item AUC depends only on the \emph{order} of the predicted probabilities, not on how confident they are.
+%\item Two models can rank every example identically, and so produce the same ROC curve and the same AUC, even if one model's probabilities are far better calibrated than the other's.
+%\item AUC alone cannot tell those two models apart.
+%\item Log loss can: it penalizes weak or overconfident probabilities directly, not just the ranking.
+%\end{itemize}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=\linewidth]{logreg19}
+%\end{center}
+%\tiny{(Ref: Introduction to Data Science - Analytics Vidhya)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Logarithmic Loss}
+%
+%	\begin{itemize}
+%	\item Logarithmic loss (or logloss) is a performance metric for evaluating the predictions of probabilities of membership to a given class.
+%	\item The scalar probability between 0 and 1 can be seen as a measure of confidence for a prediction by an algorithm. Predictions that are correct or incorrect are rewarded or punished proportionally to the confidence of the prediction.
+%	\end{itemize}
+%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Logarithmic Loss}
+%Smaller logloss is better with 0 representing a perfect logloss. \texttt{cross\_val\_score()} reports it negated (\texttt{neg\_log\_loss}), so that a larger score is better.
+%\begin{lstlisting}
+%seed = 7
+%kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
+%model = LogisticRegression(max_iter=1000)
+%scoring = 'neg_log_loss'
+%results = model_selection.cross_val_score(model, X, y, cv=kfold, scoring=scoring)
+%print("Logloss: %.3f (%.3f)" % (results.mean(), results.std()))
+%
+%# Output:
+%# Logloss: -0.485 (0.057)
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Log Loss}
+%
+%\begin{columns}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{itemize}
+%\item Adjust the predicted probability for the actual outcome, take its log, then negate it: logs of numbers between 0 and 1 are negative, so the sign flip makes the loss positive.
+%\item This procedure is what the log-loss formula computes.
+%\end{itemize}
+%\begin{block}{Intuition}
+%Log loss is the penalty for being confidently wrong. Predicting 0.9 for a case that turns out to be 0 costs far more than predicting 0.6 for it, because $-\ln$ of a small number blows up. This is exactly why log loss can separate two models that AUC cannot.
+%\end{block}
+%\end{column}
+%\begin{column}[T]{0.5\linewidth}
+%\begin{center}
+%\includegraphics[width=\linewidth]{logreg20}
+%
+%\includegraphics[width=\linewidth]{logreg21}
+%\end{center}
+%\tiny{(Ref: Introduction to Data Science - Analytics Vidhya)}
+%\end{column}
+%\end{columns}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{}
+%\begin{center}
+%{\Large Regression Model Evaluation for California Housing Dataset}
+%
+%{\tiny (Ref: Metrics To Evaluate Machine Learning Algorithms in Python - Jason Brownlee)}
+%\end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Read Data}
+%Load the California Housing dataset (20,640 districts) as Features (X) and target (Y)
+%\begin{lstlisting}
+%from sklearn.datasets import fetch_california_housing
+%
+%housing = fetch_california_housing()  # downloaded on first use
+%X = housing.data    # 8 features
+%Y = housing.target  # median house value, in units of $100,000
+%
+%print(housing.feature_names)
+%
+%# Output:
+%# ['MedInc', 'HouseAge', 'AveRooms', 'AveBedrms',
+%#  'Population', 'AveOccup', 'Latitude', 'Longitude']
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Mean Absolute Error}
+%
+%	\begin{itemize}
+%	\item The Mean Absolute Error (or MAE) is the sum of the absolute differences between predictions and actual values. It gives an idea of how wrong the predictions were.
+%	\item The measure gives an idea of the magnitude of the error, but no idea of the direction (e.g. over or under predicting).
+%	\end{itemize}
+%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Mean Absolute Error}
+%A value of 0 indicates no error or perfect predictions. Like logloss, this metric is inverted by the cross\_val\_score() function.
+%\begin{lstlisting}
+%from sklearn.linear_model import LinearRegression
+%
+%seed = 7
+%kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
+%model = LinearRegression()
+%scoring = 'neg_mean_absolute_error'
+%results = model_selection.cross_val_score(model, X, Y, cv=kfold, scoring=scoring)
+%print("MAE: %.3f (%.3f)" % (results.mean(), results.std()))
+%
+%# Output:
+%# MAE: -0.532 (0.013)
+%# Units of $100,000: off by about $53,000 on average
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Mean Squared Error}
+%
+%	\begin{itemize}
+%	\item The Mean Squared Error (or MSE) is much like the mean absolute error in that it provides a gross idea of the magnitude of error.
+%	\item Taking the square root of the mean squared error converts the units back to the original units of the output variable and can be meaningful for description and presentation. This is called the Root Mean Squared Error (or RMSE).
+%	\end{itemize}
+%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Mean Squared Error}
+%This metric too is inverted so that the results are increasing. Remember to take the absolute value before taking the square root if you are interested in calculating the RMSE.
+%\begin{lstlisting}
+%seed = 7
+%kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
+%model = LinearRegression()
+%scoring = 'neg_mean_squared_error'
+%results = model_selection.cross_val_score(model, X, Y, cv=kfold, scoring=scoring)
+%print("MSE: %.3f (%.3f)" % (results.mean(), results.std()))
+%
+%# Output:
+%# MSE: -0.527 (0.029)
+%# RMSE = sqrt(0.527) = 0.726, about $73,000
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{$R^2$ Metric}
+%
+%	\begin{itemize}
+%	\item The $R^2$ (or R Squared) metric provides an indication of the goodness of fit of a set of predictions to the actual values. In statistical literature, this measure is called the coefficient of determination.
+%	\item $R^2 = 1$ is a perfect fit, and $R^2 = 0$ means the model does no better than always predicting the mean.
+%	\item $R^2$ is \emph{not} bounded below by 0: a model that fits worse than that mean-only baseline scores negative, which happens easily on an unrepresentative fold.
+%	\end{itemize}
+%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{$R^2$ Metric}
+%Unlike MAE and MSE above, \texttt{'r2'} is not negated by \texttt{cross\_val\_score()}: higher is
+%already better, so this mean can be read directly. Note \texttt{shuffle=True} in the \texttt{KFold}
+%below. Without it the folds follow the order of the file, and the same code gives a lower mean and a
+%wider spread: 0.511 (0.059).
+%\begin{lstlisting}
+%seed = 7
+%kfold = model_selection.KFold(n_splits=10, shuffle=True, random_state=seed)
+%model = LinearRegression()
+%scoring = 'r2'
+%results = model_selection.cross_val_score(model, X, Y, cv=kfold, scoring=scoring)
+%print("R^2: %.3f (%.3f)" % (results.mean(), results.std()))
+%
+%# Output:
+%# R^2: 0.604 (0.012)
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: Model Evaluation}
+%\begin{block}{Think About It}
+%The Pima diabetes dataset has roughly twice as many non-diabetic (class 0) cases as diabetic (class 1) cases. A model that always predicts class 0, no matter the input, could reach around 65\% classification accuracy. Which of the metrics on the earlier slides would immediately expose this model as useless, and why does plain accuracy fail to?
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: Model Evaluation}
+%\begin{block}{Answer}
+%AUC would immediately expose it: a constant-output model can't rank any example above another, so it scores AUC $\approx$ 0.5, no better than random, regardless of class imbalance. The confusion matrix would show the same story directly: the whole ``predicted 1'' column is zero, since class 1 is never predicted. Accuracy fails here because it only counts how many predictions matched, and on an imbalanced dataset ``always predict the majority class'' matches a lot of the time by construction: exactly why accuracy is called out on the first slide of this section as ``the most misused'' metric.
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: Regression Metrics}
+%\begin{block}{Think About It}
+%Two house-price models are each wrong by a total of 10 lakh rupees across 10 houses. Model A is off by 1 lakh on every house. Model B is perfect on 9 houses and off by 10 lakh on the tenth. They have the same MAE. Which model does MSE prefer, and which would you rather deploy?
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: Regression Metrics}
+%\begin{block}{Answer}
+%MSE strongly prefers Model A. Squaring the errors makes one large mistake cost far more than many small ones: Model A scores $10 \times 1^2 / 10 = 1$, while Model B scores $100 / 10 = 10$, ten times worse, even though MAE rates them identically. Which model you deploy depends on the cost of being wrong. If one badly mispriced house is a disaster, use MSE and pick A. If all errors cost the same per rupee, MAE is the honest metric and the two really are equivalent. This is why the two are reported together rather than one replacing the other.
+%\end{block}
+%\end{frame}

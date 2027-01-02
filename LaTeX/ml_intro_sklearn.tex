@@ -1,622 +1,1340 @@
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{}
-\begin{center}
-{\Large Introduction to Scikit-Learn aka Sklearn}
-\end{center}
-\end{frame}
+% Machine learning with scikit-learn: what learning means, the estimator pattern, first models.
+% Shared topic file: every course that inputs it gets these slides.
+% listings: tested
+% Listings are run by Code/dscoep/test_slide_listings.py; plots are drawn by Code/dscoep/machinelearning/figures.py.
+\providecommand{\coretag}{}
+\input{topic_helpers}
 
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Scikit-Learn}
-
+\lecturepart{What learning means}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Can a Computer Learn a Rule We Cannot Write?\coretag}
+Write the rules that tell a photo of a handwritten 3 from an 8. Where would you even start?
 \begin{itemize}
-\item Open source machine learning library for Python.
-\item Features various classification, regression and clustering algorithms
-% \item Designed to inter-operate with the Python numerical and scientific libraries NumPy and SciPy.
+\item Some rules are easy to write: convert Celsius to Fahrenheit.
+\item Some are hard to write but easy to show: ``these 500 grips held, these 100 slipped''.
+\item \textbf{Machine learning} builds the rule from such examples.
 \end{itemize}
-\begin{center}
-\includegraphics[width=0.6\linewidth,keepaspectratio]{SKL-logo2}
-\end{center}
+In this part:
+\begin{itemize}
+\item rules compared with learning, and the two main kinds of learning
+\item the two objects every model needs: a table \texttt{X} and a target \texttt{y}
+\item when learning is the wrong tool
+\end{itemize}
 \end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Machine Learning in Python}
-\begin{center}
-\includegraphics[width=\linewidth,keepaspectratio]{SKLsite}
-\end{center}
-\end{frame}
-
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%\begin{frame}[fragile]\frametitle{Sci-Kit Learn Site info}
+\begin{frame}[fragile]\frametitle{Rules or Learning?\coretag}
+\begin{center}
+\adjustbox{width=0.86\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw, minimum width=2.1cm, minimum height=0.6cm, align=center}]
+\node[anchor=west] at (-0.2,0.7) {\textbf{Programming}};
+\node[box] (r) at (1,0) {rule + data};
+\node[box] (p) at (4,0) {program};
+\node[box] (a) at (7,0) {answers};
+\draw[->] (r) -- (p); \draw[->] (p) -- (a);
+\node[anchor=west] at (-0.2,-0.8) {\textbf{Learning}};
+\node[box] (d) at (1,-1.5) {data + answers};
+\node[box, dashed] (t) at (4,-1.5) {training};
+\node[box] (m) at (7,-1.5) {rule (model)};
+\draw[->] (d) -- (t); \draw[->] (t) -- (m);
+\end{tikzpicture}}
+
+\footnotesize{}Learning swaps the inputs: the answers go in, and the rule comes out.
+\end{center}
+\begin{itemize}
+\item A \textbf{model} is a rule with numbers in it. \textbf{Training} chooses the numbers from examples.
+\item The model is only as good as the examples. A case it never saw can give any answer.
+\item It gives a guess with some error rate, not a proof. Plan what happens when it is wrong.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{With Answers or Without\coretag}
+\begin{center}
+\includegraphics[width=\linewidth]{mlpython_label_or_not}
+
+\footnotesize{}The same flowers, with their species (left) and without (right).
+\end{center}
+\begin{itemize}
+\item \textbf{Supervised learning:} each example has an answer. Learn to predict it.
+\item A category as answer is \textbf{classification}. A number as answer is \textbf{regression}.
+\item \textbf{Unsupervised learning:} no answers. Find groups or patterns, for example by \textbf{clustering}.
+\item Found groups have no names. A person has to decide what they mean.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{The Two Objects: X and y}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{ccccc|c}
+\toprule
+\multicolumn{5}{c|}{\texttt{X}: one row for each flower, one column for each feature} & \texttt{y} \\
+ & sepal length & sepal width & petal length & petal width & species \\
+\midrule
+0 & 5.1 & 3.5 & 1.4 & 0.2 & 0 \\
+50 & 7.0 & 3.2 & 4.7 & 1.4 & 1 \\
+100 & 6.3 & 3.3 & 6.0 & 2.5 & 2 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{Sample:} one row. \textbf{Feature:} one column of inputs. \textbf{Target:} the answer to predict.
+\item \texttt{X} has shape (samples, features): two axes, even with a single feature.
+\item \texttt{y} has shape (samples,): one answer for each row of \texttt{X}.
+\item A feature is allowed only if you will also have it at the time of prediction.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{When Not to Use Machine Learning}
+\begin{itemize}
+\item \textbf{The formula is known.} The weight of a part is mass times $g$. Do not learn physics from data.
+\item \textbf{A few clear rules are enough.} ``Stop if the door is open'' must not be a guess.
+\item \textbf{There is no data with answers}, and nobody will label it.
+\item \textbf{A wrong answer is not acceptable} and cannot be checked by a person or a sensor.
+\item \textbf{The world has changed} since the data was collected: new material, new camera, new users.
+\end{itemize}
+\begin{block}{Intuition}
+A model is a student who has only solved the practice problems. It does well on problems like them, and it does not
+tell you when a problem is of another kind.
+\end{block}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{X and y of the Iris Data\coretag}
+What does a ready dataset look like in code?
+\begin{itemize}
+\item The iris data comes with scikit-learn. No download is needed.
+\item 150 flowers, 4 measurements in cm, 3 species coded as 0, 1 and 2.
+\item The classes are balanced: 50 flowers each. Real data rarely is.
+\end{itemize}
+\begin{lstlisting}
+>>> from sklearn.datasets import load_iris
+>>> iris = load_iris()
+>>> X, y = iris.data, iris.target
+>>> X.shape, y.shape
+((150, 4), (150,))
+>>> print(X[0], y[0])
+[5.1 3.5 1.4 0.2] 0
+>>> print(iris.target_names)
+['setosa' 'versicolor' 'virginica']
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose the Tool: Four Jobs\coretag}
+Which is it: classification, regression, clustering, or no machine learning at all?
+\begin{enumerate}
+\item Predict the remaining life of a bearing, in hours, from vibration readings with known failure times.
+\item Sort 10,000 unlabelled maintenance notes into groups of similar problems.
+\item Decide from a camera image whether a weld is good or bad, using 2,000 inspected welds.
+\item Work out the joint angles that put a robot arm, of known link lengths, at a given point.
+\end{enumerate}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Choose the Tool: Four Jobs\coretag}
+\begin{block}{Answer}
+1 regression, 2 clustering, 3 classification, 4 no machine learning.
+\end{block}
+\begin{itemize}
+\item The first answers with a number, the third with a category. Both have known answers to learn from.
+\item The notes have no labels, so there is nothing to predict: only groups to find.
+\item Inverse kinematics has geometry. Solve it; a learned guess is less exact and harder to check.
+\item \textbf{Common wrong answer:} ``classification'' for the notes. It needs labelled examples first.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: A Model That Knows Too Much}
+A model must predict, \textbf{before a machine runs}, whether it will fail this week. It is 99.8 percent accurate. The
+inputs are:
+\begin{itemize}
+\item machine age in years
+\item hours run in the previous week
+\item motor temperature at start
+\item repair cost booked in this week
+\end{itemize}
+Why should this accuracy worry you?
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: A Model That Knows Too Much}
+\begin{block}{Answer}
+The repair cost is known only \emph{after} the failure. The model reads the answer from an input. This is called
+\textbf{data leakage}.
+\end{block}
+\begin{itemize}
+\item In use, the cost of a future repair is empty, and the accuracy collapses.
+\item For each column ask: would I have this value at the moment of prediction?
+\item \textbf{Common wrong answer:} ``a high accuracy means a good model''. A surprisingly high one is a reason to look
+for a leak.
+\end{itemize}
+\end{frame}
+
+\lecturepart{The scikit-learn pattern}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Why Does Every Model Look the Same in Code?\coretag}
+A line, a tree and a clustering method work in very different ways inside. Yet in scikit-learn you call them in the same way.
+\begin{itemize}
+\item \textbf{scikit-learn} (imported as \texttt{sklearn}) is the usual Python library for machine learning on tables.
+\item It is built on NumPy and SciPy, and it accepts Pandas tables.
+\end{itemize}
+In this part:
+\begin{itemize}
+\item the few method names that cover the whole library
+\item splitting the data, and a baseline that learns nothing
+\item two mistakes that almost everyone makes once
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{One Pattern for the Whole Library\coretag}
+\begin{center}
+\adjustbox{width=0.86\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw, minimum width=2.2cm, minimum height=0.6cm, align=center}]
+\node[box] (e) at (0,0) {estimator\\settings only};
+\node[box] (f) at (3.5,0) {fitted estimator\\learned numbers};
+\node[box] (p) at (7,0.65) {predictions};
+\node[box] (t) at (7,-0.65) {new table};
+\draw[->] (e) -- node[above] {\texttt{fit}} (f);
+\draw[->] (f) -- node[above, sloped] {\texttt{predict}} (p);
+\draw[->, dashed] (f) -- node[below, sloped] {\texttt{transform}} (t);
+\end{tikzpicture}}
+
+\footnotesize{}Models predict. Preparation steps, such as scalers, transform.
+\end{center}
+\begin{itemize}
+\item An \textbf{estimator} is any object that learns from data with \texttt{fit}.
+\item \texttt{fit(X, y)} for supervised learning, \texttt{fit(X)} without answers.
+\item \texttt{score(X, y)} gives one number: accuracy for classifiers, $R^2$ for regressors.
+\item Changing the algorithm usually changes one line of your script.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{You Choose It, or the Model Learns It}
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+ & Hyperparameter & Learned value \\
+\midrule
+Who sets it & you, when creating the object & \texttt{fit} \\
+Name in code & \texttt{n\_neighbors=5} & ends with \texttt{\_}, as in \texttt{coef\_} \\
+Exists when & at once & only after \texttt{fit} \\
+Example & depth of a tree & slope of a line \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item \textbf{Analogy:} you set the size of the oven tray, the baking decides what comes out.
+\item Calling \texttt{predict} before \texttt{fit} gives \texttt{NotFittedError}.
+\item Calling \texttt{fit} again forgets the first training and starts afresh.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Keep Some Rows Aside\coretag}
+How will the model do on patients it has never seen?
+\begin{itemize}
+\item The Pima Indians diabetes data: 768 women, 8 measurements, \texttt{Outcome} 1 for diabetes (268 of them).
+\item \texttt{train\_test\_split} hides a quarter of the rows. \texttt{stratify=y} keeps the share of each class.
+\item The test rows are for the final check only.
+\end{itemize}
+%setup: import pandas as pd
+%setup: df = pd.read_csv('diabetes.csv')
+\begin{lstlisting}
+# df (the Pima diabetes table) is ready
+>>> from sklearn.model_selection import train_test_split
+>>> X = df.drop(columns="Outcome")
+>>> y = df["Outcome"]
+>>> X_train, X_test, y_train, y_test = train_test_split(
+...     X, y, test_size=0.25, random_state=0, stratify=y)
+>>> X_train.shape, X_test.shape
+((576, 8), (192, 8))
+>>> print(round(y_train.mean(), 3), round(y_test.mean(), 3))
+0.349 0.349
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Baseline First\coretag}
+What score does a model get that learns nothing?
+\begin{itemize}
+\item \texttt{DummyClassifier} ignores the measurements and always gives the most common class.
+\item Here that is ``no diabetes''. It is right for about two women in three, and it finds no patient at all.
+\item A real model must be clearly better than this number, or it has learned nothing useful.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: df = pd.read_csv('diabetes.csv')
+%setup: X, y = df.drop(columns="Outcome"), df["Outcome"]
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)
+\begin{lstlisting}
+# X_train, X_test, y_train, y_test (Pima data, split) are ready
+>>> from sklearn.dummy import DummyClassifier
+>>> base = DummyClassifier(strategy="most_frequent")
+>>> base = base.fit(X_train, y_train)
+>>> print(round(base.score(X_test, y_test), 3))
+0.651
+>>> print(base.predict(X_test).sum())
+0
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Fit, Predict, Score\coretag}
+Does a real model beat the baseline of 0.651?
+\begin{itemize}
+\item Create the object, \texttt{fit} on the training rows, \texttt{predict} and \texttt{score} on the test rows.
+\item The score is the share of test rows answered correctly.
+\item It does beat the baseline, but about one answer in five is still wrong.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: df = pd.read_csv('diabetes.csv')
+%setup: X, y = df.drop(columns="Outcome"), df["Outcome"]
+%setup: X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)
+\begin{lstlisting}
+# X_train, X_test, y_train, y_test (Pima data, split) are ready
+>>> from sklearn.linear_model import LogisticRegression
+>>> model = LogisticRegression(max_iter=1000)
+>>> model = model.fit(X_train, y_train)
+>>> model.predict(X_test)[:8]
+array([0, 0, 0, 0, 0, 1, 1, 0])
+>>> y_test.to_numpy()[:8]
+array([0, 0, 0, 0, 0, 0, 1, 1])
+>>> print(round(model.score(X_test, y_test), 3))
+0.781
+>>> print(model.coef_.shape)
+(1, 8)
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Transform: Learn the Scale from Training Rows}
+How do we put all columns on a comparable scale?
+\begin{itemize}
+\item \texttt{StandardScaler} learns the mean and standard deviation of each column, then computes $(x - \text{mean}) / \text{std}$.
+\item \texttt{fit} uses the training rows only. \texttt{transform} applies the same numbers to any rows.
+\item So the training mean becomes 0. The test mean is only near 0, and that is correct.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.model_selection import train_test_split
+%setup: df = pd.read_csv('diabetes.csv')
+%setup: X_train, X_test = train_test_split(df[["Glucose", "Age"]], random_state=0)
+\begin{lstlisting}
+# X_train, X_test (columns Glucose and Age of the Pima data) are ready
+>>> from sklearn.preprocessing import StandardScaler
+>>> scaler = StandardScaler().fit(X_train)
+>>> print(scaler.mean_.round(1), scaler.scale_.round(1))
+[121.2  33.6] [31.7 12. ]
+>>> A = scaler.transform(X_train)
+>>> B = scaler.transform(X_test)
+>>> print(abs(A.mean(axis=0)).round(2))
+[0. 0.]
+>>> print(B.mean(axis=0).round(2))
+[-0.03 -0.11]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: One Feature\coretag}
+We want to predict diabetes from the glucose value alone. The last line stops with an error.
+\begin{itemize}
+\item What is the shape of \texttt{x}?
+\item What shape does \texttt{fit} expect, and how do you get it?
+\end{itemize}
+%norun: the last line raises on purpose; the answer slide runs it
+\begin{lstlisting}
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+
+df = pd.read_csv("diabetes.csv")
+x = df["Glucose"].to_numpy()
+y = df["Outcome"]
+model = LogisticRegression()
+model.fit(x, y)            # ValueError
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Find the Bug: One Feature\coretag}
+\begin{block}{Answer}
+\texttt{x} has one axis, shape (768,). \texttt{fit} needs a table, shape (samples, features), here (768, 1). Use
+\texttt{x.reshape(-1, 1)}, or \texttt{df[["Glucose"]]} with double brackets.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong fix:} \texttt{x.reshape(1, -1)}. That is one sample with 768 features.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: df = pd.read_csv('diabetes.csv')
+\begin{lstlisting}
+# df (Pima data) and LogisticRegression are ready
+>>> x, y = df["Glucose"].to_numpy(), df["Outcome"]
+>>> try:
+...     LogisticRegression().fit(x, y)
+... except ValueError as error:
+...     print(str(error).split("\n")[0])
+Expected 2D array, got 1D array instead:
+>>> x.shape, x.reshape(-1, 1).shape
+((768,), (768, 1))
+>>> df["Glucose"].shape, df[["Glucose"]].shape
+((768,), (768, 1))
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Two Students, Two Scores}
+Two students use the same data and the same model. One reports 0.72, the other 0.79. Neither made a mistake.
+\begin{itemize}
+\item What differs between the two runs?
+\item Which of the two numbers should go into the report?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Two Students, Two Scores}
+\begin{block}{Answer}
+The random split. Other rows land in the test set, and with only 192 test rows a few of them move the score by several
+points.
+\end{block}
+\begin{itemize}
+\item Neither alone. Report the mean over several splits and the spread: \textbf{cross validation} does this.
+\item \textbf{Common wrong answer:} pick the higher one. Choosing the split by its score is cheating.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: from sklearn.model_selection import train_test_split
+%setup: df = pd.read_csv('diabetes.csv')
+%setup: X, y = df.drop(columns="Outcome"), df["Outcome"]
+\begin{lstlisting}
+# X, y (Pima data), train_test_split, LogisticRegression are ready
+>>> for seed in [4, 7]:
+...     a, b, c, d = train_test_split(X, y, random_state=seed,
+...                                   stratify=y)
+...     m = LogisticRegression(max_iter=1000).fit(a, c)
+...     print(seed, round(m.score(b, d), 2))
+4 0.72
+7 0.79
+\end{lstlisting}
+\end{frame}
+
+\lecturepart{First models}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{How Do Different Models Draw Their Answers?\coretag}
+Five methods, one pattern in code, and five different shapes of answer.
+\begin{center}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lll}
+\toprule
+Model & Answers with & Idea \\
+\midrule
+linear regression & a number & the best straight line \\
+logistic regression & class, probability & a straight boundary \\
+nearest neighbours & a class & ask the closest examples \\
+decision tree & a class & a list of yes or no questions \\
+K-means & a group number & nearest centre \\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{itemize}
+\item Look at each answer as a picture: you see what a model can and cannot express.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{A Straight Line Through the Data\coretag}
+Do more TV advertisements mean more sales?
+
+\begin{textside}
+\begin{itemize}
+\item Model: $\hat{y} = w_0 + w_1 x$. Training chooses $w_0$ and $w_1$.
+\item It chooses them so that the sum of the \textbf{squared} vertical gaps is smallest.
+\item Here: sales $= 7.03 + 0.0475 \times$ TV.
+\item TV $= 100$ gives about $7.03 + 4.75 = 11.8$.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{mlpython_line_fit}
+\end{pictureside}
+\begin{itemize}
+\item \texttt{Advertising} data, 200 markets: TV budget in thousands of dollars, sales in thousands of units.
+\item The points spread out more as TV grows, so the error is not the same everywhere.
+\item A line describes a link. It does not prove that the advertisements \emph{caused} the sales.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Logistic Regression: From a Line to a Probability}
+A line can give 1.7 or $-3$. A probability must stay between 0 and 1.
+
+\begin{textside}
+\begin{itemize}
+\item Compute a score $z = w_0 + w_1 x$, then squeeze it: $p = 1 / (1 + e^{-z})$.
+\item Glucose 140 gives $z = -0.05$, so $p = 0.49$.
+\item Answer 1 when $p > 0.5$: the boundary is where $z = 0$.
+\item In spite of its name, it is used for classification.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{mlpython_logistic_curve}
+\end{pictureside}
+\begin{itemize}
+\item Pima data, glucose only: $w_0 = -5.35$, $w_1 = 0.0379$.
+\item With several features the boundary is a straight line or a flat plane.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Three Classifiers, Three Boundaries\coretag}
+The iris flowers with two features, petal length and petal width.
+\begin{center}
+\includegraphics[width=\linewidth]{mlpython_boundaries}
+
+\footnotesize{}Each shaded region is one predicted species.
+\end{center}
+\begin{itemize}
+\item \textbf{Logistic regression:} straight borders. Simple and stable.
+\item \textbf{5 nearest neighbours:} the border follows the points, so it can bend.
+\item \textbf{Decision tree:} only cuts parallel to the axes, so the border is made of steps.
+\item Far from all data every model still answers, with no warning.
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Linear Regression in Code}
+What are the slope and the start of the line for the advertising data?
+\begin{itemize}
+\item \texttt{X} takes double brackets: a table with one column.
+\item \texttt{intercept\_} is $w_0$, \texttt{coef\_} holds one slope for each feature.
+\item For regression, \texttt{score} is $R^2$: 0.61 means the line explains 61 percent of the variation in sales.
+\end{itemize}
+%setup: import pandas as pd
+%setup: ads = pd.read_csv('Advertising.csv')
+\begin{lstlisting}
+# pd and ads (the Advertising table) are ready
+>>> from sklearn.linear_model import LinearRegression
+>>> X, y = ads[["TV"]], ads["Sales"]
+>>> line = LinearRegression().fit(X, y)
+>>> print(line.intercept_.round(2), line.coef_.round(4))
+7.03 [0.0475]
+>>> print(round(line.score(X, y), 2))
+0.61
+>>> new = pd.DataFrame({"TV": [100, 200]})
+>>> print(line.predict(new).round(2))
+[11.79 16.54]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Ask How Sure the Model Is}
+Is a ``yes'' at 51 percent the same as a ``yes'' at 95 percent?
+\begin{itemize}
+\item \texttt{predict\_proba} gives one column for each class. Each row adds up to 1.
+\item \texttt{predict} simply takes the larger column, which for two classes means a threshold of 0.5.
+\item You may choose another threshold when one mistake costs more than the other.
+\end{itemize}
+%setup: import pandas as pd
+%setup: from sklearn.linear_model import LogisticRegression
+%setup: df = pd.read_csv('diabetes.csv')
+\begin{lstlisting}
+# pd, df (Pima diabetes) and LogisticRegression are ready
+>>> X, y = df[["Glucose"]], df["Outcome"]
+>>> m = LogisticRegression().fit(X, y)
+>>> new = pd.DataFrame({"Glucose": [90, 140, 190]})
+>>> m.predict_proba(new).round(2)
+array([[0.87, 0.13],
+       [0.51, 0.49],
+       [0.14, 0.86]])
+>>> m.predict(new)
+array([0, 0, 1])
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Nearest Neighbours: Ask the Closest Examples\coretag}
+A new flower has petal length 4.8 cm and width 1.6 cm. Which species is it?
+\begin{itemize}
+\item \texttt{fit} mostly just stores the training data. The work happens at prediction time.
+\item \texttt{n\_neighbors=5}: the five closest flowers vote.
+\item ``Close'' means straight-line distance, so the units of the columns matter.
+\end{itemize}
+%setup: from sklearn.datasets import load_iris
+%setup: iris = load_iris()
+\begin{lstlisting}
+# iris (the loaded dataset) is ready
+>>> from sklearn.neighbors import KNeighborsClassifier
+>>> X, y = iris.data[:, 2:], iris.target
+>>> knn = KNeighborsClassifier(n_neighbors=5).fit(X, y)
+>>> flower = [[4.8, 1.6]]
+>>> dist, who = knn.kneighbors(flower)
+>>> print(y[who[0]], dist[0].round(2))
+[1 1 1 1 2] [0.1  0.14 0.14 0.14 0.2 ]
+>>> print(iris.target_names[knn.predict(flower)])
+['versicolor']
+>>> knn.predict_proba(flower)
+array([[0. , 0.8, 0.2]])
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Decision Tree: Rules It Learned Itself}
+Can a model give its reasons?
+\begin{itemize}
+\item A tree asks one question about one feature at a time. It picks the question that separates the classes best.
+\item \texttt{max\_depth=2}: at most two questions. A deep tree memorises the training rows.
+\item Trees need no scaling, because each question looks at one column only.
+\end{itemize}
+%setup: from sklearn.datasets import load_iris
+%setup: iris = load_iris()
+\begin{lstlisting}
+# iris (the loaded dataset) is ready
+>>> from sklearn.tree import DecisionTreeClassifier, export_text
+>>> X, y = iris.data[:, 2:], iris.target
+>>> tree = DecisionTreeClassifier(max_depth=2, random_state=0)
+>>> tree = tree.fit(X, y)
+>>> print(export_text(tree, feature_names=["length", "width"]))
+|--- width <= 0.80
+|   |--- class: 0
+|--- width >  0.80
+|   |--- width <= 1.75
+|   |   |--- class: 1
+|   |--- width >  1.75
+|   |   |--- class: 2
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{K-Means: Groups Without Answers\coretag}
+Without species names, do groups still appear?
+
+\begin{textside}
+\begin{itemize}
+\item Place $K$ centres. Each point joins the nearest.
+\item Move each centre to the mean of its points. Repeat.
+\item No \texttt{y} is given. Group numbers are arbitrary.
+\end{itemize}
+\end{textside}
+\begin{pictureside}
+\includegraphics[width=\linewidth]{mlpython_clusters}
+\end{pictureside}
+%setup: from sklearn.datasets import load_iris
+%setup: iris = load_iris()
+%setup: X = iris.data[:, 2:]
+\begin{lstlisting}
+# iris (the loaded data) and X (its petal columns) are ready
+>>> import pandas as pd
+>>> from sklearn.cluster import KMeans
+>>> km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(X)
+>>> print(km.cluster_centers_.round(1))
+[[4.3 1.3]
+ [1.5 0.2]
+ [5.6 2. ]]
+>>> print(pd.crosstab(km.labels_, iris.target).to_numpy())
+[[ 0 48  4]
+ [50  0  0]
+ [ 0  2 46]]
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: 1 Neighbour or 150?\coretag}
+Two classes that curl into each other, with noise: the \emph{two moons}, made-up data from scikit-learn. We try 1
+neighbour and 150 neighbours, with 200 training points.
+\begin{center}
+\includegraphics[width=\linewidth]{mlpython_k_boundary}
+\end{center}
+\begin{itemize}
+\item Which one scores higher on the training points?
+\item Which one would you trust on new points, and why?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Predict: 1 Neighbour or 150?\coretag}
+\begin{block}{Answer}
+$K = 1$ wins on the training data, because each point is its own neighbour. On new points a middle value is best: 1
+copies the noise (\textbf{overfitting}), 150 blurs the classes (\textbf{underfitting}).
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``the higher training score is the better model''.
+\end{itemize}
+%setup: from sklearn.datasets import make_moons
+%setup: from sklearn.model_selection import train_test_split
+%setup: X, y = make_moons(400, noise=0.35, random_state=2)
+%setup: a, b, c, d = train_test_split(X, y, test_size=0.5, random_state=0)
+\begin{lstlisting}
+# a, c (training points, classes) and b, d (test) are ready
+>>> from sklearn.neighbors import KNeighborsClassifier
+>>> for k in [1, 15, 150]:
+...     m = KNeighborsClassifier(n_neighbors=k).fit(a, c)
+...     print(k, round(m.score(a, c), 2), round(m.score(b, d), 2))
+1 1.0 0.82
+15 0.86 0.91
+150 0.76 0.78
+\end{lstlisting}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Scaling Helps the Neighbours}
+The wine data: 178 Italian wines from 3 growers, 13 chemical measurements. Nearest neighbours scores 0.78. After
+\texttt{StandardScaler} it scores 0.93. Nothing else changed.
+\begin{itemize}
+\item One column, alcohol, runs from 11 to 15. Another, proline, runs from 278 to 1680.
+\item Why does that hurt this model, and not a decision tree?
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]\frametitle{Explain Why: Scaling Helps the Neighbours}
+\begin{block}{Answer}
+Distance adds up the squared differences of all columns. A difference of 500 in proline drowns a difference of 2 in
+alcohol, so in effect one column decides. A tree compares each column with its own threshold.
+\end{block}
+\begin{itemize}
+\item \textbf{Common wrong answer:} ``scaling gives more information''. It only changes the weight of each column.
+\end{itemize}
+%setup: from sklearn.datasets import load_wine
+%setup: from sklearn.model_selection import train_test_split
+%setup: from sklearn.neighbors import KNeighborsClassifier
+%setup: X, y = load_wine(return_X_y=True)
+%setup: a, b, c, d = train_test_split(X, y, random_state=42, stratify=y)
+\begin{lstlisting}
+# a, c (train), b, d (test) and KNeighborsClassifier are ready
+>>> from sklearn.pipeline import make_pipeline
+>>> from sklearn.preprocessing import StandardScaler
+>>> plain = KNeighborsClassifier().fit(a, c)
+>>> scaled = make_pipeline(StandardScaler(),
+...                        KNeighborsClassifier()).fit(a, c)
+>>> print(round(plain.score(b, d), 2), round(scaled.score(b, d), 2))
+0.78 0.93
+\end{lstlisting}
+\end{frame}
+
+% [upgrade-deck: commented out 2027-01-02 | Task 2 | the slides before the rebuild; remove one % per line to restore]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{}
 %\begin{center}
-%\includegraphics[width=\linewidth,keepaspectratio]{SKLsiteinfo}
+%{\Large Introduction to Scikit-Learn aka Sklearn}
 %\end{center}
 %\end{frame}
-
-
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Scikit-Learn}
+%
+%\begin{itemize}
+%\item Open source machine learning library for Python.
+%\item Features various classification, regression and clustering algorithms
+%% \item Designed to inter-operate with the Python numerical and scientific libraries NumPy and SciPy.
+%\end{itemize}
+%\begin{center}
+%\includegraphics[width=0.6\linewidth,keepaspectratio]{SKL-logo2}
+%\end{center}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Machine Learning in Python}
+%\begin{center}
+%\includegraphics[width=\linewidth,keepaspectratio]{SKLsite}
+%\end{center}
+%\end{frame}
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%\begin{frame}[fragile]\frametitle{Sci-Kit Learn Site info}
+%%\begin{center}
+%%\includegraphics[width=\linewidth,keepaspectratio]{SKLsiteinfo}
+%%\end{center}
+%%\end{frame}
+%
+%
+%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%\begin{frame}[fragile]\frametitle{Scikit-learn}
+%%\begin{itemize}
+%%\item Scikit-learn is a library that provides a variety of both supervised and unsupervised machine learning techniques. 
+%%\item Supervised machine learning refers to the problem of inferring a function from labeled training data, and it comprises both regression and classification. 
+%%\item	Unsupervised machine learning, on the other hand, refers to the problem of finding interesting patterns or structure in the data; it comprises techniques such as clustering and dimensionality reduction.
+%%\item  In addition to statistical learning techniques, scikit-learn provides utilities for common tasks such as model selection, feature extraction, and feature selection.
+%%\end{itemize}
+%%\end{frame}
+%
+%
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%\begin{frame}[fragile]\frametitle{Scikit-learn}
+%\begin{frame}[fragile]\frametitle{Sklearn Paradigm}
+%Scikit-Learn provides an object-oriented interface centered around the concept of an Estimator.
 %\begin{itemize}
-%\item Scikit-learn is a library that provides a variety of both supervised and unsupervised machine learning techniques. 
-%\item Supervised machine learning refers to the problem of inferring a function from labeled training data, and it comprises both regression and classification. 
-%\item	Unsupervised machine learning, on the other hand, refers to the problem of finding interesting patterns or structure in the data; it comprises techniques such as clustering and dimensionality reduction.
-%\item  In addition to statistical learning techniques, scikit-learn provides utilities for common tasks such as model selection, feature extraction, and feature selection.
+%\item An Estimator is any object that learns something from data.
+%\item Classifiers, regressors, clusterers and preprocessors are all Estimators.
+%\item Every Estimator learns through the same method, \texttt{fit()}.
+%\item Models then predict with \texttt{predict()}, preprocessors transform with \texttt{transform()}.
+%\item Swapping one algorithm for another changes one line, not the whole script.
+%\end{itemize}
+%
+%\begin{block}{Intuition}
+%Every appliance in your house does a different job, but they all accept the same wall socket, so you never relearn the plug. In Scikit-Learn that socket is \texttt{fit}/\texttt{predict}. Learn it once and every algorithm in the library is already familiar.
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Scikit-Learn's Estimator API}
+%The steps in using the Scikit-Learn estimator API are as follows
+%\begin{itemize}
+%\item Choose a class of model by importing the appropriate estimator class from Scikit-Learn.
+%\item Choose model hyper-parameters by instantiating this class.
+%\item Arrange data into a features matrix and target vector.
+%\item Fit the model to your data by calling the fit() method of the model instance.
+%\begin{itemize}
+%    \item For supervised learning, predict labels for unknown data using the predict().
+%    \item For unsupervised learning, transform or infer properties of the data using transform() or predict().
+%\end{itemize}
 %\end{itemize}
 %\end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Sklearn Paradigm}
-Scikit-Learn provides an object-oriented interface centered around the concept of an Estimator.
-\begin{itemize}
-\item An Estimator is any object that learns something from data.
-\item Classifiers, regressors, clusterers and preprocessors are all Estimators.
-\item Every Estimator learns through the same method, \texttt{fit()}.
-\item Models then predict with \texttt{predict()}, preprocessors transform with \texttt{transform()}.
-\item Swapping one algorithm for another changes one line, not the whole script.
-\end{itemize}
-
-\begin{block}{Intuition}
-Every appliance in your house does a different job, but they all accept the same wall socket, so you never relearn the plug. In Scikit-Learn that socket is \texttt{fit}/\texttt{predict}. Learn it once and every algorithm in the library is already familiar.
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Scikit-Learn's Estimator API}
-The steps in using the Scikit-Learn estimator API are as follows
-\begin{itemize}
-\item Choose a class of model by importing the appropriate estimator class from Scikit-Learn.
-\item Choose model hyper-parameters by instantiating this class.
-\item Arrange data into a features matrix and target vector.
-\item Fit the model to your data by calling the fit() method of the model instance.
-\begin{itemize}
-    \item For supervised learning, predict labels for unknown data using the predict().
-    \item For unsupervised learning, transform or infer properties of the data using transform() or predict().
-\end{itemize}
-\end{itemize}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Estimator}
-
-\begin{itemize}
-\item \texttt{fit(X, y)} sets the state of the estimator from the training data.
-\item X is the feature matrix, a 2D numpy array of shape (n\_samples, n\_features).
-\item y is the target vector, a 1D array of shape (n\_samples,) holding the responses.
-\item \texttt{predict(X)} returns the predicted class or value.
-%\item  predict\_proba() returns a 2D array of shape (n\_samples, n\_classes)
-\end{itemize}
-
-\begin{lstlisting}
-class Estimator(object):
-    def fit(self, X, y=None):
-        """Fits estimator to data. """
-        # set state of ''self''
-        return self
-    def predict(self, X):
-        """Predict response of ''X''. """
-        # compute predictions ''pred''
-        return pred
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{}
-\begin{center}
-{\Large Sklearn: Installations}
-\end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%\begin{frame}[fragile]\frametitle{}
 %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Estimator}
+%
+%\begin{itemize}
+%\item \texttt{fit(X, y)} sets the state of the estimator from the training data.
+%\item X is the feature matrix, a 2D numpy array of shape (n\_samples, n\_features).
+%\item y is the target vector, a 1D array of shape (n\_samples,) holding the responses.
+%\item \texttt{predict(X)} returns the predicted class or value.
+%%\item  predict\_proba() returns a 2D array of shape (n\_samples, n\_classes)
+%\end{itemize}
+%
+%\begin{lstlisting}
+%class Estimator(object):
+%    def fit(self, X, y=None):
+%        """Fits estimator to data. """
+%        # set state of ''self''
+%        return self
+%    def predict(self, X):
+%        """Predict response of ''X''. """
+%        # compute predictions ''pred''
+%        return pred
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{}
 %\begin{center}
-%We will introduce the basic categories of learning problems and how to implement them using scikit-learn.
+%{\Large Sklearn: Installations}
 %\end{center}
 %\end{frame}
-
-
-
-
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%\begin{frame}[fragile]\frametitle{}
+%%
+%%\begin{center}
+%%We will introduce the basic categories of learning problems and how to implement them using scikit-learn.
+%%\end{center}
+%%\end{frame}
+%
+%
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Scikit-Learn: Installation and Setup}
+%Install the Anaconda distribution, then install the libraries used in this session.
+%% \begin{itemize}
+%% \item 	Python version 2.6-2.7 or 3.3-3.4
+%% \item     numpy version 1.5 or later: http://www.numpy.org/
+%% \item     scipy version 0.10 or later: http://www.scipy.org/
+%% \item     matplotlib version 1.3 or later: http://matplotlib.org/
+%% \item     scikit-learn version 0.14 or later: http://scikit-learn.org
+%% %\item     ipython version 2.0 or later, with notebook support: http://ipython.org
+%% % \item     seaborn: version 0.5 or later, used mainly for plot styling
+%% \end{itemize}
+%\begin{lstlisting}[language=bash]
+%conda install numpy scipy pandas matplotlib seaborn scikit-learn jupyter
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Checking your installation}
+%\begin{lstlisting}
+%import numpy
+%print('numpy:', numpy.__version__)
+%
+%import scipy
+%print('scipy:', scipy.__version__)
+%
+%import pandas
+%print('pandas:', pandas.__version__)
+%
+%import matplotlib
+%print('matplotlib:', matplotlib.__version__)
+%
+%import sklearn
+%print('scikit-learn:', sklearn.__version__)
+%
+%import seaborn
+%print('seaborn', seaborn.__version__)
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: The Estimator API}
+%\begin{block}{Think About It}
+%A \texttt{StandardScaler} and a \texttt{LogisticRegression} are both Estimators, and both learn from the training data through \texttt{fit()}. Yet only one of them is later called with \texttt{predict()}. Which one is it, and what does the other one give you instead?
+%\end{block}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Quick Check: The Estimator API}
+%\begin{block}{Answer}
+%Only \texttt{LogisticRegression} predicts, because it is a model: it learns a mapping from features to a target, so \texttt{predict(X)} returns an answer. \texttt{StandardScaler} is a preprocessor: it learns the mean and standard deviation of each column, so it offers \texttt{transform(X)}, which returns reshaped data rather than an answer. This is the whole Estimator API in one line: everything learns with \texttt{fit}, models then \texttt{predict}, preprocessors then \texttt{transform}.
+%\end{block}
+%\end{frame}
+%
+%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Loading the Iris Data with Scikit-Learn}
+%Iris dataset is available in Scikit-Learn.
+%It consists of the following:
+%\begin{itemize}
+%\item Features in the Iris dataset:
+%	\begin{itemize}
+%	\item sepal length in cm
+%	\item     sepal width in cm
+%	\item     petal length in cm
+%	\item     petal width in cm
+%	\end{itemize}
+%\item Target classes to predict:
+%	\begin{itemize}
+%	\item Iris Setosa
+%	\item     Iris Versicolour
+%	\item     Iris Virginica
+%	\end{itemize}
+%\end{itemize}
+%\end{frame}
+%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Looking at it}
+%The examples on the next few slides all reuse this same loaded dataset.
+%\begin{lstlisting}
+%from sklearn.datasets import load_iris
+%import matplotlib.pyplot as plt
+%
+%iris = load_iris()
+%n_samples, n_features = iris.data.shape
+%x_index = 0
+%y_index = 1
+%
+%plt.scatter(iris.data[:,x_index], iris.data[:,y_index],
+%            c=iris.target, cmap=plt.get_cmap('RdYlBu',3))
+%
+%# this formatter will label the colorbar with targets
+%formatter = plt.FuncFormatter(lambda i, *args: iris.target_names[int(i)])
+%plt.colorbar(ticks=[0, 1, 2], format=formatter)
+%plt.clim(-0.5, 2.5)
+%plt.xlabel(iris.feature_names[x_index])
+%plt.ylabel(iris.feature_names[y_index]);
+%\end{lstlisting}
+%\end{frame}
+%% %
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% \begin{frame}[fragile]\frametitle{Cheat Sheet 1}
+%% \begin{center}
+%% \includegraphics[width=0.8\linewidth,keepaspectratio]{SKLCheatSheet}
+%% \end{center}
+%% \end{frame}
+%
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% \begin{frame}[fragile]\frametitle{Cheat Sheet 2}
+%% \begin{center}
+%% \includegraphics[width=0.8\linewidth,keepaspectratio]{SKLCheatSheet2}
+%% \end{center}
+%% \end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{}
+%\begin{center}
+%{\Large Sklearn: Algorithms}
+%\end{center}
+%\end{frame}
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Scikit-Learn: Installation and Setup}
-Install the Anaconda distribution, then install the libraries used in this session.
-% \begin{itemize}
-% \item 	Python version 2.6-2.7 or 3.3-3.4
-% \item     numpy version 1.5 or later: http://www.numpy.org/
-% \item     scipy version 0.10 or later: http://www.scipy.org/
-% \item     matplotlib version 1.3 or later: http://matplotlib.org/
-% \item     scikit-learn version 0.14 or later: http://scikit-learn.org
-% %\item     ipython version 2.0 or later, with notebook support: http://ipython.org
-% % \item     seaborn: version 0.5 or later, used mainly for plot styling
-% \end{itemize}
-\begin{lstlisting}[language=bash]
-conda install numpy scipy pandas matplotlib seaborn scikit-learn jupyter
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Checking your installation}
-\begin{lstlisting}
-import numpy
-print('numpy:', numpy.__version__)
-
-import scipy
-print('scipy:', scipy.__version__)
-
-import pandas
-print('pandas:', pandas.__version__)
-
-import matplotlib
-print('matplotlib:', matplotlib.__version__)
-
-import sklearn
-print('scikit-learn:', sklearn.__version__)
-
-import seaborn
-print('seaborn', seaborn.__version__)
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: The Estimator API}
-\begin{block}{Think About It}
-A \texttt{StandardScaler} and a \texttt{LogisticRegression} are both Estimators, and both learn from the training data through \texttt{fit()}. Yet only one of them is later called with \texttt{predict()}. Which one is it, and what does the other one give you instead?
-\end{block}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Quick Check: The Estimator API}
-\begin{block}{Answer}
-Only \texttt{LogisticRegression} predicts, because it is a model: it learns a mapping from features to a target, so \texttt{predict(X)} returns an answer. \texttt{StandardScaler} is a preprocessor: it learns the mean and standard deviation of each column, so it offers \texttt{transform(X)}, which returns reshaped data rather than an answer. This is the whole Estimator API in one line: everything learns with \texttt{fit}, models then \texttt{predict}, preprocessors then \texttt{transform}.
-\end{block}
-\end{frame}
-
+%\begin{frame}[fragile]\frametitle{Regression: Linear regression}
+%Same \texttt{fit}/\texttt{predict} pattern as before, this time with a regressor on synthetic data.
+%\begin{lstlisting}
+%from sklearn.linear_model import LinearRegression
+%import matplotlib.pyplot as plt
+%import numpy as np
+%
+%model = LinearRegression()
+%
+%x = np.arange(10)
+%y = 2 * x + 1 + np.random.randn(10)
+%plt.plot(x, y, 'o');
+%plt.show()
+%
+%X = x[:, np.newaxis] # Making it 2D matrix
+%
+%model.fit(X, y)
+%print(model.coef_)
+%print(model.intercept_)
+%
+%xtest = np.array([1,23,10,14])
+%XTest = xtest[:, np.newaxis]
+%y_pred_test = model.predict(XTest)
+%\end{lstlisting}
+%\end{frame}
+%
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Loading the Iris Data with Scikit-Learn}
-Iris dataset is available in Scikit-Learn.
-It consists of the following:
-\begin{itemize}
-\item Features in the Iris dataset:
-	\begin{itemize}
-	\item sepal length in cm
-	\item     sepal width in cm
-	\item     petal length in cm
-	\item     petal width in cm
-	\end{itemize}
-\item Target classes to predict:
-	\begin{itemize}
-	\item Iris Setosa
-	\item     Iris Versicolour
-	\item     Iris Virginica
-	\end{itemize}
-\end{itemize}
-\end{frame}
+%\begin{frame}[fragile]\frametitle{Regression: Linear regression}
+%Modify earlier program to have:
+%\begin{itemize}
+%\item \lstinline|x1 = np.arange(10)|
+%\item \lstinline|x2 = np.random.randint(0, 20, 10)|
+%\item \lstinline|y = 2*x1 + 4*x2 + 1 + np.random.randn(10) |
+%\item \lstinline|X = np.column_stack((x1,x2)) |
+%\item \lstinline|from sklearn import metrics|
+%\item \lstinline|print(metrics.mean_squared_error(actual, predicted))|
+%\item \lstinline|print(metrics.r2_score(actual, predicted))|
+%\end{itemize}
+%\end{frame}
+%
+%
+%% %
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% %\begin{frame}[fragile]\frametitle{Model}
+%% %\begin{lstlisting}
+%% %from sklearn import svm
+%% %
+%% %estimator = svm.SVC(gamma=0.001)
+%% %
+%% %estimator.fit(X, y)
+%% %
+%% %y_pred = estimator.predict(x)
+%% %
+%% %\end{lstlisting}
+%% %\end{frame}
+%
+%
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% %\begin{frame}[fragile]\frametitle{Classification: Linear regression}
+%% %\begin{lstlisting}
+%% %from sklearn import metrics
+%% %from sklearn import cross_validation as cv
+%% %
+%% %X_train, X_test, y_train, y_test     
+%% %	= cv.train_test_split(X, y, test_size=0.2)
+%% %
+%% %model      = ClassifierEstimator()
+%% %
+%% %model.fit(X_train, y_train)
+%% %
+%% %expected   = y_test
+%% %
+%% %predicted  = model.predict(X_test)
+%% %
+%% %print(metrics.classification_report(expected, predicted))
+%% %print(metrics.confusion_matrix(expected, predicted))
+%% %print(metrics.f1_score(expected, predicted))
+%% %\end{lstlisting}
+%% %\end{frame}
+%% %
+%
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% %\begin{frame}[fragile]\frametitle{Coefficient of Determination}
+%% %\begin{lstlisting}
+%% %from sklearn import metrics
+%% %from sklearn import cross_validation as cv
+%% %
+%% %splits     = cv.train_test_split(X, y, test_size=0.2)
+%% %X_train, X_test, y_train, y_test = splits
+%% %
+%% %model      = RegressionEstimator()
+%% %
+%% %model.fit(X_train, y_train)
+%% %
+%% %expected   = y_test
+%% %
+%% %predicted  = model.predict(y_test)
+%% %
+%% %print(metrics.mean_squared_error(expected, predicted))
+%% %print(metrics.r2_score(expected, predicted))
+%% %\end{lstlisting}
+%% %\end{frame}
+%
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% %\begin{frame}[fragile]\frametitle{Classification Example}
+%% %K nearest neighbors (kNN) is a supervised clustering/classification algorithm. Which group the unseen point belongs to, is classified.
+%% %\begin{lstlisting}
+%% %from sklearn import neighbors, datasets
+%% %
+%% %iris = datasets.load_iris()
+%% %X, y = iris.data, iris.target
+%% %
+%% %knn = neighbors.KNeighborsClassifier(n_neighbors=5)
+%% %
+%% %knn.fit(X, y)
+%% %
+%% %result = knn.predict([[3, 5, 4, 2],])
+%% %
+%% %print(iris.target_names[result])
+%% %
+%% %knn.predict_proba([[3, 5, 4, 2],])
+%% %\end{lstlisting}
+%% %\end{frame}
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% \begin{frame}[fragile]\frametitle{Classifier: Support Vector Machine}
+%
+%% \begin{lstlisting}
+%% from sklearn.svm import SVC
+%
+%% model = SVC(kernel=``rbf'', C=1.0, gamma=1e-4)
+%
+%% model.fit(X_train, y_train)
+%
+%% predicted = model.predict(X_test)
+%
+%% expected   = y_test
+%
+%% from sklearn.metrics import f1_score
+%
+%% print(f1_score(expected, predicted))
+%% \end{lstlisting}
+%% \end{frame}
+%
+%
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Looking at it}
-The examples on the next few slides all reuse this same loaded dataset.
-\begin{lstlisting}
-from sklearn.datasets import load_iris
-import matplotlib.pyplot as plt
-
-iris = load_iris()
-n_samples, n_features = iris.data.shape
-x_index = 0
-y_index = 1
-
-plt.scatter(iris.data[:,x_index], iris.data[:,y_index],
-            c=iris.target, cmap=plt.get_cmap('RdYlBu',3))
-
-# this formatter will label the colorbar with targets
-formatter = plt.FuncFormatter(lambda i, *args: iris.target_names[int(i)])
-plt.colorbar(ticks=[0, 1, 2], format=formatter)
-plt.clim(-0.5, 2.5)
-plt.xlabel(iris.feature_names[x_index])
-plt.ylabel(iris.feature_names[y_index]);
-\end{lstlisting}
-\end{frame}
-% %
-% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Cheat Sheet 1}
-% \begin{center}
-% \includegraphics[width=0.8\linewidth,keepaspectratio]{SKLCheatSheet}
-% \end{center}
-% \end{frame}
-
-% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Cheat Sheet 2}
-% \begin{center}
-% \includegraphics[width=0.8\linewidth,keepaspectratio]{SKLCheatSheet2}
-% \end{center}
-% \end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{}
-\begin{center}
-{\Large Sklearn: Algorithms}
-\end{center}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Regression: Linear regression}
-Same \texttt{fit}/\texttt{predict} pattern as before, this time with a regressor on synthetic data.
-\begin{lstlisting}
-from sklearn.linear_model import LinearRegression
-import matplotlib.pyplot as plt
-import numpy as np
-
-model = LinearRegression()
-
-x = np.arange(10)
-y = 2 * x + 1 + np.random.randn(10)
-plt.plot(x, y, 'o');
-plt.show()
-
-X = x[:, np.newaxis] # Making it 2D matrix
-
-model.fit(X, y)
-print(model.coef_)
-print(model.intercept_)
-
-xtest = np.array([1,23,10,14])
-XTest = xtest[:, np.newaxis]
-y_pred_test = model.predict(XTest)
-\end{lstlisting}
-\end{frame}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Regression: Linear regression}
-Modify earlier program to have:
-\begin{itemize}
-\item \lstinline|x1 = np.arange(10)|
-\item \lstinline|x2 = np.random.randint(0, 20, 10)|
-\item \lstinline|y = 2*x1 + 4*x2 + 1 + np.random.randn(10) |
-\item \lstinline|X = np.column_stack((x1,x2)) |
-\item \lstinline|from sklearn import metrics|
-\item \lstinline|print(metrics.mean_squared_error(actual, predicted))|
-\item \lstinline|print(metrics.r2_score(actual, predicted))|
-\end{itemize}
-\end{frame}
-
-
-% %
-% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% %\begin{frame}[fragile]\frametitle{Model}
-% %\begin{lstlisting}
-% %from sklearn import svm
-% %
-% %estimator = svm.SVC(gamma=0.001)
-% %
-% %estimator.fit(X, y)
-% %
-% %y_pred = estimator.predict(x)
-% %
-% %\end{lstlisting}
-% %\end{frame}
-
-
-% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% %\begin{frame}[fragile]\frametitle{Classification: Linear regression}
-% %\begin{lstlisting}
-% %from sklearn import metrics
-% %from sklearn import cross_validation as cv
-% %
-% %X_train, X_test, y_train, y_test     
-% %	= cv.train_test_split(X, y, test_size=0.2)
-% %
-% %model      = ClassifierEstimator()
-% %
-% %model.fit(X_train, y_train)
-% %
-% %expected   = y_test
-% %
-% %predicted  = model.predict(X_test)
-% %
-% %print(metrics.classification_report(expected, predicted))
-% %print(metrics.confusion_matrix(expected, predicted))
-% %print(metrics.f1_score(expected, predicted))
-% %\end{lstlisting}
-% %\end{frame}
-% %
-
-% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% %\begin{frame}[fragile]\frametitle{Coefficient of Determination}
-% %\begin{lstlisting}
-% %from sklearn import metrics
-% %from sklearn import cross_validation as cv
-% %
-% %splits     = cv.train_test_split(X, y, test_size=0.2)
-% %X_train, X_test, y_train, y_test = splits
-% %
-% %model      = RegressionEstimator()
-% %
-% %model.fit(X_train, y_train)
-% %
-% %expected   = y_test
-% %
-% %predicted  = model.predict(y_test)
-% %
-% %print(metrics.mean_squared_error(expected, predicted))
-% %print(metrics.r2_score(expected, predicted))
-% %\end{lstlisting}
-% %\end{frame}
-
-% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% %\begin{frame}[fragile]\frametitle{Classification Example}
-% %K nearest neighbors (kNN) is a supervised clustering/classification algorithm. Which group the unseen point belongs to, is classified.
-% %\begin{lstlisting}
-% %from sklearn import neighbors, datasets
-% %
-% %iris = datasets.load_iris()
-% %X, y = iris.data, iris.target
-% %
-% %knn = neighbors.KNeighborsClassifier(n_neighbors=5)
-% %
-% %knn.fit(X, y)
-% %
-% %result = knn.predict([[3, 5, 4, 2],])
-% %
-% %print(iris.target_names[result])
-% %
-% %knn.predict_proba([[3, 5, 4, 2],])
-% %\end{lstlisting}
-% %\end{frame}
-% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Classifier: Support Vector Machine}
-
-% \begin{lstlisting}
-% from sklearn.svm import SVC
-
-% model = SVC(kernel=``rbf'', C=1.0, gamma=1e-4)
-
-% model.fit(X_train, y_train)
-
-% predicted = model.predict(X_test)
-
-% expected   = y_test
-
-% from sklearn.metrics import f1_score
-
-% print(f1_score(expected, predicted))
-% \end{lstlisting}
-% \end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Classifier: K-Nearest neighbor classifier}
-For any unknown quantity, returns the label of the closest training point.
-
-\begin{lstlisting}
-import numpy as np
-from sklearn.neighbors import KNeighborsClassifier
-
-X, y = iris.data, iris.target
-
-clf = KNeighborsClassifier(n_neighbors=1)
-
-clf.fit(X, y)
-
-y_pred = clf.predict(X)
-
-print(np.all(y == y_pred))
-
-from sklearn.metrics import confusion_matrix
-
-print(confusion_matrix(y, y_pred))
-# Warning: all correct, but only because each row is its own
-# nearest neighbor. Test on rows the model has not seen.
-\end{lstlisting}
-\end{frame}
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Dimensionality Reduction: PCA}
-Principal Component Analysis (PCA) is a dimension reduction technique.
-\begin{lstlisting}
-X, y = iris.data, iris.target
-from sklearn.decomposition import PCA
-pca = PCA(n_components=2)
-pca.fit(X)
-X_reduced = pca.transform(X)
-print("Reduced dataset shape:", X_reduced.shape)
-
-# Output:
-# Reduced dataset shape: (150, 2)
-\end{lstlisting}
+%\begin{frame}[fragile]\frametitle{Classifier: K-Nearest neighbor classifier}
+%For any unknown quantity, returns the label of the closest training point.
 %
-%import pylab as pl
-%pl.scatter(X_reduced[:, 0], X_reduced[:, 1], c=y, cmap='RdYlBu')
+%\begin{lstlisting}
+%import numpy as np
+%from sklearn.neighbors import KNeighborsClassifier
 %
-%print("Meaning of the 2 components:")
-%for component in pca.components_:
-%    	print(" + ".join("%.3f x %s" % (value, name) for value, name in zip(component, iris.feature_names)))
+%X, y = iris.data, iris.target
 %
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Clustering: K-means}
-Clustering groups together observations that are homogeneous with respect to a given criterion, with no target labels involved.
-\begin{lstlisting}
-import matplotlib.pyplot as plt
-from sklearn.cluster import KMeans
-
-k_means = KMeans(n_clusters=3, random_state=0)
-
-k_means.fit(X)
-
-y_pred = k_means.predict(X)
-
-plt.scatter(X_reduced[:, 0], X_reduced[:, 1], c=y_pred,
-            cmap=plt.get_cmap('RdYlBu', 3));
-\end{lstlisting}
-\end{frame}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Logistic Regression: Estimator API in Action}
-A concrete run of the \texttt{fit}/\texttt{predict} pattern from the Estimator API, this time on a real classifier with a train/test split.
-\begin{lstlisting}
-from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import train_test_split
-
-X_train, X_test, y_train, y_test = train_test_split(
-    iris.data, iris.target, test_size=0.3, random_state=42)
-
-model = LogisticRegression(max_iter=1000)
-model.fit(X_train, y_train)          # learn from training data
-
-y_pred = model.predict(X_test)       # predict on unseen data
-accuracy = (y_pred == y_test).mean()
-print("Accuracy:", accuracy)
-
-# Output:
-# Accuracy: 1.0
-\end{lstlisting}
-\end{frame}
-
+%clf = KNeighborsClassifier(n_neighbors=1)
+%
+%clf.fit(X, y)
+%
+%y_pred = clf.predict(X)
+%
+%print(np.all(y == y_pred))
+%
+%from sklearn.metrics import confusion_matrix
+%
+%print(confusion_matrix(y, y_pred))
+%# Warning: all correct, but only because each row is its own
+%# nearest neighbor. Test on rows the model has not seen.
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]\frametitle{Putting It Together: Pipeline}
-
-	\begin{itemize}
-	\item Scaling the whole dataset before splitting it leaks test information into training.
-	\item A \texttt{Pipeline} chains preprocessing and model into one Estimator.
-	\item It exposes the same \texttt{fit} and \texttt{predict} methods as any single model.
-	\item Inside cross validation, the scaler is refitted on each training fold only.
-	\end{itemize}
-
-\begin{lstlisting}
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import LogisticRegression
-
-pipe = make_pipeline(StandardScaler(),
-                     LogisticRegression(max_iter=1000))
-
-# scaler is fitted per fold, never on the held-out data
-from sklearn.model_selection import cross_val_score
-scores = cross_val_score(pipe, X, y, cv=5)
-\end{lstlisting}
-\end{frame}
-
-
-% % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% % \begin{frame}[fragile]\frametitle{}
-% % \begin{center}
-% % {\Large Example Test Case}
-% % \end{center}
-% % \end{frame}
-
-
-% % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% % \begin{frame}[fragile]\frametitle{Optical Character Recognition}
-% % Loading and visualizing the digits data:
-% % \begin{lstlisting}
-% % from sklearn import datasets
-% % import matplotlib.pyplot as plt
-
-% % digits = datasets.load_digits()
-% % print(digits.images.shape)
-
-% % fig, axes = plt.subplots(10, 10, figsize=(8, 8))
-% % fig.subplots_adjust(hspace=0.1, wspace=0.1)
-
-% % for i, ax in enumerate(axes.flat):
-    % % ax.imshow(digits.images[i], cmap='binary')
-    % % ax.text(0.05, 0.05, str(digits.target[i]),
-            % % transform=ax.transAxes, color='green')
-    % % ax.set_xticks([])
-    % % ax.set_yticks([])
-
-% % plt.show()
-% % \end{lstlisting}
-% % \end{frame}
-
-
-% % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% % \begin{frame}[fragile]\frametitle{Inputs}
-% % Here the data is simply each pixel value within an 8x8 grid:
-% % \begin{lstlisting}
-% % print(digits.images.shape)
-% % print(digits.images[0])
-
-% % (1797, 8, 8)
-% % [[  0.   0.   5.  13.   9.   1.   0.   0.]
- % % [  0.   0.  13.  15.  10.  15.   5.   0.]
- % % [  0.   3.  15.   2.   0.  11.   8.   0.]
- % % [  0.   4.  12.   0.   0.   8.   8.   0.]
- % % [  0.   5.   8.   0.   0.   9.   8.   0.]
- % % [  0.   4.  11.   0.   1.  12.   7.   0.]
- % % [  0.   2.  14.   5.  10.  12.   0.   0.]
- % % [  0.   0.   6.  13.  10.   0.   0.   0.]]
-
-% % \end{lstlisting}
-% % So our data have 1797 samples in 64 dimensions.
-% % \end{frame}
-% % %
-% % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% % %\begin{frame}[fragile]\frametitle{Unsupervised Learning: Dimensionality Reduction}
-% % %We'd like to visualize our points within the 64-dimensional parameter space, but it's difficult to plot points in 64 dimensions! Instead we'll reduce the dimensions to 2, using an unsupervised method. Here, we'll make use of a manifold learning algorithm called Isomap, and transform the data to two dimensions.
-% % %\begin{lstlisting}
-% % %from sklearn.manifold import Isomap
-% % %
-% % %iso = Isomap(n_components=2)
-% % %
-% % %data_projected = iso.fit_transform(digits.data)
-% % %
-% % %print(data_projected.shape)
-% % %
-% % %plt.scatter(data_projected[:, 0], data_projected[:, 1], c=digits.target,
-% % %            edgecolor='none', alpha=0.5, cmap=plt.cm.get_cmap('nipy_spectral', 10));
-% % %plt.colorbar(label='digit label', ticks=range(10))
-% % %plt.clim(-0.5, 9.5)
-% % %\end{lstlisting}
-% % %
-% % %\end{frame}
-
-
-% % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% % \begin{frame}[fragile]\frametitle{Classification on Digits}
-% % The first thing we'll want to do is split the digits into a training and testing sample:
-% % \begin{lstlisting}
-% % from sklearn.cross_validation import train_test_split
-
-% % Xtrain, Xtest, ytrain, ytest = train_test_split(digits.data, digits.target,random_state=2)
-
-% % print(Xtrain.shape, Xtest.shape)
-
-% % from sklearn.linear_model import LogisticRegression
-
-% % clf = LogisticRegression(penalty='l2')
-
-% % clf.fit(Xtrain, ytrain)
-
-% % ypred = clf.predict(Xtest)
-
-% % from sklearn.metrics import accuracy_score
-% % accuracy_score(ytest, ypred)
-
-% % \end{lstlisting}
-
-% % \end{frame}
-
-% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% \begin{frame}[fragile]\frametitle{Results}
-% \begin{lstlisting}
-% plt.imshow(np.log(confusion_matrix(ytest, ypred)),
-          % cmap='Blues', interpolation='nearest')
-% plt.grid(False)
-% plt.ylabel('true')
-% plt.xlabel('predicted');
-% \end{lstlisting}
-% \begin{center}
-% \includegraphics[width=0.5\linewidth,keepaspectratio]{optresult}
-% \end{center}
-% \end{frame}
-
+%\begin{frame}[fragile]\frametitle{Dimensionality Reduction: PCA}
+%Principal Component Analysis (PCA) is a dimension reduction technique.
+%\begin{lstlisting}
+%X, y = iris.data, iris.target
+%from sklearn.decomposition import PCA
+%pca = PCA(n_components=2)
+%pca.fit(X)
+%X_reduced = pca.transform(X)
+%print("Reduced dataset shape:", X_reduced.shape)
+%
+%# Output:
+%# Reduced dataset shape: (150, 2)
+%\end{lstlisting}
+%%
+%%import pylab as pl
+%%pl.scatter(X_reduced[:, 0], X_reduced[:, 1], c=y, cmap='RdYlBu')
+%%
+%%print("Meaning of the 2 components:")
+%%for component in pca.components_:
+%%    	print(" + ".join("%.3f x %s" % (value, name) for value, name in zip(component, iris.feature_names)))
+%%
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Clustering: K-means}
+%Clustering groups together observations that are homogeneous with respect to a given criterion, with no target labels involved.
+%\begin{lstlisting}
+%import matplotlib.pyplot as plt
+%from sklearn.cluster import KMeans
+%
+%k_means = KMeans(n_clusters=3, random_state=0)
+%
+%k_means.fit(X)
+%
+%y_pred = k_means.predict(X)
+%
+%plt.scatter(X_reduced[:, 0], X_reduced[:, 1], c=y_pred,
+%            cmap=plt.get_cmap('RdYlBu', 3));
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Logistic Regression: Estimator API in Action}
+%A concrete run of the \texttt{fit}/\texttt{predict} pattern from the Estimator API, this time on a real classifier with a train/test split.
+%\begin{lstlisting}
+%from sklearn.linear_model import LogisticRegression
+%from sklearn.model_selection import train_test_split
+%
+%X_train, X_test, y_train, y_test = train_test_split(
+%    iris.data, iris.target, test_size=0.3, random_state=42)
+%
+%model = LogisticRegression(max_iter=1000)
+%model.fit(X_train, y_train)          # learn from training data
+%
+%y_pred = model.predict(X_test)       # predict on unseen data
+%accuracy = (y_pred == y_test).mean()
+%print("Accuracy:", accuracy)
+%
+%# Output:
+%# Accuracy: 1.0
+%\end{lstlisting}
+%\end{frame}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\begin{frame}[fragile]\frametitle{Putting It Together: Pipeline}
+%
+%	\begin{itemize}
+%	\item Scaling the whole dataset before splitting it leaks test information into training.
+%	\item A \texttt{Pipeline} chains preprocessing and model into one Estimator.
+%	\item It exposes the same \texttt{fit} and \texttt{predict} methods as any single model.
+%	\item Inside cross validation, the scaler is refitted on each training fold only.
+%	\end{itemize}
+%
+%\begin{lstlisting}
+%from sklearn.pipeline import make_pipeline
+%from sklearn.preprocessing import StandardScaler
+%from sklearn.linear_model import LogisticRegression
+%
+%pipe = make_pipeline(StandardScaler(),
+%                     LogisticRegression(max_iter=1000))
+%
+%# scaler is fitted per fold, never on the held-out data
+%from sklearn.model_selection import cross_val_score
+%scores = cross_val_score(pipe, X, y, cv=5)
+%\end{lstlisting}
+%\end{frame}
+%
+%
+%% % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% % \begin{frame}[fragile]\frametitle{}
+%% % \begin{center}
+%% % {\Large Example Test Case}
+%% % \end{center}
+%% % \end{frame}
+%
+%
+%% % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% % \begin{frame}[fragile]\frametitle{Optical Character Recognition}
+%% % Loading and visualizing the digits data:
+%% % \begin{lstlisting}
+%% % from sklearn import datasets
+%% % import matplotlib.pyplot as plt
+%
+%% % digits = datasets.load_digits()
+%% % print(digits.images.shape)
+%
+%% % fig, axes = plt.subplots(10, 10, figsize=(8, 8))
+%% % fig.subplots_adjust(hspace=0.1, wspace=0.1)
+%
+%% % for i, ax in enumerate(axes.flat):
+%    % % ax.imshow(digits.images[i], cmap='binary')
+%    % % ax.text(0.05, 0.05, str(digits.target[i]),
+%            % % transform=ax.transAxes, color='green')
+%    % % ax.set_xticks([])
+%    % % ax.set_yticks([])
+%
+%% % plt.show()
+%% % \end{lstlisting}
+%% % \end{frame}
+%
+%
+%% % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% % \begin{frame}[fragile]\frametitle{Inputs}
+%% % Here the data is simply each pixel value within an 8x8 grid:
+%% % \begin{lstlisting}
+%% % print(digits.images.shape)
+%% % print(digits.images[0])
+%
+%% % (1797, 8, 8)
+%% % [[  0.   0.   5.  13.   9.   1.   0.   0.]
+% % % [  0.   0.  13.  15.  10.  15.   5.   0.]
+% % % [  0.   3.  15.   2.   0.  11.   8.   0.]
+% % % [  0.   4.  12.   0.   0.   8.   8.   0.]
+% % % [  0.   5.   8.   0.   0.   9.   8.   0.]
+% % % [  0.   4.  11.   0.   1.  12.   7.   0.]
+% % % [  0.   2.  14.   5.  10.  12.   0.   0.]
+% % % [  0.   0.   6.  13.  10.   0.   0.   0.]]
+%
+%% % \end{lstlisting}
+%% % So our data have 1797 samples in 64 dimensions.
+%% % \end{frame}
+%% % %
+%% % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% % %\begin{frame}[fragile]\frametitle{Unsupervised Learning: Dimensionality Reduction}
+%% % %We'd like to visualize our points within the 64-dimensional parameter space, but it's difficult to plot points in 64 dimensions! Instead we'll reduce the dimensions to 2, using an unsupervised method. Here, we'll make use of a manifold learning algorithm called Isomap, and transform the data to two dimensions.
+%% % %\begin{lstlisting}
+%% % %from sklearn.manifold import Isomap
+%% % %
+%% % %iso = Isomap(n_components=2)
+%% % %
+%% % %data_projected = iso.fit_transform(digits.data)
+%% % %
+%% % %print(data_projected.shape)
+%% % %
+%% % %plt.scatter(data_projected[:, 0], data_projected[:, 1], c=digits.target,
+%% % %            edgecolor='none', alpha=0.5, cmap=plt.cm.get_cmap('nipy_spectral', 10));
+%% % %plt.colorbar(label='digit label', ticks=range(10))
+%% % %plt.clim(-0.5, 9.5)
+%% % %\end{lstlisting}
+%% % %
+%% % %\end{frame}
+%
+%
+%% % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% % \begin{frame}[fragile]\frametitle{Classification on Digits}
+%% % The first thing we'll want to do is split the digits into a training and testing sample:
+%% % \begin{lstlisting}
+%% % from sklearn.cross_validation import train_test_split
+%
+%% % Xtrain, Xtest, ytrain, ytest = train_test_split(digits.data, digits.target,random_state=2)
+%
+%% % print(Xtrain.shape, Xtest.shape)
+%
+%% % from sklearn.linear_model import LogisticRegression
+%
+%% % clf = LogisticRegression(penalty='l2')
+%
+%% % clf.fit(Xtrain, ytrain)
+%
+%% % ypred = clf.predict(Xtest)
+%
+%% % from sklearn.metrics import accuracy_score
+%% % accuracy_score(ytest, ypred)
+%
+%% % \end{lstlisting}
+%
+%% % \end{frame}
+%
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% \begin{frame}[fragile]\frametitle{Results}
+%% \begin{lstlisting}
+%% plt.imshow(np.log(confusion_matrix(ytest, ypred)),
+%          % cmap='Blues', interpolation='nearest')
+%% plt.grid(False)
+%% plt.ylabel('true')
+%% plt.xlabel('predicted');
+%% \end{lstlisting}
+%% \begin{center}
+%% \includegraphics[width=0.5\linewidth,keepaspectratio]{optresult}
+%% \end{center}
+%% \end{frame}
+%
